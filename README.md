@@ -170,6 +170,12 @@ At startup the loader reads the cleaned CSV as text, maps columns through `src/d
 
 The file used here matches the familiar fictitious Superstore extract published by Tableau as sample teaching data. That publication was not found to grant permission to copy the file into this repository or into a public application.
 
+## Licensing
+
+Original project code is licensed under the MIT License. The terms are in [LICENSE](LICENSE).
+
+The Sample Superstore dataset is not covered by that licence. It is subject to separate licensing and redistribution restrictions, described above. The MIT licence does not grant rights to redistribute the dataset.
+
 ## Quality assurance
 
 Stage 3D, on 8 December 2026, exercised all seven sections in the browser, the shared date filter, CSV downloads, and desktop, 768px, and 390px layouts. Navigation produced no exceptions. A day with no orders, 8 January 2014, showed “Unavailable” and did not raise. Dataset hashes were unchanged after the review.
