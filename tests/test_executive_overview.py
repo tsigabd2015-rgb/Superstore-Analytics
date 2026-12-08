@@ -1,0 +1,203 @@
+"""Executive overview calculations and page behavior."""
+
+from __future__ import annotations
+
+from datetime import date
+from pathlib import Path
+
+import pandas as pd
+import pytest
+from streamlit.testing.v1 import AppTest
+
+from dashboard.overview_data import (
+    OverviewRangeError,
+    build_overview,
+    load_overview,
+    order_date_bounds,
+    overview_cache_key,
+    slice_by_order_date,
+)
+from dashboard.state import ActiveDataset
+from src.analytics.capabilities import detect_capabilities
+
+APP = Path(__file__).resolve().parents[1] / "dashboard" / "app.py"
+
+
+def _frame() -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            "order_id": ["O1", "O1", "O2", "O3"],
+            "order_date": pd.to_datetime(
+                ["2026-01-01 09:00", "2026-01-10", "2026-02-01", None],
+                format="mixed",
+            ),
+            "sales": [10.0, 30.0, 20.0, 5.0],
+            "profit": [2.0, -4.0, 5.0, 1.0],
+            "category": ["Furniture", "Furniture", "Office", "Furniture"],
+            "region": ["West", "West", "East", None],
+            "product_name": ["Chair", "Chair", "Paper", "Chair"],
+            "customer_id": ["C1", "C1", "C2", "C1"],
+        }
+    )
+
+
+def _kpi(model, label: str):
+    return next(item for item in model.kpis if item.label == label)
+
+
+def _titles(model) -> set[str]:
+    titles = {model.trend.title} if model.trend is not None else set()
+    titles.update(chart.title for chart in model.charts)
+    return titles
+
+
+def test_full_dataset_kpis_use_aggregate_margin_and_unique_orders() -> None:
+    frame = _frame()
+    before = frame.copy()
+    start, end = order_date_bounds(frame)
+    assert (start, end) == (date(2026, 1, 1), date(2026, 2, 1))
+    model = build_overview(frame, start, end, "month")
+    assert _kpi(model, "Total Sales").value == "60.00"
+    assert _kpi(model, "Total Profit").value == "3.00"
+    assert _kpi(model, "Profit Margin").value == "5.0%"
+    assert _kpi(model, "Unique Orders").value == "2"
+    assert _kpi(model, "Average Order Value").value == "30.00"
+    assert _kpi(model, "Total Order Lines").value == "3"
+    assert model.trend is not None
+    assert model.trend.x == ("2026-01", "2026-02")
+    assert model.trend.y == (40.0, 20.0)
+    assert "Sales by category" in _titles(model)
+    assert "Profit by category" in _titles(model)
+    assert "Sales by region" in _titles(model)
+    assert "Profit by region" in _titles(model)
+    assert "Top products by sales" in _titles(model)
+    assert "Top customers by sales" in _titles(model)
+    assert any("no order date" in note for note in model.notes)
+    pd.testing.assert_frame_equal(frame, before)
+
+
+def test_date_filter_changes_results_and_rejects_a_reversed_range() -> None:
+    frame = _frame()
+    january = build_overview(frame, date(2026, 1, 1), date(2026, 1, 31), "day")
+    assert _kpi(january, "Total Sales").value == "40.00"
+    assert _kpi(january, "Unique Orders").value == "1"
+    assert january.trend is not None
+    assert january.trend.x == ("2026-01-01", "2026-01-10")
+    single = build_overview(frame, date(2026, 1, 10), date(2026, 1, 10), "month")
+    assert _kpi(single, "Total Sales").value == "30.00"
+    assert _kpi(single, "Total Order Lines").value == "1"
+    with pytest.raises(OverviewRangeError):
+        slice_by_order_date(frame, date(2026, 2, 1), date(2026, 1, 1))
+
+
+def test_single_order_date_and_zero_sales() -> None:
+    one_day = pd.DataFrame(
+        {
+            "order_date": pd.to_datetime(["2026-03-01", "2026-03-01"]),
+            "sales": [4.0, 6.0],
+            "order_id": ["A", "A"],
+        }
+    )
+    bounds = order_date_bounds(one_day)
+    assert bounds == (date(2026, 3, 1), date(2026, 3, 1))
+    model = build_overview(one_day, bounds[0], bounds[1], "month")
+    assert _kpi(model, "Total Sales").value == "10.00"
+    assert _kpi(model, "Unique Orders").value == "1"
+    assert _kpi(model, "Total Profit").available is False
+    assert "not calculated from cost" in (_kpi(model, "Total Profit").note or "")
+    zeros = pd.DataFrame(
+        {
+            "order_date": pd.to_datetime(["2026-03-01", "2026-03-02"]),
+            "sales": [0.0, 0.0],
+            "profit": [4.0, -4.0],
+            "order_id": ["A", "B"],
+        }
+    )
+    zero_model = build_overview(zeros, date(2026, 3, 1), date(2026, 3, 2), "month")
+    assert _kpi(zero_model, "Total Sales").value == "0.00"
+    assert _kpi(zero_model, "Total Profit").value == "0.00"
+    assert _kpi(zero_model, "Profit Margin").available is False
+    assert "zero" in (_kpi(zero_model, "Profit Margin").note or "")
+
+
+def test_optional_charts_follow_the_columns_that_are_present() -> None:
+    sales_only = pd.DataFrame(
+        {"order_date": pd.to_datetime(["2026-01-01", "2026-01-02"]), "sales": [5.0, 7.0]}
+    )
+    before = sales_only.copy()
+    model = build_overview(sales_only, date(2026, 1, 1), date(2026, 1, 2), "month")
+    assert _kpi(model, "Total Sales").value == "12.00"
+    assert _kpi(model, "Unique Orders").available is False
+    assert "not counted as orders" in (_kpi(model, "Unique Orders").note or "")
+    assert _titles(model) == {"Sales trend"}
+    assert any("Category is not in this dataset." in item for item in model.omitted)
+    assert any("Region is not in this dataset." in item for item in model.omitted)
+    assert any("Product fields are not in this dataset." in item for item in model.omitted)
+    assert any("customer_id" in item for item in model.omitted)
+    with_profit = sales_only.assign(profit=[1.0, 2.0], order_id=["A", "A"])
+    profit_model = build_overview(with_profit, date(2026, 1, 1), date(2026, 1, 2), "month")
+    assert _kpi(profit_model, "Total Profit").value == "3.00"
+    assert _kpi(profit_model, "Profit Margin").value == "25.0%"
+    assert _kpi(profit_model, "Unique Orders").value == "1"
+    assert _kpi(profit_model, "Average Order Value").value == "12.00"
+    assert "Profit by category" not in _titles(profit_model)
+    pd.testing.assert_frame_equal(sales_only, before)
+
+
+def test_cache_keeps_one_result_per_dataset_range_and_period() -> None:
+    frame = _frame()
+    cache: dict[str, object] = {}
+    first = load_overview(cache, "dataset-a", frame, date(2026, 1, 1), date(2026, 2, 1), "month")
+    second = load_overview(cache, "dataset-a", frame, date(2026, 1, 1), date(2026, 2, 1), "month")
+    daily = load_overview(cache, "dataset-a", frame, date(2026, 1, 1), date(2026, 2, 1), "day")
+    other_dataset = load_overview(cache, "dataset-b", frame, date(2026, 1, 1), date(2026, 2, 1), "month")
+    narrowed = load_overview(cache, "dataset-a", frame, date(2026, 2, 1), date(2026, 2, 1), "month")
+    assert first is second
+    assert daily is not first
+    assert other_dataset is not first
+    assert _kpi(narrowed, "Total Sales").value == "20.00"
+    assert overview_cache_key("dataset-a", date(2026, 1, 1), date(2026, 2, 1), "month") in cache
+    assert len(cache) == 4
+    pd.testing.assert_frame_equal(frame, _frame())
+
+
+def test_overview_page_loads_superstore_and_filters_a_session_dataset() -> None:
+    app = AppTest.from_file(str(APP), default_timeout=60)
+    app.run()
+    assert not app.exception
+    assert app.session_state["active_dataset"].row_count == 9994
+    assert not any(button.label == "Open Data Upload" for button in app.button)
+    assert _visible(app, "Executive Overview")
+
+    frame = _frame()
+    stored = frame.copy()
+    app.session_state["active_dataset"] = ActiveDataset(
+        dataset_id="sample",
+        source_name="sample.csv",
+        row_count=len(stored),
+        column_count=len(stored.columns),
+        columns=tuple(stored.columns),
+        frame=stored,
+        capabilities=detect_capabilities(stored),
+    )
+    _navigation(app).set_value("Overview").run()
+    assert not app.exception
+    metrics = {metric.label: str(metric.value) for metric in app.metric}
+    assert metrics["Total Sales"] == "60.00"
+    assert metrics["Profit Margin"] == "5.0%"
+    assert _visible(app, "Sales by category")
+    assert _visible(app, "Sales by region")
+    app.date_input[0].set_value((date(2026, 2, 1), date(2026, 2, 1))).run()
+    assert not app.exception
+    metrics = {metric.label: str(metric.value) for metric in app.metric}
+    assert metrics["Total Sales"] == "20.00"
+    pd.testing.assert_frame_equal(app.session_state["active_dataset"].frame, stored)
+
+
+def _navigation(app: AppTest):
+    return next(item for item in app.radio if list(item.options)[:2] == ["Overview", "Sales"])
+
+
+def _visible(app: AppTest, text: str) -> bool:
+    chunks = [str(item.value) for item in list(app.markdown) + list(app.info) + list(app.caption)]
+    return any(text in chunk for chunk in chunks)

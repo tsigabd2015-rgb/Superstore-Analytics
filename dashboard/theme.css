@@ -1,0 +1,194 @@
+:root {
+  --navy: #0b1f3a;
+  --navy-soft: #16345c;
+  --accent: #1f6feb;
+  --ink: #122033;
+  --muted: #5c6b7a;
+  --line: #e3e8ef;
+  --canvas: #f3f5f8;
+  --card: #ffffff;
+}
+
+html, body, [data-testid="stAppViewContainer"], [data-testid="stApp"] {
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: "Segoe UI", "Source Sans 3", sans-serif;
+}
+
+[data-testid="stHeader"] {
+  background: transparent;
+}
+
+[data-testid="stMain"] .block-container {
+  padding-top: 1.6rem;
+  padding-bottom: 3rem;
+  max-width: 1180px;
+}
+
+section[data-testid="stSidebar"] {
+  background: var(--navy);
+  border-right: 0;
+}
+
+section[data-testid="stSidebar"] > div {
+  background: var(--navy);
+}
+
+section[data-testid="stSidebar"] [data-testid="stSidebarContent"] {
+  padding-top: 1.25rem;
+}
+
+section[data-testid="stSidebar"] p,
+section[data-testid="stSidebar"] span,
+section[data-testid="stSidebar"] label,
+section[data-testid="stSidebar"] h1,
+section[data-testid="stSidebar"] h2,
+section[data-testid="stSidebar"] h3 {
+  color: #f5f7fb;
+}
+
+.brand-block {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  margin: 0 0.4rem 1.2rem;
+}
+
+.brand-mark {
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 0.7rem;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: white;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.brand-name {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.brand-tag,
+.sidebar-note {
+  color: #c5d0de;
+  font-size: 0.82rem;
+}
+
+.sidebar-note {
+  margin: 1.5rem 0.55rem 0;
+}
+
+section[data-testid="stSidebar"] [data-testid="stRadio"] label {
+  background: transparent !important;
+  border-radius: 0.65rem;
+  padding: 0.28rem 0.45rem;
+}
+
+section[data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) {
+  background: rgba(31, 111, 235, 0.38) !important;
+}
+
+section[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] {
+  gap: 0.15rem;
+}
+
+.eyebrow {
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 0.2rem;
+}
+
+.page-title {
+  font-size: 2rem;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  margin: 0 0 0.35rem;
+  color: var(--navy);
+}
+
+.page-intro {
+  color: var(--muted);
+  font-size: 1rem;
+  margin-bottom: 1rem;
+}
+
+[data-testid="stMetricValue"] {
+  color: var(--navy);
+}
+
+.stepper {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0.4rem 0 1rem;
+  flex-wrap: wrap;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.35rem 0.7rem 0.35rem 0.35rem;
+  color: var(--muted);
+}
+
+.step span {
+  width: 1.45rem;
+  height: 1.45rem;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: #e8eef6;
+  color: var(--navy);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.step.active {
+  border-color: var(--accent);
+  color: var(--navy);
+  box-shadow: 0 0 0 3px rgba(31, 111, 235, 0.12);
+}
+
+.step.active span,
+.step.done span {
+  background: var(--accent);
+  color: white;
+}
+
+section[data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"] {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(18, 32, 51, 0.04);
+}
+
+[data-testid="stFileUploader"] {
+  background: #f8fafc;
+  border: 1px dashed #b7c3d4;
+  border-radius: 12px;
+  padding: 0.4rem;
+}
+
+[data-testid="stFileUploader"] section {
+  padding: 1.2rem 0.6rem;
+}
+
+button[kind="primary"],
+[data-testid="stBaseButton-primary"] {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+footer, [data-testid="stToolbar"] {
+  visibility: hidden;
+}

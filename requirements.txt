@@ -1,0 +1,17 @@
+# Runtime dependencies. Versions match pyproject.toml.
+# Pytest is a development extra only: pip install -e ".[dev]"
+# XGBoost, LightGBM, and CatBoost are optional: pip install -e ".[advanced]"
+streamlit>=1.40,<2
+pandas>=2.3.3,<3
+numpy>=2.3.2,<3
+plotly>=5.24,<8
+SQLAlchemy>=2.0,<3
+scikit-learn>=1.7.2,<2
+openpyxl>=3.1.5,<4
+fastapi>=0.115,<1
+uvicorn>=0.34,<1
+alembic>=1.14,<2
+PyJWT>=2.10,<3
+cryptography>=44,<47
+httpx>=0.28,<1
+# PostgreSQL driver for the commercial identity database: pip install -e ".[platform]"

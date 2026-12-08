@@ -1,0 +1,15 @@
+[theme]
+base = "light"
+primaryColor = "#1F6FEB"
+backgroundColor = "#F3F5F8"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#122033"
+font = "sans serif"
+
+[browser]
+gatherUsageStats = false
+
+[client]
+# The pages folder is imported by the shell. Hide Streamlit's own page list
+# so the navy sidebar remains the only navigation.
+showSidebarNavigation = false

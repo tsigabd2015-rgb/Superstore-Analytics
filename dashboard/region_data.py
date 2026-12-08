@@ -1,0 +1,480 @@
+"""Regional analytics figures for one canonical order-line table.
+
+The calculations come from the regional analytics engine. This module chooses
+which of those results to show and does not replace their totals. It does not
+import Streamlit or Plotly.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date
+
+import pandas as pd
+
+from dashboard.overview_data import ChartSeries, KpiValue, slice_by_order_date
+from src.analytics.regions import (
+    LocationGrouping,
+    bottom_locations,
+    bottom_locations_by_profit,
+    city_performance,
+    country_performance,
+    geographic_contribution,
+    geographic_overview,
+    loss_making_locations,
+    regional_performance,
+    state_performance,
+    top_locations,
+    top_locations_by_profit,
+)
+
+DEFAULT_LIMIT = 10
+_LEVEL_LABELS = {
+    "country": "Country",
+    "region": "Region",
+    "state": "State/Administrative Area",
+    "city": "City",
+}
+_PERFORMANCE = {
+    "country": country_performance,
+    "region": regional_performance,
+    "state": state_performance,
+    "city": city_performance,
+}
+_PROFIT_ABSENT = "Profit was not recorded. It is not calculated from cost."
+_NAME_NOTE = "Distinct recorded names, not verified locations."
+_DASH = "—"
+
+
+@dataclass(frozen=True)
+class RegionModel:
+    """KPIs, charts, tables, and CSV text for one filtered regional view."""
+
+    kpis: tuple[KpiValue, ...]
+    notes: tuple[str, ...]
+    level: str
+    performance_table: pd.DataFrame
+    performance_note: str | None
+    top_by_sales: ChartSeries | None
+    bottom_by_sales: ChartSeries | None
+    top_by_profit: ChartSeries | None
+    bottom_by_profit: ChartSeries | None
+    loss_chart: ChartSeries | None
+    margin_chart: ChartSeries | None
+    quantity_chart: ChartSeries | None
+    sales_contribution: ChartSeries | None
+    profit_contribution: ChartSeries | None
+    cumulative: ChartSeries | None
+    loss_table: pd.DataFrame
+    reconciliation: pd.DataFrame
+    country_csv: str | None
+    region_csv: str | None
+    state_csv: str | None
+    city_csv: str | None
+    selected_csv: str
+    loss_csv: str | None
+    contribution_csv: str
+
+
+def supported_levels(columns: object) -> tuple[tuple[str, str], ...]:
+    """Return geographic levels whose columns are present, in hierarchy order."""
+    names = set(columns)
+    return tuple((name, _LEVEL_LABELS[name]) for name in _LEVEL_LABELS if name in names)
+
+
+def country_filter_options(
+    frame: pd.DataFrame,
+    start: date | None,
+    end: date | None,
+) -> tuple[str, ...]:
+    """Return recorded country names in the selected dates."""
+    scoped = _scope(frame, start, end, None, None)
+    if "country" not in scoped.columns:
+        return ()
+    return tuple(sorted(str(value) for value in scoped["country"].dropna().unique()))
+
+
+def region_filter_options(
+    frame: pd.DataFrame,
+    start: date | None,
+    end: date | None,
+    country: str | None,
+) -> tuple[tuple[str, str], ...]:
+    """Return region choices as ``(label, token)`` pairs.
+
+    When country is present, each token keeps the country with the region so
+    the same region name in two countries stays separate.
+    """
+    scoped = _scope(frame, start, end, country, None)
+    if "region" not in scoped.columns:
+        return ()
+    choices: list[tuple[str, str]] = []
+    if "country" in scoped.columns:
+        pairs = scoped.loc[scoped["region"].notna(), ["country", "region"]].drop_duplicates()
+        for row in pairs.to_dict(orient="records"):
+            country_part = "" if pd.isna(row["country"]) else str(row["country"])
+            region_part = str(row["region"])
+            label = f"{_DASH if country_part == '' else country_part} · {region_part}"
+            choices.append((label, f"{country_part}\x1f{region_part}"))
+    else:
+        for value in scoped["region"].dropna().unique():
+            text = str(value)
+            choices.append((text, f"\x1f{text}"))
+    return tuple(sorted(set(choices), key=lambda item: item[0]))
+
+
+def region_cache_key(
+    dataset_id: str,
+    start: date | None,
+    end: date | None,
+    country: str | None,
+    region_token: str | None,
+    level: str,
+    limit: int,
+) -> str:
+    """Return the cache key for one dataset, filter, level, and limit."""
+    start_text = "all" if start is None else start.isoformat()
+    end_text = "all" if end is None else end.isoformat()
+    return (
+        f"regions|{dataset_id}|{start_text}|{end_text}|{country or ''}|{region_token or ''}|"
+        f"{level}|{limit}"
+    )
+
+
+def load_regions(
+    cache: dict[str, object],
+    dataset_id: str,
+    frame: pd.DataFrame,
+    start: date | None,
+    end: date | None,
+    country: str | None,
+    region_token: str | None,
+    level: str,
+    limit: int,
+) -> RegionModel:
+    """Return a cached regional view, building it when the key is new."""
+    key = region_cache_key(dataset_id, start, end, country, region_token, level, limit)
+    found = cache.get(key)
+    if isinstance(found, RegionModel):
+        return found
+    model = build_regions(frame, start, end, country, region_token, level, limit)
+    cache[key] = model
+    return model
+
+
+def build_regions(
+    frame: pd.DataFrame,
+    start: date | None,
+    end: date | None,
+    country: str | None = None,
+    region_token: str | None = None,
+    level: str = "country",
+    limit: int = DEFAULT_LIMIT,
+) -> RegionModel:
+    """Build the regional page for the selected filters.
+
+    Args:
+        frame: Canonical order lines. The object is not modified.
+        start: First order date to include, or ``None`` when dates are not filtered.
+        end: Last order date to include.
+        country: One recorded country, or ``None`` for every country.
+        region_token: One country-and-region token from :func:`region_filter_options`.
+        level: ``country``, ``region``, ``state``, or ``city``.
+        limit: Maximum locations in each ranking chart, from 1 to 50.
+
+    Returns:
+        KPI cards, charts, tables, and CSV text.
+    """
+    scoped = _scope(frame, start, end, country, region_token)
+    columns = set(scoped.columns)
+    chosen = level if level in columns else next(name for name, _label in supported_levels(columns))
+    count = limit if isinstance(limit, int) and not isinstance(limit, bool) and 1 <= limit <= 50 else DEFAULT_LIMIT
+    has_profit = "profit" in columns
+    overview = geographic_overview(scoped)
+    groupings = {
+        "country": country_performance(scoped) if "country" in columns else None,
+        "region": regional_performance(scoped) if "region" in columns else None,
+        "state": state_performance(scoped) if "state" in columns else None,
+        "city": city_performance(scoped) if "city" in columns else None,
+    }
+    selected = groupings[chosen] if groupings[chosen] is not None else _PERFORMANCE[chosen](scoped)
+    contribution = geographic_contribution(scoped, level=chosen)
+    top_sales = top_locations(scoped, level=chosen, limit=count)
+    bottom_sales = bottom_locations(scoped, level=chosen, limit=count)
+    top_profit = top_locations_by_profit(scoped, level=chosen, limit=count) if has_profit else None
+    bottom_profit = bottom_locations_by_profit(scoped, level=chosen, limit=count) if has_profit else None
+    losses = loss_making_locations(scoped, level=chosen) if has_profit else None
+    shown = selected.table.head(count)
+    return RegionModel(
+        kpis=_kpis(overview, chosen, has_profit),
+        notes=_notes(frame, scoped, start, end, country, region_token, overview.note, selected.note, has_profit),
+        level=chosen,
+        performance_table=selected.table,
+        performance_note=selected.note,
+        top_by_sales=_bar(top_sales, "sales", "Top locations by sales", "Sales", "#1F6FEB"),
+        bottom_by_sales=_bar(bottom_sales, "sales", "Bottom locations by sales", "Sales", "#16345C"),
+        top_by_profit=_bar(top_profit, "profit", "Top locations by profit", "Profit", "#16345C") if top_profit is not None else None,
+        bottom_by_profit=_bar(bottom_profit, "profit", "Bottom locations by profit", "Profit", "#16345C") if bottom_profit is not None else None,
+        loss_chart=_bar(None if losses is None else losses.head(count), "profit", "Loss-making locations", "Profit", "#16345C"),
+        margin_chart=_column(shown, "profit_margin", "Profit margin by location", "Profit margin"),
+        quantity_chart=_bar(shown, "quantity", "Quantity by location", "Quantity", "#1F6FEB"),
+        sales_contribution=_column(shown, "sales_share", "Sales contribution", "Sales contribution"),
+        profit_contribution=_column(shown, "profit_share", "Profit contribution", "Profit contribution"),
+        cumulative=_cumulative(contribution.table),
+        loss_table=losses if losses is not None else _empty(),
+        reconciliation=_with_coverage(overview.reconciliation, overview.sales_total),
+        country_csv=_csv(groupings["country"]),
+        region_csv=_csv(groupings["region"]),
+        state_csv=_csv(groupings["state"]),
+        city_csv=_csv(groupings["city"]),
+        selected_csv=selected.table.to_csv(index=False),
+        loss_csv=None if losses is None else losses.to_csv(index=False),
+        contribution_csv=contribution.table.to_csv(index=False),
+    )
+
+
+def _scope(
+    frame: pd.DataFrame,
+    start: date | None,
+    end: date | None,
+    country: str | None,
+    region_token: str | None,
+) -> pd.DataFrame:
+    scoped = slice_by_order_date(frame, start, end) if start is not None and end is not None else frame.copy()
+    if country and "country" in scoped.columns:
+        scoped = scoped.loc[scoped["country"].eq(country)].copy()
+    if region_token and "region" in scoped.columns:
+        country_part, region_part = region_token.split("\x1f", 1)
+        scoped = scoped.loc[scoped["region"].eq(region_part)]
+        if "country" in scoped.columns:
+            if country_part == "":
+                scoped = scoped.loc[scoped["country"].isna()]
+            else:
+                scoped = scoped.loc[scoped["country"].eq(country_part)]
+        scoped = scoped.copy()
+    return scoped
+
+
+def _kpis(overview: object, level: str, has_profit: bool) -> tuple[KpiValue, ...]:
+    sales = _money("Total Geographic Sales", overview.sales_total, "Sales on every line in the selected filters.")
+    if has_profit:
+        profit = _money("Total Geographic Profit", overview.profit_total, None)
+        margin = (
+            KpiValue("Overall Profit Margin", "Unavailable", False, "Profit margin is undefined because sales are zero or were not recorded.")
+            if overview.profit_margin is None
+            else KpiValue("Overall Profit Margin", f"{overview.profit_margin:.1%}", True, "Aggregate profit divided by aggregate sales.")
+        )
+    else:
+        profit = KpiValue("Total Geographic Profit", "Unavailable", False, _PROFIT_ABSENT)
+        margin = KpiValue("Overall Profit Margin", "Unavailable", False, _PROFIT_ABSENT)
+    return (
+        sales,
+        profit,
+        margin,
+        _count("Countries", overview.country_count, "Country is not in this dataset."),
+        _count("Regions", overview.region_count, "Region is not in this dataset."),
+        _count("States/Administrative Areas", overview.state_count, "State is not in this dataset."),
+        _count("Cities", overview.city_count, "City is not in this dataset."),
+        _missing(overview, level),
+    )
+
+
+def _missing(overview: object, level: str) -> KpiValue:
+    table = overview.reconciliation
+    label = "Sales with Missing Geographic Information"
+    note = (
+        f"Sales on lines with no recorded {level}. "
+        "Those lines stay in the totals and are not given a place name."
+    )
+    if table.empty or level not in set(table["level"].astype(str)):
+        return KpiValue(label, "Unavailable", False, note)
+    row = table.loc[table["level"].astype(str).eq(level)].iloc[0]
+    if int(row["missing_line_count"]) == 0:
+        return KpiValue(label, "0.00", True, f"Every line in the selected filters has a recorded {level}.")
+    return _money(label, row["missing_sales"], note)
+
+
+def _count(label: str, value: int | None, absent: str) -> KpiValue:
+    if value is None:
+        return KpiValue(label, "Unavailable", False, absent)
+    return KpiValue(label, f"{value:,}", True, _NAME_NOTE)
+
+
+def _money(label: str, value: object, note: str | None) -> KpiValue:
+    if value is None or pd.isna(value):
+        return KpiValue(label, "Unavailable", False, note or "This sales total was not recorded.")
+    return KpiValue(label, f"{float(value):,.2f}", True, note)
+
+
+def _notes(
+    frame: pd.DataFrame,
+    scoped: pd.DataFrame,
+    start: date | None,
+    end: date | None,
+    country: str | None,
+    region_token: str | None,
+    overview_note: str | None,
+    performance_note: str | None,
+    has_profit: bool,
+) -> tuple[str, ...]:
+    notes = [
+        "Country, region, state, and city counts are distinct recorded names. "
+        "The same name in two places counts once in those totals and stays on separate performance rows. "
+        "These counts are not verified real-world locations.",
+        "Place names are shown in charts and tables. Coordinates are not available, so a map is not drawn.",
+        "Geographic coverage is named sales divided by total sales. It uses recorded names, not coordinates or postal addresses.",
+    ]
+    if start is not None and end is not None:
+        notes.append(f"Order dates {start.strftime('%d %b %Y')} to {end.strftime('%d %b %Y')}.")
+        if "order_date" in frame.columns:
+            undated = int(frame["order_date"].isna().sum())
+            if undated:
+                notes.append(f"{undated} lines have no order date and are outside the date range.")
+    if country:
+        notes.append(f"Country: {country}.")
+    if region_token:
+        notes.append(_region_note(region_token, "country" in frame.columns))
+    if scoped.empty:
+        notes.append("No order lines match the selected filters.")
+    if overview_note:
+        notes.append(overview_note)
+    if performance_note:
+        notes.append(performance_note)
+    if has_profit:
+        notes.append(
+            "Profit share is location profit divided by total profit. "
+            "A share can be negative, or above 100%, when locations offset each other."
+        )
+    return tuple(dict.fromkeys(notes))
+
+
+def _region_note(token: str, has_country: bool) -> str:
+    country_part, region_part = token.split("\x1f", 1)
+    if not has_country:
+        return f"Region: {region_part}."
+    if country_part == "":
+        return f"Region: {region_part}, on lines with no recorded country."
+    return f"Region: {country_part} · {region_part}."
+
+
+def _bar(
+    table: pd.DataFrame | None,
+    measure: str,
+    title: str,
+    y_title: str,
+    color: str,
+) -> ChartSeries | None:
+    plotted = _points(table, measure)
+    if plotted is None:
+        return None
+    labels, values = plotted
+    return ChartSeries(
+        title=title,
+        kind="bar",
+        x=tuple(reversed(labels)),
+        y=tuple(reversed(values)),
+        x_title="Location",
+        y_title=y_title,
+        color=color,
+        hover=tuple("" for _ in labels),
+        note="A dash means that geographic value was not recorded. It is not a place name.",
+    )
+
+
+def _column(table: pd.DataFrame | None, measure: str, title: str, y_title: str) -> ChartSeries | None:
+    plotted = _points(table, measure)
+    if plotted is None:
+        return None
+    labels, values = plotted
+    percent = measure in {"profit_margin", "sales_share", "profit_share"}
+    return ChartSeries(
+        title=title,
+        kind="column",
+        x=tuple(labels),
+        y=tuple(values),
+        x_title="Location",
+        y_title=y_title,
+        color="#1F6FEB",
+        hover=tuple("" for _ in labels),
+        note="A dash means that geographic value was not recorded. It is not a place name.",
+        y_format="percent" if percent else "number",
+    )
+
+
+def _cumulative(table: pd.DataFrame) -> ChartSeries | None:
+    if table.empty or "cumulative_sales_share" not in table.columns:
+        return None
+    labels: list[str] = []
+    values: list[float] = []
+    hover: list[str] = []
+    for position, row in enumerate(table.to_dict(orient="records"), start=1):
+        cumulative = row.get("cumulative_sales_share")
+        if cumulative is None or pd.isna(cumulative):
+            continue
+        labels.append(str(position))
+        values.append(float(cumulative))
+        hover.append(_location_label(row))
+    if not labels:
+        return None
+    return ChartSeries(
+        title="Cumulative sales contribution",
+        kind="line",
+        x=tuple(labels),
+        y=tuple(values),
+        x_title="Sales rank",
+        y_title="Cumulative sales contribution",
+        color="#1F6FEB",
+        hover=tuple(hover),
+        note="This line is cumulative sales contribution in sales-rank order. It is not profit contribution.",
+        y_format="percent",
+    )
+
+
+def _points(table: pd.DataFrame | None, measure: str) -> tuple[list[str], list[float]] | None:
+    if table is None or table.empty or measure not in table.columns:
+        return None
+    labels: list[str] = []
+    values: list[float] = []
+    for row in table.to_dict(orient="records"):
+        value = row.get(measure)
+        if value is None or pd.isna(value):
+            continue
+        labels.append(_location_label(row))
+        values.append(float(value))
+    if not labels:
+        return None
+    return labels, values
+
+
+def _location_label(row: dict[str, object]) -> str:
+    parts: list[str] = []
+    for key in ("country", "region", "state", "city"):
+        if key not in row:
+            continue
+        value = row[key]
+        parts.append(_DASH if value is None or pd.isna(value) else str(value))
+    return " · ".join(parts)
+
+
+def _with_coverage(table: pd.DataFrame, sales_total: float | None) -> pd.DataFrame:
+    rows = table.copy()
+    if rows.empty:
+        return rows
+    coverage: list[object] = []
+    for named in rows["named_sales"]:
+        if named is None or pd.isna(named) or sales_total is None or sales_total == 0:
+            coverage.append(pd.NA)
+        else:
+            coverage.append(float(named) / float(sales_total))
+    rows["coverage"] = pd.Series(coverage, index=rows.index, dtype="Float64")
+    return rows
+
+
+def _csv(grouping: LocationGrouping | None) -> str | None:
+    if grouping is None:
+        return None
+    return grouping.table.to_csv(index=False)
+
+
+def _empty() -> pd.DataFrame:
+    return pd.DataFrame()

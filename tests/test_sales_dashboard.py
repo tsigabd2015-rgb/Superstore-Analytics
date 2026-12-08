@@ -1,0 +1,259 @@
+"""Sales analytics page calculations and behavior."""
+
+from __future__ import annotations
+
+from datetime import date
+from pathlib import Path
+
+import pandas as pd
+from streamlit.testing.v1 import AppTest
+
+from dashboard.sales_data import build_sales, load_sales
+from dashboard.state import ActiveDataset
+from src.analytics.capabilities import detect_capabilities
+
+APP = Path(__file__).resolve().parents[1] / "dashboard" / "app.py"
+
+
+def _lines(dates: list[object], sales: list[float], orders: list[str] | None = None) -> pd.DataFrame:
+    payload: dict[str, object] = {
+        "order_date": pd.to_datetime(dates, format="mixed"),
+        "sales": sales,
+    }
+    if orders is not None:
+        payload["order_id"] = orders
+    return pd.DataFrame(payload)
+
+
+def _frame() -> pd.DataFrame:
+    return _lines(
+        ["2026-01-01 09:00", "2026-01-10", "2026-02-01", None],
+        [10.0, 30.0, 20.0, 5.0],
+        ["O1", "O1", "O2", "O3"],
+    )
+
+
+def _kpi(model, label: str):
+    return next(item for item in model.kpis if item.label == label)
+
+
+def _full(frame: pd.DataFrame | None = None, period: str = "month", growth: str = "month"):
+    source = _frame() if frame is None else frame
+    start, end = date(2026, 1, 1), date(2026, 2, 1)
+    if "order_date" in source.columns and source["order_date"].notna().any():
+        observed = source["order_date"].dropna()
+        start = observed.min().date()
+        end = observed.max().date()
+    return build_sales(source, start, end, period, growth)
+
+
+def test_kpis_use_orders_and_dated_sales() -> None:
+    frame = _frame()
+    before = frame.copy()
+    model = _full(frame)
+    assert _kpi(model, "Total Sales").value == "60.00"
+    assert _kpi(model, "Unique Orders").value == "2"
+    assert _kpi(model, "Average Order Value").value == "30.00"
+    assert _kpi(model, "Average Daily Sales").value == "20.00"
+    assert _kpi(model, "Total Order Lines").value == "3"
+    assert _kpi(model, "Distinct transaction dates").value == "3"
+    assert any("no order date" in note for note in model.notes)
+    pd.testing.assert_frame_equal(frame, before)
+
+
+def test_orders_stay_unavailable_without_order_id() -> None:
+    frame = _lines(["2026-01-01", "2026-01-02"], [5.0, 7.0])
+    model = _full(frame)
+    assert _kpi(model, "Total Sales").value == "12.00"
+    assert _kpi(model, "Unique Orders").value == "Unavailable"
+    assert "not counted as orders" in (_kpi(model, "Unique Orders").note or "")
+    assert _kpi(model, "Average Order Value").value == "Unavailable"
+    assert _kpi(model, "Total Order Lines").value == "2"
+
+
+def test_time_grains_list_only_observed_periods() -> None:
+    frame = _frame()
+    daily = _full(frame, "day")
+    monthly = _full(frame, "month")
+    quarterly = _full(frame, "quarter")
+    yearly = _full(frame, "year")
+    assert daily.trend is not None and daily.trend.x == ("2026-01-01", "2026-01-10", "2026-02-01")
+    assert daily.trend.y == (10.0, 30.0, 20.0)
+    assert "Orders: 1" in daily.trend.hover[0]
+    assert monthly.trend is not None and monthly.trend.title == "Monthly sales"
+    assert monthly.trend.x == ("2026-01", "2026-02")
+    assert quarterly.trend is not None and quarterly.trend.x == ("2026-Q1",)
+    assert yearly.trend is not None and yearly.trend.x == ("2026",)
+    assert "2026-01-02" not in daily.trend.x
+    assert "Missing periods are not added." in (monthly.trend.note or "")
+
+
+def test_growth_omits_a_missing_previous_period_and_a_zero_denominator() -> None:
+    missing = _lines(["2026-01-15", "2026-03-15"], [40.0, 50.0], ["A", "B"])
+    missing_model = _full(missing)
+    march = next(point for point in missing_model.growth_points if point.period == "2026-03")
+    assert march.growth is None
+    assert march.absolute_change is None
+    assert "no recorded sales" in (march.note or "")
+    assert missing_model.growth is None or "2026-03" not in missing_model.growth.x
+
+    zero = _lines(["2026-01-15", "2026-02-15"], [0.0, 10.0], ["A", "B"])
+    zero_model = _full(zero)
+    february = next(point for point in zero_model.growth_points if point.period == "2026-02")
+    assert february.growth is None
+    assert "zero" in (february.note or "")
+    assert zero_model.growth is None or "2026-02" not in zero_model.growth.x
+    january = next(point for point in zero_model.growth_points if point.period == "2026-01")
+    assert january.growth is None
+
+
+def test_growth_shows_percent_and_sales_change() -> None:
+    frame = _frame()
+    model = _full(frame)
+    february = next(point for point in model.growth_points if point.period == "2026-02")
+    assert february.growth == -0.5
+    assert february.absolute_change == -20.0
+    assert model.growth is not None
+    assert model.growth.y_format == "percent"
+    assert model.growth.y == (-0.5,)
+    assert "Sales change: -20.00" in model.growth.hover[0]
+    quarterly = _full(frame, growth="quarter")
+    assert quarterly.growth_points[0].growth is None
+    yearly = _full(frame, growth="year")
+    assert yearly.growth_points[0].period == "2026"
+    assert yearly.growth_points[0].growth is None
+
+
+def test_seasonality_pools_the_same_calendar_month() -> None:
+    frame = _lines(
+        ["2025-01-10", "2026-01-10", "2026-02-10"],
+        [10.0, 30.0, 20.0],
+        ["A", "B", "C"],
+    )
+    model = _full(frame)
+    assert model.calendar_month is not None
+    assert model.calendar_month.x == ("January", "February")
+    assert model.calendar_month.y == (20.0, 20.0)
+    assert "not the chronological monthly trend" in (model.calendar_month.note or "")
+    assert "Years: 2" in model.calendar_month.hover[0]
+    assert model.calendar_quarter is not None
+    assert model.calendar_quarter.x == ("Q1",)
+    assert model.trend is not None
+    assert model.trend.x == ("2025-01", "2026-01", "2026-02")
+
+
+def test_extremes_need_two_recorded_periods() -> None:
+    frame = _frame()
+    model = _full(frame)
+    visible = {item.label: item.period for item in model.extremes if item.visible}
+    assert visible["Highest-sales month"] == "2026-01"
+    assert visible["Lowest-sales month"] == "2026-02"
+    assert "Highest-sales year" not in visible
+    assert "Lowest-sales year" not in visible
+    assert model.extreme_note is not None and "Only one year" in model.extreme_note
+
+    single = _lines(["2026-03-01", "2026-03-01"], [4.0, 6.0], ["A", "A"])
+    single_model = _full(single)
+    assert single_model.kpis
+    assert _kpi(single_model, "Total Sales").value == "10.00"
+    assert _kpi(single_model, "Distinct transaction dates").value == "1"
+    assert not any(item.visible for item in single_model.extremes)
+    assert single_model.extreme_note is not None and "Only one month" in single_model.extreme_note
+
+
+def test_date_filter_changes_every_result_and_export() -> None:
+    frame = _frame()
+    before = frame.copy()
+    january = build_sales(frame, date(2026, 1, 1), date(2026, 1, 31), "day")
+    assert _kpi(january, "Total Sales").value == "40.00"
+    assert _kpi(january, "Unique Orders").value == "1"
+    assert january.trend is not None
+    assert january.trend.x == ("2026-01-01", "2026-01-10")
+    assert "2026-02" not in january.period_csv
+    assert "Total Sales" in january.summary_csv
+    assert "40.00" in january.summary_csv
+    assert "2026-01-01" in january.period_csv
+    pd.testing.assert_frame_equal(frame, before)
+
+
+def test_cache_keeps_dataset_range_and_grain_apart() -> None:
+    frame = _frame()
+    before = frame.copy()
+    cache: dict[str, object] = {"overview|other": "kept"}
+    start, end = date(2026, 1, 1), date(2026, 2, 1)
+    first = load_sales(cache, "one", frame, start, end, "month", "month")
+    second = load_sales(cache, "one", frame, start, end, "month", "month")
+    daily = load_sales(cache, "one", frame, start, end, "day", "month")
+    narrowed = load_sales(cache, "one", frame, date(2026, 2, 1), date(2026, 2, 1), "month", "month")
+    assert first is second
+    assert daily is not first
+    assert _kpi(narrowed, "Total Sales").value == "20.00"
+    assert cache["overview|other"] == "kept"
+    assert len(cache) == 4
+    pd.testing.assert_frame_equal(frame, before)
+
+
+def test_sales_page_empty_state_filter_and_export() -> None:
+    app = AppTest.from_file(str(APP), default_timeout=60)
+    app.run()
+    _section(app).set_value("Sales").run()
+    assert not app.exception
+    assert app.session_state["active_dataset"].row_count == 9994
+    assert not any(button.label == "Open Data Upload" for button in app.button)
+
+    frame = pd.DataFrame({"order_date": pd.to_datetime(["2026-01-01"])})
+    _install(app, frame)
+    _section(app).set_value("Sales").run()
+    assert not app.exception
+    assert _visible(app, "order_date and sales")
+    assert "Total Sales" not in {metric.label for metric in app.metric}
+
+    _install(app, _frame())
+    _section(app).set_value("Sales").run()
+    assert not app.exception
+    metrics = {metric.label: str(metric.value) for metric in app.metric}
+    assert metrics["Total Sales"] == "60.00"
+    assert metrics["Average Daily Sales"] == "20.00"
+    assert _visible(app, "Monthly sales")
+    stored = app.session_state["active_dataset"].frame.copy()
+    app.date_input[0].set_value((date(2026, 2, 1), date(2026, 2, 1))).run()
+    assert not app.exception
+    metrics = {metric.label: str(metric.value) for metric in app.metric}
+    assert metrics["Total Sales"] == "20.00"
+    labels = [button.label for button in app.download_button]
+    assert "Download sales summary" in labels
+    assert "Download monthly sales" in labels
+    pd.testing.assert_frame_equal(app.session_state["active_dataset"].frame, stored)
+
+
+def _install(app: AppTest, frame: pd.DataFrame) -> None:
+    app.session_state["active_dataset"] = ActiveDataset(
+        dataset_id="sample",
+        source_name="sample.csv",
+        row_count=len(frame),
+        column_count=len(frame.columns),
+        columns=tuple(frame.columns),
+        frame=frame,
+        capabilities=detect_capabilities(frame),
+    )
+    app.session_state["validation_report"] = _Ready(frame)
+    app.session_state["assignments"] = ()
+    app.session_state["file_token"] = "sample"
+    app.session_state["file_name"] = "sample.csv"
+    app.session_state["date_format_choice"] = "Automatic (unambiguous dates only)"
+
+
+def _section(app: AppTest):
+    return next(item for item in app.radio if list(item.options)[:2] == ["Overview", "Sales"])
+
+
+def _visible(app: AppTest, text: str) -> bool:
+    chunks = [str(item.value) for item in list(app.markdown) + list(app.info) + list(app.caption)]
+    return any(text in chunk for chunk in chunks)
+
+
+class _Ready:
+    def __init__(self, frame: pd.DataFrame) -> None:
+        self.ready = True
+        self.canonical_frame = frame
+        self.valid_count = len(frame)
