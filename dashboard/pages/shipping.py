@@ -11,12 +11,14 @@ from dashboard.components.charts import render_series_chart
 from dashboard.components.export import render_csv_downloads
 from dashboard.components.filters import render_order_date_filter, restore_widget, retain_widget
 from dashboard.components.header import render_heading
+from dashboard.components.insight import render_insight
 from dashboard.components.kpi import render_kpi_cards
 from dashboard.components.tables import render_data_table
 from dashboard.overview_data import OverviewRangeError, order_date_bounds
 from dashboard.page_support import render_as_standalone
 from dashboard.shipping_data import ShippingModel, choice_values, load_shipping
 from dashboard.state import capability_for, get_active_dataset, get_analytics_cache
+from src.analytics.aggregates import format_currency
 from src.analytics.shipping import DEFAULT_THRESHOLD_DAYS
 
 
@@ -61,13 +63,9 @@ def render() -> None:
         st.error(str(exc))
         return
     render_kpi_cards(tuple((item.label, item.value, item.note) for item in model.kpis))
+    render_insight(model.insight)
     for note in model.notes:
         st.caption(note)
-    st.markdown("**Order-to-shipment duration**")
-    if model.duration_note:
-        st.caption(model.duration_note)
-    _charts((model.orders_by_duration, model.lines_by_duration, model.sales_by_duration, model.profit_by_duration))
-    render_data_table(model.duration_table, empty_message="No order has one valid order-to-shipment duration.")
     st.markdown("**Ship mode**")
     if model.mode_note:
         st.caption(model.mode_note)
@@ -78,6 +76,11 @@ def render() -> None:
         )
     _charts((model.orders_by_mode, model.sales_by_mode, model.margin_by_mode, model.duration_by_mode))
     render_data_table(model.mode_table, empty_message="Ship mode is not in this dataset.")
+    st.markdown("**Order-to-shipment duration**")
+    if model.duration_note:
+        st.caption(model.duration_note)
+    _charts((model.orders_by_duration, model.sales_by_duration))
+    render_data_table(model.duration_table, empty_message="No order has one valid order-to-shipment duration.")
     st.markdown("**Duration threshold**")
     st.caption(
         f"Within threshold means {model.threshold_days} calendar days or fewer. "
@@ -89,7 +92,7 @@ def render() -> None:
     if model.above_share is not None:
         st.caption(f"Orders above the threshold: {model.above_share:.1%} of orders with a valid duration.")
     if model.excluded_order_count:
-        sales = "" if model.excluded_sales is None else f" Their sales are {model.excluded_sales:,.2f}."
+        sales = "" if model.excluded_sales is None else f" Their sales are {format_currency(model.excluded_sales)}."
         st.caption(
             f"{model.excluded_order_count:,} orders have no valid duration and are outside both groups.{sales}"
         )
@@ -155,7 +158,7 @@ def _dates(frame: pd.DataFrame, dataset_id: str) -> tuple[date | None, date | No
         earliest=bounds[0],
         latest=bounds[1],
         dataset_id=dataset_id,
-        namespace="shipping",
+        shared=True,
     )
     if selected is None:
         return None

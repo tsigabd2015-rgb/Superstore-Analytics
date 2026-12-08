@@ -39,13 +39,13 @@ FEATURE_COLUMNS = (
     "sales_per_unit",
 )
 
-# Upper bounds are inclusive. A 20% discount is Low, not Medium.
+# Upper bounds are inclusive. A 20% discount is Low, not Moderate.
 DISCOUNT_BANDS = (
-    ("No discount", Decimal("0"), Decimal("0")),
-    ("Low (0-20%]", Decimal("0"), Decimal("0.20")),
-    ("Medium (20-40%]", Decimal("0.20"), Decimal("0.40")),
-    ("High (40-60%]", Decimal("0.40"), Decimal("0.60")),
-    ("Deep (60-100%]", Decimal("0.60"), Decimal("1")),
+    ("No Discount", Decimal("0"), Decimal("0")),
+    ("Low", Decimal("0"), Decimal("0.20")),
+    ("Moderate", Decimal("0.20"), Decimal("0.40")),
+    ("High", Decimal("0.40"), Decimal("0.60")),
+    ("Very High", Decimal("0.60"), Decimal("1")),
 )
 
 
@@ -108,15 +108,15 @@ def assign_discount_band(discount: str) -> str:
     except InvalidOperation as exc:
         raise ValueError(f"Discount is not numeric: {discount!r}") from exc
     if value == 0:
-        return "No discount"
+        return "No Discount"
     if Decimal("0") < value <= Decimal("0.20"):
-        return "Low (0-20%]"
+        return "Low"
     if Decimal("0.20") < value <= Decimal("0.40"):
-        return "Medium (20-40%]"
+        return "Moderate"
     if Decimal("0.40") < value <= Decimal("0.60"):
-        return "High (40-60%]"
+        return "High"
     if Decimal("0.60") < value <= Decimal("1"):
-        return "Deep (60-100%]"
+        return "Very High"
     return "Outside 0-100%"
 
 

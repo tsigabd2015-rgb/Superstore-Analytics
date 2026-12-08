@@ -39,12 +39,12 @@ def test_identified_customers_repeat_orders_and_ambiguous_lines() -> None:
     before = frame.copy()
     model = build_customers(frame, None, None)
     assert _kpi(model, "Total Identified Customers").value == "2"
-    assert _kpi(model, "Total Sales Attributed to Identified Customers").value == "135.00"
-    assert _kpi(model, "Average Customer Sales").value == "67.50"
+    assert _kpi(model, "Total Sales Attributed to Identified Customers").value == "$135.00"
+    assert _kpi(model, "Average Customer Sales").value == "$67.50"
     assert _kpi(model, "Average Orders per Customer").value == "1.50"
     assert _kpi(model, "Repeat Customer Count").value == "1"
     assert _kpi(model, "Repeat Customer Percentage").value == "50.0%"
-    assert _kpi(model, "Average Customer Order Value").value == "45.00"
+    assert _kpi(model, "Average Customer Order Value").value == "$45.00"
     assert model.one_time_count == 1
     assert model.repeat_count == 1
     assert model.frequency is not None and model.frequency.x == ("1", "2")
@@ -87,7 +87,7 @@ def test_missing_order_ids_do_not_count_lines_as_orders() -> None:
     )
     model = build_customers(frame, None, None)
     assert _kpi(model, "Total Identified Customers").value == "1"
-    assert _kpi(model, "Total Sales Attributed to Identified Customers").value == "15.00"
+    assert _kpi(model, "Total Sales Attributed to Identified Customers").value == "$15.00"
     assert _kpi(model, "Repeat Customer Count").value == "Unavailable"
     assert "not counted as orders" in (_kpi(model, "Repeat Customer Count").note or "")
     assert model.frequency is None
@@ -100,7 +100,7 @@ def test_date_filter_segment_filter_and_scored_rfm() -> None:
     frame = _shop()
     before = frame.copy()
     january = build_customers(frame, date(2026, 1, 1), date(2026, 1, 31))
-    assert _kpi(january, "Total Sales Attributed to Identified Customers").value == "15.00"
+    assert _kpi(january, "Total Sales Attributed to Identified Customers").value == "$15.00"
     assert _kpi(january, "Total Identified Customers").value == "1"
     assert _kpi(january, "Repeat Customer Count").value == "0"
     assert january.reference_label is not None and "02 Jan 2026" in january.reference_label
@@ -125,7 +125,7 @@ def test_cache_keeps_period_and_segment_apart() -> None:
     second = load_customers(cache, "one", frame, None, None, None, 10)
     january = load_customers(cache, "one", frame, date(2026, 1, 1), date(2026, 1, 31), None, 10)
     assert first is second
-    assert _kpi(january, "Total Sales Attributed to Identified Customers").value == "15.00"
+    assert _kpi(january, "Total Sales Attributed to Identified Customers").value == "$15.00"
     assert cache["products|other"] == "kept"
 
 
@@ -149,7 +149,7 @@ def test_customer_page_empty_state_history_and_exports() -> None:
     _section(app).set_value("Customers").run()
     assert not app.exception
     metrics = {metric.label: str(metric.value) for metric in app.metric}
-    assert metrics["Total Sales Attributed to Identified Customers"] == "135.00"
+    assert metrics["Total Sales Attributed to Identified Customers"] == "$135.00"
     assert metrics["Repeat Customer Percentage"] == "50.0%"
     assert _visible(app, "02 Mar 2026")
     assert _visible(app, "were not assigned")
@@ -165,7 +165,7 @@ def test_customer_page_empty_state_history_and_exports() -> None:
     app.date_input[0].set_value((date(2026, 1, 1), date(2026, 1, 31))).run()
     assert not app.exception
     metrics = {metric.label: str(metric.value) for metric in app.metric}
-    assert metrics["Total Sales Attributed to Identified Customers"] == "15.00"
+    assert metrics["Total Sales Attributed to Identified Customers"] == "$15.00"
     pd.testing.assert_frame_equal(app.session_state["active_dataset"].frame, stored)
 
 

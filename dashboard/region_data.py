@@ -13,6 +13,7 @@ from datetime import date
 import pandas as pd
 
 from dashboard.overview_data import ChartSeries, KpiValue, slice_by_order_date
+from src.analytics.aggregates import PROFIT_MARGIN_DEFINITION, format_currency
 from src.analytics.regions import (
     LocationGrouping,
     bottom_locations,
@@ -43,6 +44,10 @@ _PERFORMANCE = {
 }
 _PROFIT_ABSENT = "Profit was not recorded. It is not calculated from cost."
 _NAME_NOTE = "Distinct recorded names, not verified locations."
+_CITY_COUNT_NOTE = (
+    "Distinct city names. A city name that appears in two states counts once in this figure. "
+    "City rankings use city and state, so those locations stay on separate rows."
+)
 _DASH = "—"
 
 
@@ -74,6 +79,7 @@ class RegionModel:
     selected_csv: str
     loss_csv: str | None
     contribution_csv: str
+    insight: str | None = None
 
 
 def supported_levels(columns: object) -> tuple[tuple[str, str], ...]:
@@ -230,6 +236,7 @@ def build_regions(
         selected_csv=selected.table.to_csv(index=False),
         loss_csv=None if losses is None else losses.to_csv(index=False),
         contribution_csv=contribution.table.to_csv(index=False),
+        insight=_insight(selected.table, chosen),
     )
 
 
@@ -262,7 +269,7 @@ def _kpis(overview: object, level: str, has_profit: bool) -> tuple[KpiValue, ...
         margin = (
             KpiValue("Overall Profit Margin", "Unavailable", False, "Profit margin is undefined because sales are zero or were not recorded.")
             if overview.profit_margin is None
-            else KpiValue("Overall Profit Margin", f"{overview.profit_margin:.1%}", True, "Aggregate profit divided by aggregate sales.")
+            else KpiValue("Overall Profit Margin", f"{overview.profit_margin:.1%}", True, PROFIT_MARGIN_DEFINITION)
         )
     else:
         profit = KpiValue("Total Geographic Profit", "Unavailable", False, _PROFIT_ABSENT)
@@ -274,7 +281,7 @@ def _kpis(overview: object, level: str, has_profit: bool) -> tuple[KpiValue, ...
         _count("Countries", overview.country_count, "Country is not in this dataset."),
         _count("Regions", overview.region_count, "Region is not in this dataset."),
         _count("States/Administrative Areas", overview.state_count, "State is not in this dataset."),
-        _count("Cities", overview.city_count, "City is not in this dataset."),
+        _count("Cities", overview.city_count, "City is not in this dataset.", note=_CITY_COUNT_NOTE),
         _missing(overview, level),
     )
 
@@ -290,20 +297,37 @@ def _missing(overview: object, level: str) -> KpiValue:
         return KpiValue(label, "Unavailable", False, note)
     row = table.loc[table["level"].astype(str).eq(level)].iloc[0]
     if int(row["missing_line_count"]) == 0:
-        return KpiValue(label, "0.00", True, f"Every line in the selected filters has a recorded {level}.")
+        return KpiValue(label, "$0.00", True, f"Every line in the selected filters has a recorded {level}.")
     return _money(label, row["missing_sales"], note)
 
 
-def _count(label: str, value: int | None, absent: str) -> KpiValue:
+def _count(label: str, value: int | None, absent: str, note: str = _NAME_NOTE) -> KpiValue:
     if value is None:
         return KpiValue(label, "Unavailable", False, absent)
-    return KpiValue(label, f"{value:,}", True, _NAME_NOTE)
+    return KpiValue(label, f"{value:,}", True, note)
+
+
+def _insight(table: pd.DataFrame, level: str) -> str | None:
+    if table.empty or "sales" not in table.columns:
+        return None
+    records = [
+        row
+        for row in table.to_dict(orient="records")
+        if row.get("sales") is not None and not pd.isna(row.get("sales"))
+    ]
+    if not records:
+        return None
+    lead = sorted(records, key=lambda row: (-float(row["sales"]), _location_label(row)))[0]
+    sentence = f"{_location_label(lead)} has the highest {level} sales at {format_currency(float(lead['sales']))}."
+    if level == "city":
+        sentence += " City rankings are one row per city and state. The Cities count is distinct city names."
+    return sentence
 
 
 def _money(label: str, value: object, note: str | None) -> KpiValue:
     if value is None or pd.isna(value):
         return KpiValue(label, "Unavailable", False, note or "This sales total was not recorded.")
-    return KpiValue(label, f"{float(value):,.2f}", True, note)
+    return KpiValue(label, format_currency(float(value)), True, note)
 
 
 def _notes(
@@ -318,8 +342,10 @@ def _notes(
     has_profit: bool,
 ) -> tuple[str, ...]:
     notes = [
-        "Country, region, state, and city counts are distinct recorded names. "
-        "The same name in two places counts once in those totals and stays on separate performance rows. "
+        "The Cities count is the number of distinct city names. "
+        "City performance, rankings, and loss-making locations are one row per city and state. "
+        "The same city name in two states counts once in the Cities figure and stays on separate rows. "
+        "Country, region, and state counts are distinct recorded names. "
         "These counts are not verified real-world locations.",
         "Place names are shown in charts and tables. Coordinates are not available, so a map is not drawn.",
         "Geographic coverage is named sales divided by total sales. It uses recorded names, not coordinates or postal addresses.",
@@ -378,6 +404,7 @@ def _bar(
         color=color,
         hover=tuple("" for _ in labels),
         note="A dash means that geographic value was not recorded. It is not a place name.",
+        y_format="currency" if measure in {"sales", "profit"} else "number",
     )
 
 
@@ -396,7 +423,11 @@ def _column(table: pd.DataFrame | None, measure: str, title: str, y_title: str) 
         y_title=y_title,
         color="#1F6FEB",
         hover=tuple("" for _ in labels),
-        note="A dash means that geographic value was not recorded. It is not a place name.",
+        note=(
+            f"{PROFIT_MARGIN_DEFINITION} A dash means that geographic value was not recorded. It is not a place name."
+            if measure == "profit_margin"
+            else "A dash means that geographic value was not recorded. It is not a place name."
+        ),
         y_format="percent" if percent else "number",
     )
 

@@ -51,10 +51,11 @@ def test_kpis_use_orders_and_dated_sales() -> None:
     frame = _frame()
     before = frame.copy()
     model = _full(frame)
-    assert _kpi(model, "Total Sales").value == "60.00"
+    assert _kpi(model, "Total Sales").value == "$60.00"
     assert _kpi(model, "Unique Orders").value == "2"
-    assert _kpi(model, "Average Order Value").value == "30.00"
-    assert _kpi(model, "Average Daily Sales").value == "20.00"
+    assert _kpi(model, "Average Order Value").value == "$30.00"
+    assert _kpi(model, "Average Order Value").note == "Average order value = Total sales / Distinct orders."
+    assert _kpi(model, "Average Daily Sales").value == "$20.00"
     assert _kpi(model, "Total Order Lines").value == "3"
     assert _kpi(model, "Distinct transaction dates").value == "3"
     assert any("no order date" in note for note in model.notes)
@@ -64,7 +65,7 @@ def test_kpis_use_orders_and_dated_sales() -> None:
 def test_orders_stay_unavailable_without_order_id() -> None:
     frame = _lines(["2026-01-01", "2026-01-02"], [5.0, 7.0])
     model = _full(frame)
-    assert _kpi(model, "Total Sales").value == "12.00"
+    assert _kpi(model, "Total Sales").value == "$12.00"
     assert _kpi(model, "Unique Orders").value == "Unavailable"
     assert "not counted as orders" in (_kpi(model, "Unique Orders").note or "")
     assert _kpi(model, "Average Order Value").value == "Unavailable"
@@ -84,6 +85,8 @@ def test_time_grains_list_only_observed_periods() -> None:
     assert monthly.trend.x == ("2026-01", "2026-02")
     assert quarterly.trend is not None and quarterly.trend.x == ("2026-Q1",)
     assert yearly.trend is not None and yearly.trend.x == ("2026",)
+    assert "Partial calendar year" in yearly.trend.hover[0]
+    assert "Orders in all 12 months do not make a year complete." in (yearly.trend.note or "")
     assert "2026-01-02" not in daily.trend.x
     assert "Missing periods are not added." in (monthly.trend.note or "")
 
@@ -116,7 +119,7 @@ def test_growth_shows_percent_and_sales_change() -> None:
     assert model.growth is not None
     assert model.growth.y_format == "percent"
     assert model.growth.y == (-0.5,)
-    assert "Sales change: -20.00" in model.growth.hover[0]
+    assert "Sales change: -$20.00" in model.growth.hover[0]
     quarterly = _full(frame, growth="quarter")
     assert quarterly.growth_points[0].growth is None
     yearly = _full(frame, growth="year")
@@ -155,7 +158,7 @@ def test_extremes_need_two_recorded_periods() -> None:
     single = _lines(["2026-03-01", "2026-03-01"], [4.0, 6.0], ["A", "A"])
     single_model = _full(single)
     assert single_model.kpis
-    assert _kpi(single_model, "Total Sales").value == "10.00"
+    assert _kpi(single_model, "Total Sales").value == "$10.00"
     assert _kpi(single_model, "Distinct transaction dates").value == "1"
     assert not any(item.visible for item in single_model.extremes)
     assert single_model.extreme_note is not None and "Only one month" in single_model.extreme_note
@@ -165,7 +168,7 @@ def test_date_filter_changes_every_result_and_export() -> None:
     frame = _frame()
     before = frame.copy()
     january = build_sales(frame, date(2026, 1, 1), date(2026, 1, 31), "day")
-    assert _kpi(january, "Total Sales").value == "40.00"
+    assert _kpi(january, "Total Sales").value == "$40.00"
     assert _kpi(january, "Unique Orders").value == "1"
     assert january.trend is not None
     assert january.trend.x == ("2026-01-01", "2026-01-10")
@@ -187,7 +190,7 @@ def test_cache_keeps_dataset_range_and_grain_apart() -> None:
     narrowed = load_sales(cache, "one", frame, date(2026, 2, 1), date(2026, 2, 1), "month", "month")
     assert first is second
     assert daily is not first
-    assert _kpi(narrowed, "Total Sales").value == "20.00"
+    assert _kpi(narrowed, "Total Sales").value == "$20.00"
     assert cache["overview|other"] == "kept"
     assert len(cache) == 4
     pd.testing.assert_frame_equal(frame, before)
@@ -212,14 +215,14 @@ def test_sales_page_empty_state_filter_and_export() -> None:
     _section(app).set_value("Sales").run()
     assert not app.exception
     metrics = {metric.label: str(metric.value) for metric in app.metric}
-    assert metrics["Total Sales"] == "60.00"
-    assert metrics["Average Daily Sales"] == "20.00"
+    assert metrics["Total Sales"] == "$60.00"
+    assert metrics["Average Daily Sales"] == "$20.00"
     assert _visible(app, "Monthly sales")
     stored = app.session_state["active_dataset"].frame.copy()
     app.date_input[0].set_value((date(2026, 2, 1), date(2026, 2, 1))).run()
     assert not app.exception
     metrics = {metric.label: str(metric.value) for metric in app.metric}
-    assert metrics["Total Sales"] == "20.00"
+    assert metrics["Total Sales"] == "$20.00"
     labels = [button.label for button in app.download_button]
     assert "Download sales summary" in labels
     assert "Download monthly sales" in labels

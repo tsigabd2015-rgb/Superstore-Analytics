@@ -16,17 +16,17 @@ from src.data.feature_engineering import (
 @pytest.mark.parametrize(
     ("discount", "band"),
     [
-        ("0", "No discount"),
-        ("0.00", "No discount"),
-        ("0.10", "Low (0-20%]"),
-        ("0.20", "Low (0-20%]"),
-        ("0.32", "Medium (20-40%]"),
-        ("0.40", "Medium (20-40%]"),
-        ("0.45", "High (40-60%]"),
-        ("0.60", "High (40-60%]"),
-        ("0.70", "Deep (60-100%]"),
-        ("0.80", "Deep (60-100%]"),
-        ("1", "Deep (60-100%]"),
+        ("0", "No Discount"),
+        ("0.00", "No Discount"),
+        ("0.10", "Low"),
+        ("0.20", "Low"),
+        ("0.32", "Moderate"),
+        ("0.40", "Moderate"),
+        ("0.45", "High"),
+        ("0.60", "High"),
+        ("0.70", "Very High"),
+        ("0.80", "Very High"),
+        ("1", "Very High"),
         ("1.10", "Outside 0-100%"),
     ],
 )
@@ -58,7 +58,7 @@ def test_add_features_uses_parsed_dates_and_keeps_financial_text() -> None:
     assert features.loc[0, "order_quarter"] == 4
     assert features.loc[0, "order_month_name"] == "November"
     assert features.loc[0, "shipping_days"] == 3
-    assert features.loc[0, "discount_band"] == "Low (0-20%]"
+    assert features.loc[0, "discount_band"] == "Low"
     assert features.loc[0, "Sales"] == "261.96"
     assert features.loc[0, "Profit"] == "-10.00"
     assert features.loc[0, "profit_margin"] == pytest.approx(-10 / 261.96)

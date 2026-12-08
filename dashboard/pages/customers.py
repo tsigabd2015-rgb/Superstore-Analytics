@@ -11,6 +11,7 @@ from dashboard.components.charts import render_series_chart
 from dashboard.components.export import render_csv_downloads
 from dashboard.components.filters import render_order_date_filter, restore_widget, retain_widget, dataset_widget_key
 from dashboard.components.header import render_heading
+from dashboard.components.insight import render_insight
 from dashboard.components.kpi import render_kpi_cards
 from dashboard.components.tables import render_data_table
 from dashboard.customer_data import (
@@ -59,7 +60,8 @@ def render() -> None:
     except OverviewRangeError as exc:
         st.error(str(exc))
         return
-    render_kpi_cards(tuple((item.label, item.value, item.note) for item in model.kpis))
+    render_kpi_cards(tuple((item.label, item.value, None if item.available else item.note) for item in model.kpis))
+    render_insight(model.insight)
     for note in model.notes:
         st.caption(note)
     st.markdown("**Customer rankings**")
@@ -117,7 +119,7 @@ def _dates(frame: pd.DataFrame, dataset_id: str) -> tuple[date | None, date | No
         earliest=bounds[0],
         latest=bounds[1],
         dataset_id=dataset_id,
-        namespace="customers",
+        shared=True,
     )
     if selected is None:
         return None

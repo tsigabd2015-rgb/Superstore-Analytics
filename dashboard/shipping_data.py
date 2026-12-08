@@ -14,6 +14,7 @@ from datetime import date
 import pandas as pd
 
 from dashboard.overview_data import ChartSeries, KpiValue, slice_by_order_date
+from src.analytics.aggregates import PROFIT_MARGIN_DEFINITION
 from src.analytics.shipping import (
     DEFAULT_THRESHOLD_DAYS,
     shipping_by_customer_segment,
@@ -87,6 +88,7 @@ class ShippingModel:
     region_csv: str
     segment_csv: str
     inconsistent_csv: str
+    insight: str | None = None
 
 
 def choice_values(frame: pd.DataFrame, column: str, start: date | None, end: date | None) -> tuple[str, ...]:
@@ -211,6 +213,7 @@ def build_shipping(
         region_csv=regions.table.to_csv(index=False),
         segment_csv=segments.table.to_csv(index=False),
         inconsistent_csv=overview.inconsistent_orders.to_csv(index=False),
+        insight=_insight(modes.table, overview),
     )
 
 
@@ -274,6 +277,20 @@ def _unstable_orders(frame: pd.DataFrame, column: str) -> set[object]:
     missing = located[column].isna().groupby(located["order_id"], sort=False).sum()
     unstable = distinct.gt(1) | (missing.gt(0) & distinct.gt(0))
     return set(unstable.loc[unstable].index)
+
+
+def _insight(table: pd.DataFrame, overview: object) -> str:
+    sentences = [
+        "Duration is the number of calendar days from order date to ship date. It is not a delivery time."
+    ]
+    if not table.empty and {"ship_mode", "order_count"} <= set(table.columns):
+        ranked = table.loc[table["ship_mode"].notna() & table["order_count"].notna()]
+        if not ranked.empty:
+            lead = ranked.sort_values(["order_count", "ship_mode"], ascending=[False, True], kind="mergesort").iloc[0]
+            sentences.append(f"{lead['ship_mode']} has the most orders in this selection ({int(lead['order_count']):,}).")
+    if getattr(overview, "average_order_duration_days", None) is not None:
+        sentences.append("The average duration uses one duration per valid order, not an average of line durations.")
+    return " ".join(sentences)
 
 
 def _kpis(overview: object) -> tuple[KpiValue, ...]:
@@ -380,6 +397,16 @@ def _column(
         values.append(float(value))
     if not labels:
         return None
+    if measure in {"sales", "profit"}:
+        hover = tuple("" for _ in labels)
+        rounding = " The hover is the sum of order-line amounts, rounded once to the nearest cent. Half a cent rounds up."
+    else:
+        hover = tuple("" for _ in labels)
+        rounding = ""
+    base_note = _DURATION_NOTE if "duration" in title.lower() else _CAUSE_NOTE if "mode" in title.lower() else None
+    if measure == "profit_margin":
+        base_note = f"{PROFIT_MARGIN_DEFINITION} {base_note or ''}".strip()
+    note = None if base_note is None and not rounding else f"{base_note or ''}{rounding}".strip()
     return ChartSeries(
         title=title,
         kind="column",
@@ -388,9 +415,15 @@ def _column(
         x_title="Duration (calendar days)" if label == "duration_days" else "Group",
         y_title=y_title,
         color="#1F6FEB",
-        hover=tuple("" for _ in labels),
-        note=_DURATION_NOTE if "duration" in title.lower() else _CAUSE_NOTE if "mode" in title.lower() else None,
-        y_format="percent" if percent else "number",
+        hover=hover,
+        note=note,
+        y_format=(
+            "percent"
+            if percent
+            else "currency"
+            if measure in {"sales", "profit"}
+            else "number"
+        ),
     )
 
 

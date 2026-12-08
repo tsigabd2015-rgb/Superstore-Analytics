@@ -1,0 +1,12 @@
+# Public descriptive dashboard only.
+# Validated on Python 3.14.1. This file cannot install Python itself.
+# pip install -r requirements-dashboard.txt
+#
+# Do not use this file to replace requirements.txt.
+# requirements.txt remains the full local set, including retained
+# identity, API, database, and predictive packages.
+# Streamlit Community Cloud reads requirements.txt, not this file.
+streamlit==1.68.0
+pandas==2.3.3
+numpy==2.5.5
+plotly==7.2.0

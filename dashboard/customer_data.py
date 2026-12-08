@@ -13,6 +13,7 @@ from datetime import date
 import pandas as pd
 
 from dashboard.overview_data import ChartSeries, KpiValue, slice_by_order_date
+from src.analytics.aggregates import format_currency
 from src.analytics.customers import (
     CustomerOverview,
     RfmResult,
@@ -72,6 +73,7 @@ class CustomerModel:
     rfm_csv: str | None
     orders_csv: str | None
     ambiguous_csv: str | None
+    insight: str | None = None
 
 
 def customer_cache_key(
@@ -206,6 +208,7 @@ def build_customers(
         rfm_csv=None if rfm is None else rfm_table.to_csv(index=False),
         orders_csv=None if orders is None else order_table.to_csv(index=False),
         ambiguous_csv=ambiguous.to_csv(index=False),
+        insight=_insight(overview, performance_table),
     )
 
 
@@ -400,6 +403,7 @@ def _customer_chart(
         color=color,
         hover=tuple("" for _ in labels),
         note="A customer id with more than one name is labeled with the id. The names were not combined." if conflicted else None,
+        y_format="currency" if measure in {"sales", "profit"} else "number",
     )
 
 
@@ -473,6 +477,7 @@ def _segment_chart(table: pd.DataFrame, measure: str, title: str, y_title: str) 
         color="#16345C",
         hover=tuple("" for _ in labels),
         note="Segments and scores come from the customer engine. The scoring rules were not changed.",
+        y_format="currency" if measure == "monetary" else "number",
     )
 
 
@@ -484,10 +489,29 @@ def _customer_label(row: dict[str, object]) -> str:
     return f"{customer_id} · {name}"
 
 
+def _insight(overview: CustomerOverview, table: pd.DataFrame) -> str:
+    sentences = ["Customer names in this sample are dataset labels, not identified real people."]
+    if overview.repeat_customer_share is not None:
+        sentences.append(
+            f"{overview.repeat_customer_share:.1%} of identified customers have more than one order in this selection."
+        )
+    if not table.empty and {"sales", "profit", "customer_id"} <= set(table.columns):
+        sales_rows = table.loc[table["sales"].notna()]
+        profit_rows = table.loc[table["profit"].notna()]
+        if not sales_rows.empty and not profit_rows.empty:
+            sales_lead = sales_rows.sort_values(["sales", "customer_id"], ascending=[False, True], kind="mergesort").iloc[0]
+            profit_lead = profit_rows.sort_values(["profit", "customer_id"], ascending=[False, True], kind="mergesort").iloc[0]
+            if str(sales_lead["customer_id"]) != str(profit_lead["customer_id"]):
+                sentences.append(
+                    "The customer with the highest sales in this selection is not the customer with the highest profit."
+                )
+    return " ".join(sentences)
+
+
 def _money_kpi(label: str, value: float | None, *, absent_note: str) -> KpiValue:
     if value is None:
         return KpiValue(label, "Unavailable", False, absent_note)
-    return KpiValue(label, f"{value:,.2f}", True, None)
+    return KpiValue(label, format_currency(value), True, None)
 
 
 def _total(table: pd.DataFrame, column: str) -> float | None:

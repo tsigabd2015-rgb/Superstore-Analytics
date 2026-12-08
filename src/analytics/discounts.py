@@ -1,17 +1,16 @@
 """Discount analytics for any canonical order-line table.
 
 One row is one order line. A recorded discount is accepted when it is finite
-and greater than or equal to zero. There is no maximum: a retailer may record
-a rate above 1 or in another unit. Values are not rescaled, so 10 stays 10
-and is not read as 0.10.
+and greater than or equal to zero. Values are not rescaled, so 10 stays 10
+and is not read as 0.10. A rate above 1 is outside the default bands.
 
 The default bands use those recorded numbers:
 
-- No discount: exactly 0
-- Low: greater than 0 and at most 0.10
-- Moderate: greater than 0.10 and at most 0.20
-- High: greater than 0.20 and at most 0.40
-- Very high: greater than 0.40
+- No Discount: exactly 0
+- Low: greater than 0 and at most 0.20
+- Moderate: greater than 0.20 and at most 0.40
+- High: greater than 0.40 and at most 0.60
+- Very High: greater than 0.60 and at most 1
 
 Missing discounts stay missing. They are not treated as zero. Negative and
 non-finite discounts are invalid, are not placed in a band, and are not used
@@ -48,11 +47,11 @@ class DiscountBand:
 
 
 DEFAULT_DISCOUNT_BANDS: tuple[DiscountBand, ...] = (
-    DiscountBand("No discount", 0.0, 0.0),
-    DiscountBand("Low", 0.0, 0.10),
-    DiscountBand("Moderate", 0.10, 0.20),
-    DiscountBand("High", 0.20, 0.40),
-    DiscountBand("Very high", 0.40, None),
+    DiscountBand("No Discount", 0.0, 0.0),
+    DiscountBand("Low", 0.0, 0.20),
+    DiscountBand("Moderate", 0.20, 0.40),
+    DiscountBand("High", 0.40, 0.60),
+    DiscountBand("Very High", 0.60, 1.0),
 )
 
 
@@ -157,7 +156,7 @@ def discount_overview(frame: pd.DataFrame) -> DiscountOverview:
     share = discounted.sum() / line_count if line_count else None
     order_count = _discounted_orders(checked, discounted)
     notes = [
-        "Accepted discounts are finite and at least 0. There is no maximum, and values are not rescaled.",
+        "Accepted discounts are finite and at least 0. Values are not rescaled, so a recorded 0.15 and a recorded 15 stay different. The default bands stop at 100%.",
         "Missing discounts are excluded from averages and are not treated as zero.",
         "Negative and non-finite discounts are invalid and are not treated as zero.",
         _CAUSAL_NOTE,
@@ -603,7 +602,7 @@ def _valid_discounts(values: pd.Series) -> pd.Series:
 def _band_note(bands: tuple[DiscountBand, ...]) -> str:
     rendered = ", ".join(_band_label(band) for band in bands)
     return (
-        "Accepted discounts are finite and at least 0, with no maximum. Values are not rescaled. "
+        "Accepted discounts are finite and at least 0. Values are not rescaled. Rates above 100% match no default band. "
         f"Bands: {rendered}."
     )
 

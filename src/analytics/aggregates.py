@@ -8,10 +8,18 @@ columns stay missing; they are not filled with zero.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from decimal import ROUND_HALF_UP, Decimal
 
 import pandas as pd
 
 from src.analytics.input import AnalyticsDataError, validate_analytics_frame
+
+PROFIT_MARGIN_DEFINITION = "Profit margin = Total profit / Total sales."
+AVERAGE_ORDER_VALUE_DEFINITION = "Average order value = Total sales / Distinct orders."
+AVERAGE_DISCOUNT_DEFINITION = (
+    "Average discount = Unweighted arithmetic mean of line-level discount rates, "
+    "including zero-discount lines."
+)
 
 _PERIODS = {"day", "month", "quarter", "year"}
 
@@ -80,6 +88,20 @@ def profit_margin(profit_total: float | None, sales_total: float | None) -> tupl
     if sales_total == 0:
         return None, "Aggregate margin is undefined because total sales are zero."
     return profit_total / sales_total, None
+
+
+def format_currency(value: object) -> str:
+    """Format one summed amount in dollars.
+
+    The amount is rounded once to the nearest cent. Half a cent rounds away
+    from zero. Lines are not rounded before they are added.
+    """
+    amount = Decimal(str(value))
+    cents = amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    formatted = f"{abs(cents):,.2f}"
+    if cents < 0:
+        return f"-${formatted}"
+    return f"${formatted}"
 
 
 def aggregate_orders(frame: pd.DataFrame) -> pd.DataFrame:

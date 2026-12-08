@@ -790,11 +790,14 @@ def _render_report(
             "",
             "| Band | Lower bound | Upper bound |",
             "| --- | ---: | ---: |",
-            "| No discount | 0 | 0 |",
-            "| Low (0-20%] | greater than 0 | 0.20 |",
-            "| Medium (20-40%] | greater than 0.20 | 0.40 |",
-            "| High (40-60%] | greater than 0.40 | 0.60 |",
-            "| Deep (60-100%] | greater than 0.60 | 1 |",
+            *[
+                (
+                    f"| {band} | 0 | 0 |"
+                    if lower == upper
+                    else f"| {band} | greater than {lower} | {upper} |"
+                )
+                for band, lower, upper in DISCOUNT_BANDS
+            ],
             "",
             "Rows by discount band:",
             "",

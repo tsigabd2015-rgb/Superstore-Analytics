@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
+from pathlib import Path
+
 import pandas as pd
 import pytest
 
+from src.analytics.aggregates import format_currency
 from src.analytics.capabilities import available_capability_names
 from src.analytics.input import AnalyticsDataError
 from src.analytics.shipping import (
@@ -324,6 +328,27 @@ def test_optional_fields_zero_sales_and_capability_rule() -> None:
     assert "shipping" not in available_capability_names(
         pd.DataFrame({"ship_date": pd.to_datetime(["2026-01-02"]), "sales": [5.0]})
     )
+
+
+def test_same_day_sales_round_the_line_sum_once() -> None:
+    frame = pd.DataFrame(
+        {
+            "order_id": ["O1", "O2"],
+            "order_date": pd.to_datetime(["2026-01-01", "2026-01-02"]),
+            "ship_date": pd.to_datetime(["2026-01-01", "2026-01-02"]),
+            "ship_mode": ["Same Day", "Same Day"],
+            "sales": [0.125, 0.125],
+        }
+    )
+    total = float(shipping_mode_performance(frame).table["sales"].sum())
+    assert total == pytest.approx(0.25)
+    assert format_currency(total) == "$0.25"
+    assert format_currency(0.125) != format_currency(total)
+    raw = Path(__file__).resolve().parents[1] / "data" / "raw" / "superstore.csv"
+    table = pd.read_csv(raw, encoding="latin1", dtype=str)
+    exact = sum((Decimal(value) for value in table.loc[table["Ship Mode"].eq("Same Day"), "Sales"]), Decimal("0"))
+    assert exact == Decimal("128363.125")
+    assert format_currency(exact) == "$128,363.13"
 
 
 def test_input_frame_remains_unchanged() -> None:

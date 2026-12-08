@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import html
+
 import streamlit as st
 
 from dashboard.components.charts import render_series_chart
@@ -11,20 +13,26 @@ from dashboard.components.kpi import render_kpi_cards
 from dashboard.overview_data import (
     DEFAULT_PERIOD,
     PERIOD_CHOICES,
+    ChartSeries,
     OverviewRangeError,
     load_overview,
     order_date_bounds,
 )
 from dashboard.page_support import render_as_standalone
 from dashboard.state import get_active_dataset, get_analytics_cache
+from src.analytics.aggregates import (
+    AVERAGE_DISCOUNT_DEFINITION,
+    AVERAGE_ORDER_VALUE_DEFINITION,
+    PROFIT_MARGIN_DEFINITION,
+)
 
 
 def render() -> None:
     """Render executive KPIs and summary charts for the active dataset."""
     render_heading(
-        "Workspace",
+        "Overview",
         "Executive Overview",
-        "Sales, profit, and the main breakdowns for the selected order dates.",
+        "Business performance for the selected order dates.",
     )
     dataset = get_active_dataset()
     if dataset is None:
@@ -34,7 +42,12 @@ def render() -> None:
     if bounds is None:
         st.warning("This dataset has no recorded order dates, so the overview cannot choose a date range.")
         return
-    selected = render_order_date_filter(earliest=bounds[0], latest=bounds[1], dataset_id=dataset.dataset_id)
+    selected = render_order_date_filter(
+        earliest=bounds[0],
+        latest=bounds[1],
+        dataset_id=dataset.dataset_id,
+        shared=True,
+    )
     if selected is None:
         return
     start, end = selected
@@ -53,22 +66,53 @@ def render() -> None:
     except OverviewRangeError as exc:
         st.error(str(exc))
         return
-    render_kpi_cards(tuple((item.label, item.value, item.note) for item in model.kpis))
-    for note in model.notes:
-        st.caption(note)
-    if model.trend is None:
-        st.info("No dated sales are available for this range. Missing periods are not filled in.")
-    else:
-        render_series_chart(model.trend)
-    for left, right in _pairs(model.charts):
+    render_kpi_cards(
+        tuple((item.label, item.value, None if item.available else item.note) for item in model.kpis)
+    )
+    if model.insight:
+        st.markdown(f'<p class="insight">{html.escape(model.insight)}</p>', unsafe_allow_html=True)
+    _render_trends(model.trend, model.profit_trend)
+    wide = tuple(chart for chart in model.charts if chart.wide)
+    compact = tuple(chart for chart in model.charts if not chart.wide)
+    for chart in wide:
+        render_series_chart(chart)
+    for left, right in _pairs(compact):
         columns = st.columns(2)
         with columns[0]:
             render_series_chart(left)
         if right is not None:
             with columns[1]:
                 render_series_chart(right)
+    st.markdown('<p class="section-title">Dataset detail</p>', unsafe_allow_html=True)
+    render_kpi_cards(tuple((item.label, item.value, item.note) for item in model.secondary))
+    for note in model.notes:
+        st.caption(note)
     if model.omitted:
         st.caption("Omitted from this overview: " + " ".join(model.omitted))
+    with st.expander("How these measures are calculated"):
+        st.markdown(
+            "\n".join(
+                (
+                    f"- {PROFIT_MARGIN_DEFINITION}",
+                    f"- {AVERAGE_ORDER_VALUE_DEFINITION}",
+                    f"- {AVERAGE_DISCOUNT_DEFINITION}",
+                    "- Total orders counts distinct order ids. A line is not an order.",
+                    "- Total order lines counts every row in the selected dates. Lines with no order date stay outside the range.",
+                    "- Category and region charts use the sales and profit already summed for those groups.",
+                )
+            )
+        )
+    with st.expander("Download overview figures"):
+        st.caption(
+            "This CSV contains the measures shown for the selected order dates. "
+            "The source dataset is not changed."
+        )
+        st.download_button(
+            "Download overview summary",
+            data=model.summary_csv,
+            file_name="overview_summary.csv",
+            mime="text/csv",
+        )
 
 
 def _empty_state() -> None:
@@ -92,6 +136,20 @@ def _empty_state() -> None:
         with st.container(border=True):
             st.markdown("**3. Validate**")
             st.write("A ready validation becomes the active dataset for this overview.")
+
+
+def _render_trends(sales: ChartSeries | None, profit: ChartSeries | None) -> None:
+    if sales is None:
+        st.info("No dated sales are available for this range. Missing periods are not filled in.")
+        return
+    if profit is None:
+        render_series_chart(sales)
+        return
+    columns = st.columns(2)
+    with columns[0]:
+        render_series_chart(sales)
+    with columns[1]:
+        render_series_chart(profit)
 
 
 def _pairs(items: tuple) -> list[tuple]:

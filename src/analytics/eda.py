@@ -19,7 +19,9 @@ import plotly.express as px
 import plotly.graph_objects as go
 from plotly.graph_objs import Figure
 
+from src.analytics.aggregates import format_currency
 from src.config import Settings, configure_logging
+from src.data.feature_engineering import assign_discount_band
 
 LOGGER = logging.getLogger("superstore.analytics")
 CLEANED_FILENAME = "superstore_cleaned.csv"
@@ -29,11 +31,11 @@ DATE_COLUMNS = ("Order Date", "Ship Date")
 ID_COLUMNS = ("Row ID", "Order ID", "Customer ID", "Product ID", "Postal Code")
 MONEY_COLUMNS = ("Sales", "Profit", "Quantity", "Discount")
 BAND_ORDER = (
-    "No discount",
-    "Low (0-20%]",
-    "Medium (20-40%]",
-    "High (40-60%]",
-    "Deep (60-100%]",
+    "No Discount",
+    "Low",
+    "Moderate",
+    "High",
+    "Very High",
 )
 MONTH_ORDER = (
     "January",
@@ -276,13 +278,15 @@ def quintile_score(values: pd.Series, *, higher_is_better: bool) -> pd.Series:
 
 
 def yearly_performance(lines: pd.DataFrame) -> pd.DataFrame:
-    """Return calendar-year sales, profit, orders, and comparable year-over-year growth.
+    """Return calendar-year sales, profit, orders, and year-over-year growth.
 
-    A year is comparable when it and the prior year both contain 12 distinct
-    order months. Growth is omitted for the first year and for incomplete years.
+    A year is complete only when the observed order dates cover 1 January
+    through 31 December of that year. Twelve months with orders do not make
+    a year complete. Growth is the change from the prior calendar year's
+    recorded sales and profit. The first year has no prior year.
 
     Args:
-        lines: Order-line table with ``order_year`` and ``order_month``.
+        lines: Order-line table with ``order_year``, ``order_month``, and ``Order Date``.
 
     Returns:
         One row per year.
@@ -295,19 +299,22 @@ def yearly_performance(lines: pd.DataFrame) -> pd.DataFrame:
         months=("order_month", "nunique"),
     )
     summary["margin"] = summary["profit"] / summary["sales"]
-    summary["complete_year"] = summary["months"].eq(12)
-    prior_complete = summary["complete_year"].shift(1, fill_value=False).astype(bool)
-    comparable = summary["complete_year"] & prior_complete
-    summary["sales_yoy"] = np.where(
-        comparable,
-        summary["sales"].pct_change(),
-        np.nan,
+    first = pd.to_datetime(lines["Order Date"]).min()
+    last = pd.to_datetime(lines["Order Date"]).max()
+
+    def _covers_calendar(year: object) -> bool:
+        start = pd.Timestamp(int(year), 1, 1)
+        end = pd.Timestamp(int(year), 12, 31)
+        return bool(first <= start and last >= end)
+
+    summary["complete_year"] = summary["order_year"].map(_covers_calendar)
+    summary["Calendar year"] = np.where(
+        summary["complete_year"],
+        "Complete calendar year",
+        "Partial calendar year",
     )
-    summary["profit_yoy"] = np.where(
-        comparable,
-        summary["profit"].pct_change(),
-        np.nan,
-    )
+    summary["sales_yoy"] = summary["sales"].pct_change()
+    summary["profit_yoy"] = summary["profit"].pct_change()
     return summary
 
 
@@ -340,6 +347,23 @@ def product_performance(lines: pd.DataFrame) -> pd.DataFrame:
         summary["profit"] / summary["sales"],
     )
     return summary.sort_values("profit", ascending=False)
+
+
+def city_state_performance(lines: pd.DataFrame) -> pd.DataFrame:
+    """Return sales and profit by city and state.
+
+    The same city name in two states stays two rows. Sales and profit are
+    summed from order lines.
+    """
+    summary = lines.groupby(["City", "State"], as_index=False).agg(
+        sales=("Sales", "sum"),
+        profit=("Profit", "sum"),
+        lines=("Row ID", "size"),
+        orders=("Order ID", "nunique"),
+        customers=("Customer ID", "nunique"),
+    )
+    summary["margin"] = summary["profit"] / summary["sales"]
+    return summary.sort_values("sales", ascending=False)
 
 
 def grouped_performance(lines: pd.DataFrame, column: str) -> pd.DataFrame:
@@ -416,6 +440,8 @@ def run_eda() -> int:
         )
         validate_tables(cleaned, features)
         lines = features.copy()
+        lines["discount_band"] = lines["_discount_text"].map(assign_discount_band)
+        lines = lines.drop(columns=["_discount_text"])
         orders = build_orders(lines)
         reference = rfm_reference_date(orders["order_date"])
         customers = build_customers(orders, reference)
@@ -427,7 +453,7 @@ def run_eda() -> int:
         segments = grouped_performance(lines, "Segment")
         regions = grouped_performance(lines, "Region")
         states = grouped_performance(lines, "State")
-        cities = grouped_performance(lines, "City")
+        cities = city_state_performance(lines)
         discounts = discount_performance(lines)
         correlations = correlation_matrix(lines)
         ship_modes = _shipping_modes(orders)
@@ -577,6 +603,8 @@ def _read_table(path: Path) -> pd.DataFrame:
     if not path.is_file():
         raise FileNotFoundError(f"Analysis file not found: {path}")
     frame = pd.read_csv(path, dtype=str, encoding="utf-8")
+    if "Discount" in frame.columns:
+        frame["_discount_text"] = frame["Discount"]
     for column in MONEY_COLUMNS:
         if column in frame.columns:
             frame[column] = pd.to_numeric(frame[column], errors="coerce")
@@ -620,7 +648,7 @@ def _methodology(
             f"- Order dates: {lines['Order Date'].min():%Y-%m-%d} through {lines['Order Date'].max():%Y-%m-%d}",
             f"- RFM reference date: {reference_date:%Y-%m-%d}",
             "",
-            "Sales and profit are summed from order lines. An order that contains several lines is one order, and a customer who places several orders is one customer. Average order value is total sales divided by distinct orders. Aggregate margin is total profit divided by total sales, not the average of line margins.",
+            "Sales and profit are summed from order lines. An order that contains several lines is one order, and a customer who places several orders is one customer. Average order value = Total sales / Distinct orders. Profit margin = Total profit / Total sales. Average discount = Unweighted arithmetic mean of line-level discount rates, including zero-discount lines. Displayed dollar amounts round the summed total once to the nearest cent, and half a cent rounds up.",
             "",
             "The RFM reference date is the day after the latest order date. Recency is the number of days from that as-of date to the customer's last order. Frequency is the number of distinct orders. Monetary value is total sales. Scores are quintiles from 1 to 5, and 5 is the favorable end: more recent, more frequent, or higher sales. This is a preliminary scoring view, not a finished segmentation.",
             "",
@@ -665,7 +693,7 @@ def _sales_section(
                     "orders": lambda value: f"{int(value):,}",
                     "customers": lambda value: f"{int(value):,}",
                     "margin": _pct,
-                    "complete_year": lambda value: "yes" if bool(value) else "no",
+                    "Calendar year": str,
                     "sales_yoy": _optional_pct,
                     "profit_yoy": _optional_pct,
                 },
@@ -676,13 +704,13 @@ def _sales_section(
                     "margin",
                     "orders",
                     "customers",
-                    "complete_year",
+                    "Calendar year",
                     "sales_yoy",
                     "profit_yoy",
                 ],
             ),
             "",
-            "Year-over-year rates compare a calendar year with the prior calendar year only when both years contain all 12 months. They are comparable in that limited sense; January 2014 begins on 3 January and December 2017 ends on 30 December.",
+            "A calendar year is complete only when observed order dates cover 1 January through 31 December. Orders in all 12 months do not make a year complete. In this file, 2014 and 2017 are partial calendar years and 2015 and 2016 are complete calendar years. Year-over-year rates still compare each year with the prior year's recorded sales and profit.",
             "",
             f"Average monthly sales peak in {peak['order_month_name']} ({_money(float(peak['sales']))}) and are lowest in {trough['order_month_name']} ({_money(float(trough['sales']))}). The monthly chart and seasonality heatmap show the year-by-year pattern.",
             "",
@@ -821,7 +849,7 @@ def _region_section(
         [
             "## Regions",
             "",
-            "Regional sales and profit sum order lines. Each order belongs to one region, so regional order counts add up to the order total. A customer who buys in more than one region is counted in each region's customer total.",
+            "Regional sales and profit sum order lines. Each order belongs to one region, so regional order counts add up to the order total. A customer who buys in more than one region is counted in each region's customer total. Cities are grouped by city and state, so the same city name in two states is not one place.",
             "",
             _table(
                 regions,
@@ -847,18 +875,22 @@ def _region_section(
             "",
             "### Top 10 cities by sales",
             "",
+            "Each row is one city in one state.",
+            "",
             _table(
                 cities.head(10),
-                _performance_formats("City"),
-                ["City", "sales", "profit", "margin", "orders"],
+                {**_performance_formats("City"), "State": _md},
+                ["City", "State", "sales", "profit", "margin", "orders"],
             ),
             "",
             "### Bottom 10 cities by profit",
             "",
+            "Loss-making city ranks use the same city and state grouping.",
+            "",
             _table(
                 cities.sort_values("profit").head(10),
-                _performance_formats("City"),
-                ["City", "sales", "profit", "margin", "orders"],
+                {**_performance_formats("City"), "State": _md},
+                ["City", "State", "sales", "profit", "margin", "orders"],
             ),
             "",
             "Figures: `figures/region_performance.html`, `figures/state_profit.html`.",
@@ -879,7 +911,7 @@ def _discount_section(
         [
             "## Discounts",
             "",
-            "Discount bands are line-level because a line's discount can differ from the rest of its order. Margin in the table is total profit divided by total sales inside the band.",
+            "Discount bands are line-level because a line's discount can differ from the rest of its order. The bands are No Discount (exactly 0%), Low (greater than 0% and up to 20%), Moderate (greater than 20% and up to 40%), High (greater than 40% and up to 60%), and Very High (greater than 60% and up to 100%). Margin in the table is total profit divided by total sales inside the band. The table describes the recorded lines. It does not show that a discount caused the profit.",
             "",
             f"Negative-profit lines: {loss_lines:,} of {line_count:,} ({loss_lines / line_count:.1%}).",
             "",
@@ -927,7 +959,7 @@ def _shipping_section(orders: pd.DataFrame, ship_modes: pd.DataFrame) -> str:
         [
             "## Shipping",
             "",
-            "Shipping duration and ship mode are summarised at order level. A multi-line order contributes once to the duration distribution.",
+            "Shipping duration and ship mode counts are summarised at order level. A multi-line order contributes once to the duration distribution. Sales and profit in the ship-mode table are the sum of order-line amounts, rounded once to the nearest cent. Half a cent rounds up. Lines are not rounded before they are added.",
             "",
             f"Order shipping duration ranges from {duration.min():.0f} to {duration.max():.0f} days. The median is {duration.median():.1f} days and the mean is {duration.mean():.2f} days.",
             "",
@@ -1282,11 +1314,7 @@ def _markdown(headers: list[str], rows: list[tuple[str, ...]]) -> str:
 
 
 def _money(value: object) -> str:
-    amount = float(value)
-    formatted = f"{abs(amount):,.2f}"
-    if amount < 0:
-        return f"-${formatted}"
-    return f"${formatted}"
+    return format_currency(value)
 
 
 def _pct(value: object) -> str:

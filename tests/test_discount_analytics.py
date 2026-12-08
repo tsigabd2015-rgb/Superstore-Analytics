@@ -38,22 +38,26 @@ def _shop() -> pd.DataFrame:
 
 def test_discount_band_boundaries_and_unscaled_values() -> None:
     assert [band.name for band in DEFAULT_DISCOUNT_BANDS] == [
-        "No discount",
+        "No Discount",
         "Low",
         "Moderate",
         "High",
-        "Very high",
+        "Very High",
     ]
-    assert discount_band_for(0) == "No discount"
-    assert discount_band_for(0.0) == "No discount"
+    assert discount_band_for(0) == "No Discount"
+    assert discount_band_for(0.0) == "No Discount"
     assert discount_band_for(0.05) == "Low"
     assert discount_band_for(0.10) == "Low"
-    assert discount_band_for(0.11) == "Moderate"
-    assert discount_band_for(0.20) == "Moderate"
-    assert discount_band_for(0.21) == "High"
-    assert discount_band_for(0.40) == "High"
-    assert discount_band_for(0.41) == "Very high"
-    assert discount_band_for(10) == "Very high"
+    assert discount_band_for(0.20) == "Low"
+    assert discount_band_for(0.2000001) == "Moderate"
+    assert discount_band_for(0.40) == "Moderate"
+    assert discount_band_for(0.4000001) == "High"
+    assert discount_band_for(0.60) == "High"
+    assert discount_band_for(0.6000001) == "Very High"
+    assert discount_band_for(1) == "Very High"
+    assert discount_band_for(1.0) == "Very High"
+    assert discount_band_for(1.0000001) is None
+    assert discount_band_for(10) is None
     assert discount_band_for(10) != "Low"
     assert discount_band_for(-0.01) is None
     assert discount_band_for(None) is None
@@ -109,7 +113,7 @@ def test_distribution_and_bands_count_each_order_once() -> None:
 
     bands = discount_band_performance(_shop())
     by_band = bands.table.set_index("discount_band")
-    assert list(bands.table["discount_band"]) == ["No discount", "Low", "High", "Very high"]
+    assert list(bands.table["discount_band"]) == ["No Discount", "Low", "Moderate", "High"]
     low = by_band.loc["Low"]
     assert low["sales"] == 66
     assert low["profit"] == 9
@@ -120,14 +124,14 @@ def test_distribution_and_bands_count_each_order_once() -> None:
     assert low["line_count"] == 3
     assert int(low["order_count"]) == 1
     assert float(low["sales_share"]) == pytest.approx(66 / 138)
-    assert by_band.loc["High", "profit"] == -15
+    assert by_band.loc["Moderate", "profit"] == -15
     assert bands.missing_line_count == 1
     assert bands.missing_sales == 8
     assert bands.invalid_line_count == 1
     assert bands.invalid_sales == 4
     profitability = discount_profitability(_shop())
-    assert list(profitability.negative_bands["discount_band"]) == ["High"]
-    assert set(profitability.positive_bands["discount_band"]) == {"No discount", "Low", "Very high"}
+    assert list(profitability.negative_bands["discount_band"]) == ["Moderate"]
+    assert set(profitability.positive_bands["discount_band"]) == {"No Discount", "Low", "High"}
 
 
 def test_split_orders_are_not_assigned_to_one_band() -> None:
@@ -142,8 +146,8 @@ def test_split_orders_are_not_assigned_to_one_band() -> None:
     bands = discount_band_performance(frame)
     assert bands.split_order_count == 1
     assert bands.table["order_count"].eq(0).all()
-    assert bands.table.set_index("discount_band").loc["No discount", "sales"] == 10
-    assert bands.table.set_index("discount_band").loc["High", "sales"] == 12
+    assert bands.table.set_index("discount_band").loc["No Discount", "sales"] == 10
+    assert bands.table.set_index("discount_band").loc["Moderate", "sales"] == 12
 
 
 def test_category_region_and_segment_breakdowns() -> None:
@@ -152,7 +156,7 @@ def test_category_region_and_segment_breakdowns() -> None:
     assert furniture.loc[("Furniture", "Low"), "sales"] == 60
     assert furniture.loc[("Furniture", "Low"), "line_count"] == 2
     assert int(furniture.loc[("Furniture", "Low"), "order_count"]) == 1
-    assert furniture.loc[("Furniture", "High"), "profit"] == -15
+    assert furniture.loc[("Furniture", "Moderate"), "profit"] == -15
     assert categories.unlabeled_sales == 6
     assert categories.missing_sales == 8
     regions = discount_by_region(_shop()).table.set_index("region")

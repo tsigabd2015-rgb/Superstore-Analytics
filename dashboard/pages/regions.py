@@ -11,6 +11,7 @@ from dashboard.components.charts import render_series_chart
 from dashboard.components.export import render_csv_downloads
 from dashboard.components.filters import render_order_date_filter, restore_widget, retain_widget
 from dashboard.components.header import render_heading
+from dashboard.components.insight import render_insight
 from dashboard.components.kpi import render_kpi_cards
 from dashboard.components.tables import render_data_table
 from dashboard.overview_data import OverviewRangeError, order_date_bounds
@@ -70,6 +71,7 @@ def render() -> None:
         st.error(str(exc))
         return
     render_kpi_cards(tuple((item.label, item.value, item.note) for item in model.kpis))
+    render_insight(model.insight)
     for note in model.notes:
         st.caption(note)
     st.markdown("**Geographic performance**")
@@ -120,7 +122,7 @@ def _dates(frame: pd.DataFrame, dataset_id: str) -> tuple[date | None, date | No
         earliest=bounds[0],
         latest=bounds[1],
         dataset_id=dataset_id,
-        namespace="regions",
+        shared=True,
     )
     if selected is None:
         return None
@@ -162,7 +164,8 @@ def _region(
 
 def _level(dataset_id: str, levels: tuple[tuple[str, str], ...]) -> str:
     labels = [label for _name, label in levels]
-    key = restore_widget("regions", "level", dataset_id, labels[0], allowed=labels)
+    preferred = "Region" if "Region" in labels else labels[0]
+    key = restore_widget("regions", "level", dataset_id, preferred, allowed=labels)
     selected = st.selectbox("Geographic level", labels, key=key)
     retain_widget("regions", "level", dataset_id)
     return next(name for name, label in levels if label == selected)

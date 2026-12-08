@@ -23,7 +23,7 @@ def test_category_only_dataset_keeps_product_measures_unavailable() -> None:
     frame = pd.DataFrame({"category": ["Furniture", "Office"], "sales": [10.0, 30.0]})
     before = frame.copy()
     model = build_products(frame, None, None)
-    assert _kpi(model, "Total Sales").value == "40.00"
+    assert _kpi(model, "Total Sales").value == "$40.00"
     assert _kpi(model, "Total Profit").value == "Unavailable"
     assert "not calculated from cost" in (_kpi(model, "Total Profit").note or "")
     assert _kpi(model, "Distinct Products").value == "Unavailable"
@@ -101,7 +101,7 @@ def test_missing_profit_zero_sales_and_pareto_threshold() -> None:
         }
     )
     zero_model = build_products(zero, None, None)
-    assert _kpi(zero_model, "Total Sales").value == "0.00"
+    assert _kpi(zero_model, "Total Sales").value == "$0.00"
     assert _kpi(zero_model, "Profit Margin").value == "Unavailable"
     assert "zero" in (_kpi(zero_model, "Profit Margin").note or "")
     assert zero_model.pareto is None
@@ -135,11 +135,11 @@ def test_category_subcategory_and_filters_do_not_change_the_frame() -> None:
     assert "Furniture / Tables" in model.bottom_subcategories.x
     assert model.margin_by_category is not None
     january = build_products(frame, date(2026, 1, 1), date(2026, 1, 31))
-    assert _kpi(january, "Total Sales").value == "50.00"
+    assert _kpi(january, "Total Sales").value == "$50.00"
     assert january.sales_by_category is not None
     assert "Office" not in january.sales_by_category.x
     furniture = build_products(frame, None, None, category="Furniture")
-    assert _kpi(furniture, "Total Sales").value == "50.00"
+    assert _kpi(furniture, "Total Sales").value == "$50.00"
     assert furniture.sales_by_category is not None
     assert furniture.sales_by_category.x == ("Furniture",)
     assert "Furniture" in (furniture.category_csv or "")
@@ -154,7 +154,7 @@ def test_cache_keeps_filters_apart() -> None:
     second = load_products(cache, "one", frame, None, None, None, None, 10, 0.8)
     narrowed = load_products(cache, "one", frame, None, None, "Office", None, 10, 0.8)
     assert first is second
-    assert _kpi(narrowed, "Total Sales").value == "30.00"
+    assert _kpi(narrowed, "Total Sales").value == "$30.00"
     assert cache["sales|other"] == "kept"
 
 
@@ -188,7 +188,7 @@ def test_product_page_empty_state_filters_and_exports() -> None:
     _section(app).set_value("Products").run()
     assert not app.exception
     metrics = {metric.label: str(metric.value) for metric in app.metric}
-    assert metrics["Total Sales"] == "40.00"
+    assert metrics["Total Sales"] == "$40.00"
     assert metrics["Distinct Products"] == "2"
     assert metrics["Loss-Making Products"] == "1"
     assert _visible(app, "Sales by category")
@@ -196,7 +196,7 @@ def test_product_page_empty_state_filters_and_exports() -> None:
     next(box for box in app.selectbox if box.label == "Category").set_value("Office").run()
     assert not app.exception
     metrics = {metric.label: str(metric.value) for metric in app.metric}
-    assert metrics["Total Sales"] == "30.00"
+    assert metrics["Total Sales"] == "$30.00"
     labels = [button.label for button in app.download_button]
     assert "Download category performance" in labels
     assert "Download product performance" in labels

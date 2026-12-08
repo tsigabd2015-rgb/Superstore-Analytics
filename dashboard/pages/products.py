@@ -11,6 +11,7 @@ from dashboard.components.charts import render_series_chart
 from dashboard.components.export import render_csv_downloads
 from dashboard.components.filters import render_order_date_filter, restore_widget, retain_widget
 from dashboard.components.header import render_heading
+from dashboard.components.insight import render_insight
 from dashboard.components.kpi import render_kpi_cards
 from dashboard.components.tables import render_data_table
 from dashboard.overview_data import ChartSeries, OverviewRangeError, order_date_bounds, slice_by_order_date
@@ -65,14 +66,14 @@ def render() -> None:
     except OverviewRangeError as exc:
         st.error(str(exc))
         return
-    render_kpi_cards(tuple((item.label, item.value, item.note) for item in model.kpis))
+    render_kpi_cards(tuple((item.label, item.value, None if item.available else item.note) for item in model.kpis))
+    render_insight(model.insight)
     for note in model.notes:
         st.caption(note)
     _section("Category performance", model.category_note, (
         model.sales_by_category,
         model.profit_by_category,
         model.margin_by_category,
-        model.contribution_by_category,
     ), model.category_table, "Category is not in this dataset.")
     _section("Subcategory performance", model.subcategory_note, (
         model.sales_by_subcategory,
@@ -95,21 +96,34 @@ def render() -> None:
         if model.loss_chart is not None:
             render_series_chart(model.loss_chart)
         render_data_table(model.loss_table, empty_message="No loss-making products are in the selected filters.")
-    st.markdown("**Product concentration**")
-    if model.pareto is None:
-        st.info(model.pareto_note or "Pareto analysis needs product_id or product_name.")
-    else:
-        render_series_chart(model.pareto)
-        if model.pareto_note:
-            st.caption(model.pareto_note)
-        render_data_table(model.pareto_table, empty_message="No products are available for the Pareto table.")
-    st.markdown("**Product identity conflicts**")
-    if model.conflict_note:
-        if model.conflicts.empty:
-            st.caption(model.conflict_note)
+    with st.expander("How concentrated is product sales?"):
+        if model.pareto is None:
+            st.info(model.pareto_note or "Pareto analysis needs product_id or product_name.")
         else:
-            st.warning(model.conflict_note)
-            render_data_table(model.conflicts, empty_message="No product identity conflicts were found.")
+            render_series_chart(model.pareto)
+            if model.pareto_note:
+                st.caption(model.pareto_note)
+            render_data_table(model.pareto_table, empty_message="No products are available for the Pareto table.")
+    with st.expander("Product identity conflicts"):
+        if model.conflict_note:
+            if model.conflicts.empty:
+                st.caption(model.conflict_note)
+            else:
+                st.warning(model.conflict_note)
+                render_data_table(model.conflicts, empty_message="No product identity conflicts were found.")
+        else:
+            st.caption("Product id and product name are both needed before identity conflicts can be checked.")
+    with st.expander("How these measures are calculated"):
+        st.markdown(
+            "\n".join(
+                (
+                    "- Profit margin = Total profit / Total sales.",
+                    "- Distinct products use product id when it is present, and product name otherwise.",
+                    "- A product name that maps to more than one product id is an identity conflict, not a commercial ranking.",
+                    "- Loss-making products are products whose recorded profit total is below zero.",
+                )
+            )
+        )
     files = tuple(
         item
         for item in (
@@ -121,7 +135,8 @@ def render() -> None:
         )
         if item[2] is not None
     )
-    render_csv_downloads(files)
+    with st.expander("Download product figures"):
+        render_csv_downloads(files)
 
 
 def _dates(frame: pd.DataFrame, dataset_id: str) -> tuple[date | None, date | None] | None:
@@ -136,7 +151,7 @@ def _dates(frame: pd.DataFrame, dataset_id: str) -> tuple[date | None, date | No
         earliest=bounds[0],
         latest=bounds[1],
         dataset_id=dataset_id,
-        namespace="products",
+        shared=True,
     )
     if selected is None:
         return None

@@ -5,10 +5,12 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
+from src.analytics.aggregates import format_currency
 from src.analytics.eda import (
     _customer_activity,
     aggregate_margin,
     build_orders,
+    city_state_performance,
     product_performance,
     quintile_score,
     rfm_reference_date,
@@ -44,11 +46,11 @@ def _lines() -> pd.DataFrame:
             "order_month_name": ["January", "January", "June", "January", "March"],
             "shipping_days": [4, 4, 2, 5, 0],
             "discount_band": [
-                "No discount",
-                "Low (0-20%]",
-                "No discount",
-                "Low (0-20%]",
-                "Deep (60-100%]",
+                "No Discount",
+                "Low",
+                "No Discount",
+                "Low",
+                "Very High",
             ],
             "Postal Code": ["90001", "90001", "90001", "10001", "77001"],
         }
@@ -90,11 +92,13 @@ def test_average_order_value_uses_distinct_orders() -> None:
     assert overall != pytest.approx(290 / 5)
 
 
-def test_yoy_growth_requires_two_complete_years() -> None:
+def test_calendar_year_status_and_preserved_growth() -> None:
     lines = _lines()
     yearly = yearly_performance(lines)
-    assert yearly["sales_yoy"].isna().all()
-    complete = pd.concat(
+    assert set(yearly["Calendar year"]) == {"Partial calendar year"}
+    growth_2017 = yearly.loc[yearly["order_year"].eq(2017), "sales_yoy"].item()
+    assert growth_2017 == pytest.approx((60 / 230) - 1)
+    twelve_months = pd.concat(
         [
             lines.assign(order_year=2016, order_month=month, Sales=100.0, Profit=10.0)
             for month in range(1, 13)
@@ -105,10 +109,55 @@ def test_yoy_growth_requires_two_complete_years() -> None:
         ],
         ignore_index=True,
     )
-    compared = yearly_performance(complete)
+    compared = yearly_performance(twelve_months)
+    assert set(compared["Calendar year"]) == {"Partial calendar year"}
+    assert compared["months"].eq(12).all()
     growth = compared.loc[compared["order_year"].eq(2017), "sales_yoy"].item()
     assert growth == pytest.approx(0.5)
     assert pd.isna(compared.loc[compared["order_year"].eq(2016), "sales_yoy"].item())
+    covered = pd.DataFrame(
+        {
+            "Order ID": ["A", "B", "C", "D"],
+            "Order Date": pd.to_datetime(["2015-01-01", "2015-12-31", "2016-01-01", "2016-12-31"]),
+            "Customer ID": ["C1", "C1", "C2", "C2"],
+            "Sales": [100.0, 100.0, 80.0, 80.0],
+            "Profit": [10.0, 10.0, 8.0, 8.0],
+            "order_year": [2015, 2015, 2016, 2016],
+            "order_month": [1, 12, 1, 12],
+        }
+    )
+    status = yearly_performance(covered)
+    assert set(status["Calendar year"]) == {"Complete calendar year"}
+    assert status["months"].max() == 2
+
+
+def test_same_city_name_in_two_states_is_not_merged() -> None:
+    springfield = pd.DataFrame(
+        {
+            "Row ID": ["1", "2"],
+            "Order ID": ["O1", "O2"],
+            "City": ["Springfield", "Springfield"],
+            "State": ["Missouri", "Ohio"],
+            "Sales": [10.0, 40.0],
+            "Profit": [1.0, -5.0],
+            "Customer ID": ["C1", "C2"],
+        }
+    )
+    cities = city_state_performance(springfield)
+    assert len(cities) == 2
+    by_state = cities.set_index("State")
+    assert by_state.loc["Missouri", "sales"] == pytest.approx(10)
+    assert by_state.loc["Ohio", "sales"] == pytest.approx(40)
+    assert by_state.loc["Ohio", "profit"] == pytest.approx(-5)
+    losses = cities.sort_values("profit")
+    assert losses.iloc[0]["State"] == "Ohio"
+    assert losses.iloc[0]["City"] == "Springfield"
+
+
+def test_currency_rounds_the_sum_once_and_half_a_cent_rounds_up() -> None:
+    assert format_currency(0.125) == "$0.13"
+    assert format_currency(0.125 + 0.125) == "$0.25"
+    assert format_currency(128363.125) == "$128,363.13"
 
 
 def test_quintile_score_gives_five_to_the_favorable_end() -> None:

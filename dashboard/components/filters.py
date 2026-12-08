@@ -1,8 +1,9 @@
 """Filter controls.
 
 ``render_filter_bar`` is the placeholder used by pages that do not filter yet.
-``render_order_date_filter`` applies only where a page calls it. Each page
-passes its own namespace, so a date range on one page does not change another.
+``render_order_date_filter`` applies only where a page calls it. A page that
+passes ``shared=True`` uses one order-date range with every other page that
+does the same. Pages that keep their own namespace stay independent.
 """
 
 from __future__ import annotations
@@ -11,6 +12,8 @@ import hashlib
 from datetime import date
 
 import streamlit as st
+
+SHARED_ORDER_DATE_NAMESPACE = "shared_order_dates"
 
 
 def render_filter_bar(*, dataset_ready: bool) -> None:
@@ -29,12 +32,25 @@ def render_order_date_filter(
     latest: date,
     dataset_id: str,
     namespace: str = "overview",
+    shared: bool = False,
 ) -> tuple[date, date] | None:
     """Return the selected order-date range, inclusive of both ends.
 
     A dataset with one order date uses that date and cannot be widened.
-    An unfinished range selection returns ``None``.
+    The default range is the earliest and latest recorded order dates.
+    An unfinished selection returns ``None``. A start after the end, or a
+    date outside the recorded bounds, is rejected.
+
+    Args:
+        earliest: First recorded order date.
+        latest: Last recorded order date.
+        dataset_id: Active dataset identity. A new dataset starts at its own bounds.
+        namespace: Widget namespace for a page that keeps its own range.
+        shared: When true, this page uses ``SHARED_ORDER_DATE_NAMESPACE``.
+            Other pages pass the same flag to share that range.
     """
+    if shared:
+        namespace = SHARED_ORDER_DATE_NAMESPACE
     if earliest > latest:
         st.error("The order dates in this dataset are not in a usable order.")
         return None
@@ -58,17 +74,61 @@ def render_order_date_filter(
         help="KPIs and charts use lines whose order date falls in this range.",
     )
     retain_widget(namespace, "order_dates", dataset_id)
-    if isinstance(picked, (tuple, list)):
-        if len(picked) != 2:
-            st.info("Select both the start date and the end date.")
-            return None
-        start, end = picked
-    else:
-        start = end = picked
-    if start > end:
+    st.button(
+        "Reset to full date range",
+        on_click=_reset_order_dates,
+        args=(key, earliest, latest),
+        key=f"{key}_reset",
+    )
+    status, resolved = interpret_order_date_selection(picked, earliest=earliest, latest=latest)
+    if status == "incomplete":
+        st.info("Select both the start date and the end date.")
+        return None
+    if status == "reversed":
         st.error("The end date is before the start date.")
         return None
-    return start, end
+    if status == "outside":
+        st.error("Choose dates inside the recorded order dates.")
+        return None
+    return resolved
+
+
+def _reset_order_dates(key: str, earliest: date, latest: date) -> None:
+    """Restore the recorded order-date bounds on the next run."""
+    full_range = (earliest, latest)
+    st.session_state[key] = full_range
+    st.session_state[f"kept::{key}"] = full_range
+
+
+def interpret_order_date_selection(
+    picked: object,
+    *,
+    earliest: date,
+    latest: date,
+) -> tuple[str, tuple[date, date] | None]:
+    """Classify a date-input value against the recorded order dates.
+
+    Returns:
+        ``("ok", range)`` when both dates are present, ordered, and inside the
+        recorded bounds. ``("incomplete", None)`` when a start or end is missing.
+        ``("reversed", None)`` when the start is after the end.
+        ``("outside", None)`` when either date is outside the recorded bounds.
+    """
+    if isinstance(picked, (tuple, list)):
+        if len(picked) != 2 or any(item is None for item in picked):
+            return "incomplete", None
+        start, end = picked
+    elif isinstance(picked, date):
+        start = end = picked
+    else:
+        return "incomplete", None
+    if not isinstance(start, date) or not isinstance(end, date):
+        return "incomplete", None
+    if start < earliest or end > latest:
+        return "outside", None
+    if start > end:
+        return "reversed", None
+    return "ok", (start, end)
 
 
 def dataset_widget_key(namespace: str, prefix: str, dataset_id: str) -> str:

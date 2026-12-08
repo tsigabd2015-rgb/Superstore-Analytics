@@ -13,7 +13,13 @@ from datetime import date
 import pandas as pd
 
 from dashboard.overview_data import ChartSeries, KpiValue, slice_by_order_date
-from src.analytics.aggregates import LineTotals, profit_margin, summarise_lines
+from src.analytics.aggregates import (
+    PROFIT_MARGIN_DEFINITION,
+    LineTotals,
+    format_currency,
+    profit_margin,
+    summarise_lines,
+)
 from src.analytics.products import (
     bottom_products_by_profit,
     category_performance,
@@ -69,6 +75,7 @@ class ProductModel:
     loss_csv: str | None
     pareto_csv: str | None
     conflict_csv: str | None
+    insight: str | None = None
 
 
 def product_cache_key(
@@ -205,6 +212,7 @@ def build_products(
         loss_csv=None if losses is None else loss_table.to_csv(index=False),
         pareto_csv=None if pareto_result is None else pareto_table.to_csv(index=False),
         conflict_csv=None if conflicts is None else conflict_table.to_csv(index=False),
+        insight=_insight(labeled_categories, labeled_subcategories),
     )
 
 
@@ -245,7 +253,7 @@ def _kpis(
         margin = (
             KpiValue("Profit Margin", "Unavailable", False, margin_note)
             if margin_value is None
-            else KpiValue("Profit Margin", f"{margin_value:.1%}", True, None)
+            else KpiValue("Profit Margin", f"{margin_value:.1%}", True, PROFIT_MARGIN_DEFINITION)
         )
     products = (
         KpiValue("Distinct Products", "Unavailable", False, _PRODUCT_ABSENT)
@@ -269,10 +277,33 @@ def _kpis(
     return (sales, profit, margin, products, categories, losses)
 
 
+def _insight(categories: pd.DataFrame, subcategories: pd.DataFrame) -> str | None:
+    sentences: list[str] = []
+    if not categories.empty and {"category", "sales"} <= set(categories.columns):
+        named = categories.loc[categories["category"].notna() & categories["sales"].notna()]
+        if not named.empty:
+            lead = named.sort_values(["sales", "category"], ascending=[False, True], kind="mergesort").iloc[0]
+            sentences.append(
+                f"{lead['category']} has the highest category sales at {format_currency(float(lead['sales']))}."
+            )
+    if not subcategories.empty and "profit" in subcategories.columns and "sub_category" in subcategories.columns:
+        losses = subcategories.loc[
+            subcategories["sub_category"].notna() & subcategories["profit"].notna() & subcategories["profit"].lt(0)
+        ]
+        if not losses.empty:
+            names = ", ".join(str(value) for value in losses.sort_values("sub_category")["sub_category"])
+            sentences.append(f"{names} have negative total profit in this selection.")
+    if "product_id" in set(categories.columns) | set(subcategories.columns):
+        sentences.append("Product rankings use product id when a product name is missing or conflicts.")
+    if not sentences:
+        return None
+    return " ".join(sentences)
+
+
 def _money_kpi(label: str, value: float | None, *, absent_note: str) -> KpiValue:
     if value is None:
         return KpiValue(label, "Unavailable", False, absent_note)
-    return KpiValue(label, f"{value:,.2f}", True, None)
+    return KpiValue(label, format_currency(value), True, None)
 
 
 def _notes(
@@ -334,6 +365,7 @@ def _measure_chart(
         color=color,
         hover=tuple("" for _ in labels),
         note=None,
+        y_format="currency" if measure in {"sales", "profit"} else "number",
     )
 
 
@@ -351,7 +383,13 @@ def _share_chart(table: pd.DataFrame, label: str | object, measure: str, title: 
         y_title=y_title,
         color="#1F6FEB",
         hover=tuple("" for _ in labels),
-        note="A category with no recorded sales has no contribution or margin." if "sales_share" == measure or measure == "profit_margin" else None,
+        note=(
+            f"{PROFIT_MARGIN_DEFINITION} A category with no recorded sales has no contribution or margin."
+            if measure == "profit_margin"
+            else "A category with no recorded sales has no contribution or margin."
+            if measure == "sales_share"
+            else None
+        ),
         y_format="percent",
     )
 
@@ -427,6 +465,7 @@ def _product_chart(table: pd.DataFrame, measure: str, title: str, y_title: str) 
         color="#16345C" if measure == "profit" else "#1F6FEB",
         hover=tuple("" for _ in labels),
         note="A product id with more than one name is labeled with the id. The names were not combined." if conflicted else None,
+        y_format="currency" if measure in {"sales", "profit"} else "number",
     )
 
 

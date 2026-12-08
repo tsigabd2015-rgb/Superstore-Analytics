@@ -84,9 +84,14 @@ def test_every_public_section_opens_and_missing_fields_stay_explicit() -> None:
     )
     _install(app, frame)
     _navigation(app).set_value("Overview").run()
-    assert _metric(app, "Total Sales") == "40.00"
+    assert _metric(app, "Total Sales") == "$40.00"
+    app.date_input[0].set_value((date(2026, 1, 5), date(2026, 1, 5))).run()
+    assert _metric(app, "Total Sales") == "$10.00"
+    _navigation(app).set_value("Sales").run()
+    assert _metric(app, "Total Sales") == "$10.00"
+    assert any(button.label == "Reset to full date range" for button in app.button)
     _navigation(app).set_value("Products").run()
-    assert _metric(app, "Total Sales") == "40.00"
+    assert _metric(app, "Total Sales") == "$10.00"
     _navigation(app).set_value("Customers").run()
     assert _visible(app, "customer_id")
     _navigation(app).set_value("Regions").run()
@@ -251,28 +256,28 @@ def test_public_pages_agree_on_superstore_totals() -> None:
     frame = app.session_state["active_dataset"].frame
     engine = sales_overview(frame)
     _navigation(app).set_value("Overview").run()
-    assert _metric(app, "Total Sales") == "2,297,200.86"
-    assert _metric(app, "Total Profit") == "286,397.02"
+    assert _metric(app, "Total Sales") == "$2,297,200.86"
+    assert _metric(app, "Total Profit") == "$286,397.02"
     _navigation(app).set_value("Sales").run()
-    assert _metric(app, "Total Sales") == "2,297,200.86"
+    assert _metric(app, "Total Sales") == "$2,297,200.86"
     assert _metric(app, "Total Order Lines") == "9,994"
     assert _metric(app, "Unique Orders") == "5,009"
     _navigation(app).set_value("Products").run()
-    assert _metric(app, "Total Sales") == "2,297,200.86"
-    assert _metric(app, "Total Profit") == "286,397.02"
+    assert _metric(app, "Total Sales") == "$2,297,200.86"
+    assert _metric(app, "Total Profit") == "$286,397.02"
     assert _metric(app, "Distinct Products") == "1,862"
     _navigation(app).set_value("Regions").run()
-    assert _metric(app, "Total Geographic Sales") == "2,297,200.86"
-    assert _metric(app, "Sales with Missing Geographic Information") == "0.00"
+    assert _metric(app, "Total Geographic Sales") == "$2,297,200.86"
+    assert _metric(app, "Sales with Missing Geographic Information") == "$0.00"
     _navigation(app).set_value("Discounts").run()
-    assert _metric(app, "Total Sales") == "2,297,200.86"
+    assert _metric(app, "Total Sales") == "$2,297,200.86"
     assert _metric(app, "Missing Discounts") == "0"
     assert _metric(app, "Invalid Discounts") == "0"
     _navigation(app).set_value("Shipping").run()
     assert _metric(app, "Total Order Lines") == f"{engine.line_count:,}"
     assert _metric(app, "Orders with Valid Order-to-Shipment Duration") == "5,009"
     _navigation(app).set_value("Customers").run()
-    assert _metric(app, "Total Sales Attributed to Identified Customers") == "2,297,200.86"
+    assert _metric(app, "Total Sales Attributed to Identified Customers") == "$2,297,200.86"
     _navigation(app).set_value("Sales").run()
     button = next(item for item in app.download_button if item.label == "Download sales summary")
     assert button.proto.url

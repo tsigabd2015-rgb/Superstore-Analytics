@@ -12,9 +12,19 @@ from datetime import date
 
 import pandas as pd
 
-from src.analytics.aggregates import profit_margin, summarise_lines
+from dashboard.design import ACCENT, NAVY
+from src.analytics.aggregates import (
+    AVERAGE_DISCOUNT_DEFINITION,
+    AVERAGE_ORDER_VALUE_DEFINITION,
+    PROFIT_MARGIN_DEFINITION,
+    aggregate_by_order_date,
+    format_currency,
+    profit_margin,
+    summarise_lines,
+)
 from src.analytics.capabilities import available_capability_names
 from src.analytics.customers import top_customers
+from src.analytics.discounts import discount_overview
 from src.analytics.products import category_performance, top_products
 from src.analytics.regions import regional_performance
 from src.analytics.sales import sales_by_period
@@ -60,6 +70,9 @@ class ChartSeries:
     hover: tuple[str, ...]
     note: str | None = None
     y_format: str = "number"
+    y_secondary: tuple[float, ...] = ()
+    secondary_name: str = ""
+    wide: bool = False
 
 
 @dataclass(frozen=True)
@@ -71,6 +84,10 @@ class OverviewModel:
     charts: tuple[ChartSeries, ...]
     notes: tuple[str, ...]
     omitted: tuple[str, ...]
+    secondary: tuple[KpiValue, ...] = ()
+    insight: str | None = None
+    profit_trend: ChartSeries | None = None
+    summary_csv: str = ""
 
 
 def order_date_bounds(frame: pd.DataFrame) -> tuple[date, date] | None:
@@ -147,12 +164,19 @@ def build_overview(frame: pd.DataFrame, start: date, end: date, period: str) -> 
         period = DEFAULT_PERIOD
     scoped = slice_by_order_date(frame, start, end)
     notes = _range_notes(frame, scoped, start, end)
+    kpis = _kpis(scoped)
+    secondary = _secondary(scoped)
+    trend = _trend(scoped, period)
     return OverviewModel(
-        kpis=_kpis(scoped),
-        trend=_trend(scoped, period),
+        kpis=kpis,
+        trend=trend,
         charts=tuple(_breakdowns(scoped)),
         notes=tuple(notes),
         omitted=tuple(_omitted(frame)),
+        secondary=secondary,
+        insight=_insight(scoped),
+        profit_trend=_profit_trend(scoped, period, trend),
+        summary_csv=_summary_csv(kpis, secondary),
     )
 
 
@@ -180,12 +204,12 @@ def _kpis(frame: pd.DataFrame) -> tuple[KpiValue, ...]:
     if margin_value is None:
         margin = KpiValue("Profit Margin", "Unavailable", False, margin_note)
     else:
-        margin = KpiValue("Profit Margin", f"{margin_value:.1%}", True, None)
+        margin = KpiValue("Profit Margin", f"{margin_value:.1%}", True, PROFIT_MARGIN_DEFINITION)
     if not has_orders:
-        orders = KpiValue("Unique Orders", "Unavailable", False, _ORDERS_ABSENT)
+        orders = KpiValue("Total Orders", "Unavailable", False, _ORDERS_ABSENT)
         average = KpiValue("Average Order Value", "Unavailable", False, _ORDERS_ABSENT)
     elif totals.order_count == 0 or totals.average_order_value is None:
-        orders = KpiValue("Unique Orders", "0", True, "No order id was recorded in this date range.")
+        orders = KpiValue("Total Orders", "0", True, "No order id was recorded in this date range.")
         average = KpiValue(
             "Average Order Value",
             "Unavailable",
@@ -193,10 +217,33 @@ def _kpis(frame: pd.DataFrame) -> tuple[KpiValue, ...]:
             "Average order value needs at least one order with an order id.",
         )
     else:
-        orders = KpiValue("Unique Orders", f"{totals.order_count:,}", True, None)
-        average = KpiValue("Average Order Value", _money(totals.average_order_value), True, None)
-    lines = KpiValue("Total Order Lines", f"{totals.line_count:,}", True, None)
-    return (sales, profit, margin, orders, average, lines)
+        orders = KpiValue("Total Orders", f"{totals.order_count:,}", True, None)
+        average = KpiValue(
+            "Average Order Value",
+            _money(totals.average_order_value),
+            True,
+            AVERAGE_ORDER_VALUE_DEFINITION,
+        )
+    return (sales, profit, margin, orders, average, _discount_kpi(frame))
+
+
+def _secondary(frame: pd.DataFrame) -> tuple[KpiValue, ...]:
+    totals = summarise_lines(frame)
+    return (KpiValue("Total Order Lines", f"{totals.line_count:,}", True, None),)
+
+
+def _discount_kpi(frame: pd.DataFrame) -> KpiValue:
+    if "discount" not in frame.columns or "sales" not in frame.columns:
+        return KpiValue("Average Discount", "Unavailable", False, "Discount is not in this dataset.")
+    overview = discount_overview(frame)
+    if overview.average_discount is None:
+        return KpiValue("Average Discount", "Unavailable", False, AVERAGE_DISCOUNT_DEFINITION)
+    return KpiValue(
+        "Average Discount",
+        _discount_rate(overview.average_discount),
+        True,
+        AVERAGE_DISCOUNT_DEFINITION,
+    )
 
 
 def _measure(label: str, total: float | None, *, present: bool, empty: bool, absent_note: str) -> KpiValue:
@@ -206,6 +253,16 @@ def _measure(label: str, total: float | None, *, present: bool, empty: bool, abs
         note = "No order lines fall in the selected dates." if empty else "This measure could not be calculated."
         return KpiValue(label, "Unavailable", False, note)
     return KpiValue(label, _money(total), True, None)
+
+
+def _calendar_status(period: str, incomplete: bool | None) -> str:
+    if period == "year":
+        if incomplete:
+            return "Partial calendar year"
+        return "Complete calendar year"
+    if incomplete:
+        return "Incomplete period"
+    return "Observed period"
 
 
 def _trend(frame: pd.DataFrame, period: str) -> ChartSeries | None:
@@ -222,15 +279,16 @@ def _trend(frame: pd.DataFrame, period: str) -> ChartSeries | None:
             continue
         labels.append(str(row.period))
         values.append(float(row.sales))
-        if bool(row.incomplete):
+        status = _calendar_status(period, bool(row.incomplete) if pd.notna(row.incomplete) else None)
+        if status == "Partial calendar year" or (period != "year" and bool(row.incomplete)):
             incomplete = True
-            hover.append("Incomplete period")
-        else:
-            hover.append("Observed period")
+        hover.append(status)
     if not labels:
         return None
     note = "Only periods with recorded order dates are shown. Missing periods are not added."
-    if incomplete:
+    if incomplete and period == "year":
+        note += " A partial calendar year does not cover 1 January through 31 December. Orders in all 12 months do not make a year complete."
+    elif incomplete:
         note += " An incomplete period does not cover its full calendar span."
     return ChartSeries(
         title="Sales trend",
@@ -239,9 +297,41 @@ def _trend(frame: pd.DataFrame, period: str) -> ChartSeries | None:
         y=tuple(values),
         x_title="Order period",
         y_title="Sales",
-        color="#1F6FEB",
+        color=ACCENT,
         hover=tuple(hover),
         note=note,
+        y_format="currency",
+    )
+
+
+def _profit_trend(frame: pd.DataFrame, period: str, sales_trend: ChartSeries | None) -> ChartSeries | None:
+    if sales_trend is None or "profit" not in frame.columns:
+        return None
+    summary = aggregate_by_order_date(frame, period=period)
+    by_period = {str(row.period): row.profit for row in summary.itertuples(index=False)}
+    labels: list[str] = []
+    values: list[float] = []
+    hover: list[str] = []
+    for label, status in zip(sales_trend.x, sales_trend.hover, strict=True):
+        profit = by_period.get(label)
+        if profit is None or pd.isna(profit):
+            continue
+        labels.append(label)
+        values.append(float(profit))
+        hover.append(status)
+    if not labels:
+        return None
+    return ChartSeries(
+        title="Profit trend",
+        kind="line",
+        x=tuple(labels),
+        y=tuple(values),
+        x_title="Order period",
+        y_title="Profit",
+        color=NAVY,
+        hover=tuple(hover),
+        note="Profit is the sum of recorded line profit in each order period, using the same periods as the sales trend.",
+        y_format="currency",
     )
 
 
@@ -249,11 +339,15 @@ def _breakdowns(frame: pd.DataFrame) -> list[ChartSeries]:
     charts: list[ChartSeries] = []
     if "category" in frame.columns and "sales" in frame.columns:
         categories = category_performance(frame).table
-        charts.extend(_paired_bars(categories, "category", "Category", "category"))
+        comparison = _comparison(categories, "category", "category")
+        if comparison is not None:
+            charts.append(comparison)
     if "region" in frame.columns and "sales" in frame.columns:
         regions = regional_performance(frame).table
         labeled = _region_labels(regions)
-        charts.extend(_paired_bars(labeled, "label", "Region", "region"))
+        comparison = _comparison(labeled, "label", "region")
+        if comparison is not None:
+            charts.append(comparison)
     if "sales" in frame.columns and ({"product_id", "product_name"} & set(frame.columns)):
         products = top_products(frame, limit=EXECUTIVE_LIMIT)
         product_chart = _rank_bar(products, _product_label, "Top products by sales", "Product")
@@ -267,17 +361,36 @@ def _breakdowns(frame: pd.DataFrame) -> list[ChartSeries]:
     return charts
 
 
-def _paired_bars(table: pd.DataFrame, key: str, title: str, noun: str) -> list[ChartSeries]:
+def _comparison(table: pd.DataFrame, key: str, noun: str) -> ChartSeries | None:
     named = table.loc[table[key].notna()].copy() if key in table.columns else table.iloc[0:0]
-    charts: list[ChartSeries] = []
-    sales = _bar(named, key, "sales", f"Sales by {noun}", noun, "Sales", "#1F6FEB")
-    if sales is not None:
-        charts.append(sales)
-    if "profit" in table.columns:
-        profit = _bar(named, key, "profit", f"Profit by {noun}", noun, "Profit", "#16345C")
-        if profit is not None:
-            charts.append(profit)
-    return charts
+    if "profit" not in table.columns:
+        return _bar(named, key, "sales", f"Sales by {noun}", noun, "Sales", ACCENT)
+    both = named.loc[named["sales"].notna() & named["profit"].notna()] if "sales" in named.columns else named.iloc[0:0]
+    if both.empty:
+        return _bar(named, key, "sales", f"Sales by {noun}", noun, "Sales", ACCENT)
+    ranked = both.sort_values(["sales", key], ascending=[False, True], kind="mergesort")
+    shown = ranked.head(12)
+    labels = tuple(reversed(tuple(str(value) for value in shown[key])))
+    sales = tuple(reversed(tuple(float(value) for value in shown["sales"])))
+    profit = tuple(reversed(tuple(float(value) for value in shown["profit"])))
+    note = None
+    if len(ranked) > len(shown):
+        note = f"Showing 12 of {len(ranked)} {noun} values, highest sales first."
+    return ChartSeries(
+        f"Sales and profit by {noun}",
+        "bar",
+        labels,
+        sales,
+        noun.capitalize(),
+        "Sales",
+        ACCENT,
+        tuple("" for _ in labels),
+        note,
+        "currency",
+        profit,
+        "Profit",
+        True,
+    )
 
 
 def _bar(
@@ -303,7 +416,19 @@ def _bar(
     note = None
     if len(ranked) > len(shown):
         note = f"Showing 12 of {len(ranked)} {x_title.lower()} values, highest {y_title.lower()} first."
-    return ChartSeries(title, "bar", labels, values, x_title, y_title, color, tuple("" for _ in labels), note)
+    money = y_title in {"Sales", "Profit"}
+    return ChartSeries(
+        title,
+        "bar",
+        labels,
+        values,
+        x_title,
+        y_title,
+        color,
+        tuple("" for _ in labels),
+        note,
+        "currency" if money else "number",
+    )
 
 
 def _rank_bar(
@@ -326,9 +451,10 @@ def _rank_bar(
         tuple(reversed(values)),
         x_title,
         "Sales",
-        "#1F6FEB",
+        ACCENT,
         tuple("" for _ in labels),
         None,
+        "currency",
     )
 
 
@@ -411,5 +537,64 @@ def _normalize_dates(values: pd.Series) -> pd.Series:
     return converted.dt.normalize()
 
 
+def _insight(frame: pd.DataFrame) -> str | None:
+    if frame.empty:
+        return None
+    sentences = [sentence for sentence in (_category_insight(frame), _region_insight(frame)) if sentence]
+    if not sentences:
+        return None
+    return " ".join(sentences)
+
+
+def _category_insight(frame: pd.DataFrame) -> str | None:
+    if "category" not in frame.columns or "sales" not in frame.columns:
+        return None
+    table = category_performance(frame).table
+    named = table.loc[table["category"].notna()] if "category" in table.columns else table.iloc[0:0]
+    sales_rows = named.loc[named["sales"].notna()] if "sales" in named.columns else named.iloc[0:0]
+    if sales_rows.empty:
+        return None
+    sales_lead = sales_rows.sort_values(["sales", "category"], ascending=[False, True], kind="mergesort").iloc[0]
+    sales_name = str(sales_lead["category"])
+    sales_text = _money(float(sales_lead["sales"]))
+    if "profit" not in named.columns or not named["profit"].notna().any():
+        return f"{sales_name} has the highest category sales at {sales_text}."
+    profit_rows = named.loc[named["profit"].notna()]
+    profit_lead = profit_rows.sort_values(["profit", "category"], ascending=[False, True], kind="mergesort").iloc[0]
+    profit_name = str(profit_lead["category"])
+    profit_text = _money(float(profit_lead["profit"]))
+    if profit_name == sales_name:
+        return (
+            f"{profit_name} leads category profit at {profit_text} and category sales at {sales_text}."
+        )
+    return (
+        f"{profit_name} has the highest category profit at {profit_text}, "
+        f"while {sales_name} has the highest category sales at {sales_text}."
+    )
+
+
+def _region_insight(frame: pd.DataFrame) -> str | None:
+    if "region" not in frame.columns or "sales" not in frame.columns:
+        return None
+    labeled = _region_labels(regional_performance(frame).table)
+    if "label" not in labeled.columns or "sales" not in labeled.columns:
+        return None
+    sales_rows = labeled.loc[labeled["label"].notna() & labeled["sales"].notna()]
+    if sales_rows.empty:
+        return None
+    lead = sales_rows.sort_values(["sales", "label"], ascending=[False, True], kind="mergesort").iloc[0]
+    return f"{lead['label']} has the highest regional sales at {_money(float(lead['sales']))}."
+
+
+def _summary_csv(kpis: tuple[KpiValue, ...], secondary: tuple[KpiValue, ...]) -> str:
+    rows = [{"measure": item.label, "value": item.value} for item in (*kpis, *secondary)]
+    return pd.DataFrame(rows).to_csv(index=False)
+
+
+def _discount_rate(value: float) -> str:
+    text = f"{value:.6f}".rstrip("0").rstrip(".")
+    return text or "0"
+
+
 def _money(value: float) -> str:
-    return f"{value:,.2f}"
+    return format_currency(value)

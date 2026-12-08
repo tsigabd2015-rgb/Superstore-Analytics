@@ -12,7 +12,16 @@ from datetime import date
 
 import pandas as pd
 
-from dashboard.overview_data import ChartSeries, KpiValue, slice_by_order_date
+from dashboard.design import ACCENT, NAVY
+from dashboard.overview_data import ChartSeries, KpiValue, _calendar_status, slice_by_order_date
+from src.analytics.aggregates import (
+    AVERAGE_ORDER_VALUE_DEFINITION,
+    PROFIT_MARGIN_DEFINITION,
+    aggregate_by_order_date,
+    format_currency,
+    profit_margin,
+    summarise_lines,
+)
 from src.analytics.sales import (
     SalesExtremes,
     SalesOverview,
@@ -104,6 +113,8 @@ class SalesModel:
     notes: tuple[str, ...]
     summary_csv: str
     period_csv: str
+    insight: str | None = None
+    profit_trend: ChartSeries | None = None
 
 
 def sales_cache_key(
@@ -165,21 +176,25 @@ def build_sales(
         growth = DEFAULT_GROWTH
     scoped = slice_by_order_date(frame, start, end)
     overview = sales_overview(scoped)
+    totals = summarise_lines(scoped)
     periods = _TREND_LOADERS[period](scoped)
     growth_table = _GROWTH_LOADERS[growth](scoped)
     points = tuple(_growth_point(row) for row in growth_table.itertuples(index=False))
     extremes = extreme_sales_periods(scoped)
-    kpis = _kpis(overview)
+    yearly = yearly_sales(scoped)
+    months = sales_by_calendar_month(scoped)
+    kpis = _kpis(overview, totals)
+    trend = _trend(periods, period)
     return SalesModel(
         kpis=kpis,
-        trend=_trend(periods, period),
+        trend=trend,
         growth=_growth_chart(points, growth),
         growth_points=points,
         calendar_month=_season_chart(
             sales_by_calendar_month(scoped),
             label_column="month_name",
             average_column="average_monthly_sales",
-            title="Sales by calendar month",
+            title="Average sales by calendar month",
             axis="Calendar month",
             note=(
                 "Each bar pools that calendar month across the years in the selected dates. "
@@ -191,7 +206,7 @@ def build_sales(
             sales_by_calendar_quarter(scoped),
             label_column="quarter_name",
             average_column="average_quarterly_sales",
-            title="Sales by calendar quarter",
+            title="Average sales by calendar quarter",
             axis="Calendar quarter",
             note=(
                 "Each bar pools that calendar quarter across the years in the selected dates. "
@@ -204,14 +219,28 @@ def build_sales(
         notes=tuple(_range_notes(frame, scoped, start, end)),
         summary_csv=_summary_csv(kpis),
         period_csv=_period_csv(periods),
+        insight=_insight(extremes, points, months, yearly, growth),
+        profit_trend=_profit_trend(scoped, period, trend),
     )
 
 
-def _kpis(overview: SalesOverview) -> tuple[KpiValue, ...]:
+def _kpis(overview: SalesOverview, totals: object) -> tuple[KpiValue, ...]:
     sales = _money_kpi(
         "Total Sales",
         overview.sales_total,
         absent_note="No order lines fall in the selected dates.",
+    )
+    profit_total = getattr(totals, "profit_total")
+    profit = _money_kpi(
+        "Total Profit",
+        profit_total,
+        absent_note="Profit was not recorded. It is not calculated from cost.",
+    )
+    margin_value, margin_note = profit_margin(profit_total, overview.sales_total)
+    margin = (
+        KpiValue("Profit Margin", "Unavailable", False, margin_note)
+        if margin_value is None
+        else KpiValue("Profit Margin", f"{margin_value:.1%}", True, PROFIT_MARGIN_DEFINITION)
     )
     if overview.order_count is None:
         orders = KpiValue("Unique Orders", "Unavailable", False, _ORDERS_ABSENT)
@@ -226,7 +255,12 @@ def _kpis(overview: SalesOverview) -> tuple[KpiValue, ...]:
         )
     else:
         orders = KpiValue("Unique Orders", f"{overview.order_count:,}", True, None)
-        average = KpiValue("Average Order Value", _money(overview.average_order_value), True, None)
+        average = KpiValue(
+            "Average Order Value",
+            _money(overview.average_order_value),
+            True,
+            AVERAGE_ORDER_VALUE_DEFINITION,
+        )
     daily = _money_kpi(
         "Average Daily Sales",
         overview.average_daily_sales,
@@ -234,7 +268,7 @@ def _kpis(overview: SalesOverview) -> tuple[KpiValue, ...]:
     )
     lines = KpiValue("Total Order Lines", f"{overview.line_count:,}", True, None)
     dates = KpiValue("Distinct transaction dates", f"{overview.distinct_date_count:,}", True, None)
-    return (sales, orders, average, daily, lines, dates)
+    return (sales, profit, margin, orders, average, daily, lines, dates)
 
 
 def _money_kpi(label: str, value: float | None, *, absent_note: str) -> KpiValue:
@@ -257,11 +291,13 @@ def _trend(periods: pd.DataFrame, period: str) -> ChartSeries | None:
         flag = _flag(row.incomplete)
         if flag:
             incomplete = True
-        hover.append(_period_hover(row.order_count, row.line_count, flag))
+        hover.append(_period_hover(row.order_count, row.line_count, flag, period))
     if not labels:
         return None
     note = "Only periods with recorded order dates are shown. Missing periods are not added."
-    if incomplete:
+    if incomplete and period == "year":
+        note += " A partial calendar year does not cover 1 January through 31 December. Orders in all 12 months do not make a year complete."
+    elif incomplete:
         note += " An incomplete period does not cover its full calendar span."
     return ChartSeries(
         title=_TREND_TITLES[period],
@@ -270,9 +306,10 @@ def _trend(periods: pd.DataFrame, period: str) -> ChartSeries | None:
         y=tuple(values),
         x_title="Order period",
         y_title="Sales",
-        color="#1F6FEB",
+        color=ACCENT,
         hover=tuple(hover),
         note=note,
+        y_format="currency",
     )
 
 
@@ -305,7 +342,7 @@ def _growth_chart(points: tuple[GrowthPoint, ...], growth: str) -> ChartSeries |
         labels.append(point.period)
         values.append(point.growth)
         change = "unavailable" if point.absolute_change is None else _money(point.absolute_change)
-        status = "Incomplete period" if point.incomplete else "Observed period"
+        status = _calendar_status(growth, point.incomplete)
         hover.append(f"Sales change: {change} | {status}")
     if not labels:
         return None
@@ -365,9 +402,10 @@ def _season_chart(
         y=tuple(values),
         x_title=axis,
         y_title="Average sales",
-        color="#1F6FEB",
+        color=ACCENT,
         hover=tuple(hover),
         note=note,
+        y_format="currency",
     )
 
 
@@ -399,12 +437,12 @@ def _extreme(
     )
 
 
-def _period_hover(order_count: object, line_count: object, incomplete: bool | None) -> str:
+def _period_hover(order_count: object, line_count: object, incomplete: bool | None, period: str) -> str:
     if order_count is None or pd.isna(order_count):
         orders = "Orders: unavailable"
     else:
         orders = f"Orders: {int(order_count):,}"
-    status = "Incomplete period" if incomplete else "Observed period"
+    status = _calendar_status(period, incomplete)
     return f"{orders} | Lines: {int(line_count):,} | {status}"
 
 
@@ -441,5 +479,74 @@ def _flag(value: object) -> bool | None:
     return bool(value)
 
 
+def _profit_trend(frame: pd.DataFrame, period: str, sales_trend: ChartSeries | None) -> ChartSeries | None:
+    if sales_trend is None or "profit" not in frame.columns:
+        return None
+    summary = aggregate_by_order_date(frame, period=period)
+    by_period = {str(row.period): row.profit for row in summary.itertuples(index=False)}
+    labels: list[str] = []
+    values: list[float] = []
+    hover: list[str] = []
+    for label, status in zip(sales_trend.x, sales_trend.hover, strict=True):
+        profit = by_period.get(label)
+        if profit is None or pd.isna(profit):
+            continue
+        labels.append(label)
+        values.append(float(profit))
+        hover.append(status)
+    if not labels:
+        return None
+    return ChartSeries(
+        title="Profit trend",
+        kind="line",
+        x=tuple(labels),
+        y=tuple(values),
+        x_title="Order period",
+        y_title="Profit",
+        color=NAVY,
+        hover=tuple(hover),
+        note="Profit is the sum of recorded line profit in each order period, using the same periods as the sales trend.",
+        y_format="currency",
+    )
+
+
+def _insight(
+    extremes: SalesExtremes,
+    points: tuple[GrowthPoint, ...],
+    months: pd.DataFrame,
+    yearly: pd.DataFrame,
+    growth: str,
+) -> str | None:
+    sentences: list[str] = []
+    if extremes.highest_month and extremes.lowest_month and extremes.highest_month != extremes.lowest_month:
+        sentences.append(
+            f"{extremes.highest_month} has the highest monthly sales"
+            + (f" at {_money(extremes.highest_month_sales)}" if extremes.highest_month_sales is not None else "")
+            + f", and {extremes.lowest_month} has the lowest"
+            + (f" at {_money(extremes.lowest_month_sales)}" if extremes.lowest_month_sales is not None else "")
+            + "."
+        )
+    elif not months.empty and "average_monthly_sales" in months.columns:
+        ranked = months.loc[months["average_monthly_sales"].notna()]
+        if not ranked.empty:
+            best = ranked.sort_values("average_monthly_sales", ascending=False, kind="mergesort").iloc[0]
+            sentences.append(
+                f"{best['month_name']} has the highest average monthly sales at {_money(float(best['average_monthly_sales']))}."
+            )
+    observed = [point for point in points if point.growth is not None]
+    if observed:
+        latest = observed[-1]
+        sentences.append(
+            f"The latest {growth} comparison, {latest.period}, changed by {latest.growth:.1%} against the previous period."
+        )
+    if not yearly.empty and "incomplete" in yearly.columns and bool(yearly["incomplete"].fillna(False).any()):
+        sentences.append(
+            "A partial calendar year does not cover 1 January through 31 December, so year comparisons use the recorded days only."
+        )
+    if not sentences:
+        return None
+    return " ".join(sentences)
+
+
 def _money(value: float) -> str:
-    return f"{value:,.2f}"
+    return format_currency(value)

@@ -8,6 +8,7 @@ from dashboard.components.charts import render_series_chart
 from dashboard.components.export import render_csv_downloads
 from dashboard.components.filters import render_order_date_filter, restore_widget, retain_widget
 from dashboard.components.header import render_heading
+from dashboard.components.insight import render_insight
 from dashboard.components.kpi import render_kpi_cards
 from dashboard.overview_data import OverviewRangeError, order_date_bounds
 from dashboard.page_support import render_as_standalone
@@ -46,7 +47,7 @@ def render() -> None:
         earliest=bounds[0],
         latest=bounds[1],
         dataset_id=dataset.dataset_id,
-        namespace="sales",
+        shared=True,
     )
     if selected is None:
         return
@@ -73,15 +74,23 @@ def render() -> None:
     except OverviewRangeError as exc:
         st.error(str(exc))
         return
-    render_kpi_cards(tuple((item.label, item.value, item.note) for item in model.kpis))
+    render_kpi_cards(tuple((item.label, item.value, None if item.available else item.note) for item in model.kpis))
+    render_insight(model.insight)
     for note in model.notes:
         st.caption(note)
-    st.markdown("**Sales over time**")
+    st.markdown('<p class="section-title">Sales and profit over time</p>', unsafe_allow_html=True)
     if model.trend is None:
         st.info("No dated sales are available for this range. Missing periods are not filled in.")
     else:
-        render_series_chart(model.trend)
-    st.markdown("**Growth**")
+        if model.profit_trend is None:
+            render_series_chart(model.trend)
+        else:
+            left, right = st.columns(2)
+            with left:
+                render_series_chart(model.trend)
+            with right:
+                render_series_chart(model.profit_trend)
+    st.markdown('<p class="section-title">Growth</p>', unsafe_allow_html=True)
     if model.growth is None:
         st.info(
             "Growth is omitted when the previous calendar period has no sales or its sales are zero. "
@@ -109,12 +118,25 @@ def render() -> None:
         st.info("Highest and lowest periods are hidden until at least two recorded periods can be compared.")
     if model.extreme_note:
         st.caption(model.extreme_note)
-    render_csv_downloads(
-        (
-            ("Download sales summary", "sales_summary.csv", model.summary_csv),
-            (f"Download {_DOWNLOAD_NAMES[period]} sales", f"sales_by_{period}.csv", model.period_csv),
+    with st.expander("How these measures are calculated"):
+        st.markdown(
+            "\n".join(
+                (
+                    "- Profit margin = Total profit / Total sales.",
+                    "- Average order value = Total sales / Distinct orders.",
+                    "- Average daily sales divides dated sales by the number of distinct order dates.",
+                    "- A partial calendar year does not cover 1 January through 31 December.",
+                    "- Growth is the change against the previous calendar period. A missing or zero previous period is omitted.",
+                )
+            )
         )
-    )
+    with st.expander("Download sales figures"):
+        render_csv_downloads(
+            (
+                ("Download sales summary", "sales_summary.csv", model.summary_csv),
+                (f"Download {_DOWNLOAD_NAMES[period]} sales", f"sales_by_{period}.csv", model.period_csv),
+            )
+        )
 
 
 def _choice(

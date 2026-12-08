@@ -41,14 +41,16 @@ def test_recorded_names_same_cities_missing_values_and_contribution() -> None:
     frame = _shop()
     before = frame.copy()
     model = build_regions(frame, None, None, level="city", limit=5)
-    assert _kpi(model, "Total Geographic Sales").value == "220.00"
-    assert _kpi(model, "Total Geographic Profit").value == "56.00"
+    assert _kpi(model, "Total Geographic Sales").value == "$220.00"
+    assert _kpi(model, "Total Geographic Profit").value == "$56.00"
     assert _kpi(model, "Overall Profit Margin").value == "25.5%"
     assert _kpi(model, "Countries").value == "2"
     assert _kpi(model, "Regions").value == "2"
     assert _kpi(model, "States/Administrative Areas").value == "3"
     assert _kpi(model, "Cities").value == "2"
-    assert _kpi(model, "Sales with Missing Geographic Information").value == "15.00"
+    assert "Distinct city names" in (_kpi(model, "Cities").note or "")
+    assert "city and state" in (_kpi(model, "Cities").note or "")
+    assert _kpi(model, "Sales with Missing Geographic Information").value == "$15.00"
     assert any("not verified real-world locations" in note for note in model.notes)
     assert any("not a place" in note for note in model.notes)
     assert any("above 100%" in note for note in model.notes)
@@ -113,16 +115,16 @@ def test_filters_zero_sales_and_cache() -> None:
     frame = _shop()
     before = frame.copy()
     january = build_regions(frame, date(2026, 1, 1), date(2026, 1, 31), level="country")
-    assert _kpi(january, "Total Geographic Sales").value == "110.00"
+    assert _kpi(january, "Total Geographic Sales").value == "$110.00"
     assert _kpi(january, "Countries").value == "1"
     canada = build_regions(frame, None, None, country="Canada", level="city")
-    assert _kpi(canada, "Total Geographic Sales").value == "45.00"
+    assert _kpi(canada, "Total Geographic Sales").value == "$45.00"
     assert set(canada.performance_table["city"]) == {"Toronto"}
     united = build_regions(frame, None, None, country="US", level="city")
     assert set(united.performance_table.loc[united.performance_table["city"].eq("Portland"), "state"]) == {"Oregon", "Maine"}
     token = next(token for label, token in region_filter_options(frame, None, None, None) if label == "Canada · West")
     west = build_regions(frame, None, None, region_token=token, level="region")
-    assert _kpi(west, "Total Geographic Sales").value == "45.00"
+    assert _kpi(west, "Total Geographic Sales").value == "$45.00"
     assert any("Canada · West" in note for note in west.notes)
     zeros = build_regions(
         pd.DataFrame({"city": ["A", "B"], "sales": [0.0, 0.0], "profit": [1.0, -1.0]}),
@@ -130,7 +132,7 @@ def test_filters_zero_sales_and_cache() -> None:
         None,
         level="city",
     )
-    assert _kpi(zeros, "Total Geographic Sales").value == "0.00"
+    assert _kpi(zeros, "Total Geographic Sales").value == "$0.00"
     assert _kpi(zeros, "Overall Profit Margin").value == "Unavailable"
     assert any("total sales are zero" in note for note in zeros.notes)
     assert zeros.cumulative is None
@@ -162,19 +164,19 @@ def test_regional_page_empty_state_filters_and_exports() -> None:
     _section(app).set_value("Regions").run()
     assert not app.exception
     metrics = {metric.label: str(metric.value) for metric in app.metric}
-    assert metrics["Total Geographic Sales"] == "220.00"
+    assert metrics["Total Geographic Sales"] == "$220.00"
     assert metrics["Countries"] == "2"
-    assert metrics["Sales with Missing Geographic Information"] == "7.00"
+    assert metrics["Sales with Missing Geographic Information"] == "$7.00"
     assert _visible(app, "not verified real-world locations")
     next(box for box in app.selectbox if box.label == "Geographic level").set_value("City").run()
     assert not app.exception
     metrics = {metric.label: str(metric.value) for metric in app.metric}
-    assert metrics["Sales with Missing Geographic Information"] == "15.00"
+    assert metrics["Sales with Missing Geographic Information"] == "$15.00"
     assert any("Portland" in element.value.to_string() for element in app.dataframe)
     next(box for box in app.selectbox if box.label == "Country").set_value("Canada").run()
     assert not app.exception
     metrics = {metric.label: str(metric.value) for metric in app.metric}
-    assert metrics["Total Geographic Sales"] == "45.00"
+    assert metrics["Total Geographic Sales"] == "$45.00"
     labels = [button.label for button in app.download_button]
     assert "Download country performance" in labels
     assert "Download regional performance" in labels
@@ -188,7 +190,7 @@ def test_regional_page_empty_state_filters_and_exports() -> None:
     app.date_input[0].set_value((date(2026, 1, 1), date(2026, 1, 31))).run()
     assert not app.exception
     metrics = {metric.label: str(metric.value) for metric in app.metric}
-    assert metrics["Total Geographic Sales"] == "110.00"
+    assert metrics["Total Geographic Sales"] == "$110.00"
     pd.testing.assert_frame_equal(app.session_state["active_dataset"].frame, stored)
 
 

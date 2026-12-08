@@ -25,14 +25,16 @@ from src.analytics.discounts import (
     discount_overview,
     discount_profitability,
 )
+from src.analytics.aggregates import AVERAGE_DISCOUNT_DEFINITION, PROFIT_MARGIN_DEFINITION, format_currency
 from src.analytics.input import AnalyticsDataError
 
 DISTRIBUTION_CHART_LIMIT = 12
 _PROFIT_ABSENT = "Profit was not recorded. It is not calculated from cost."
 _ORDERS_ABSENT = "Unique discounted orders need order_id. Lines were not counted as orders."
 _SCALE_NOTE = (
-    "Accepted discounts are finite and at least 0. There is no maximum. "
-    "Values are not rescaled, so a recorded 0.15 and a recorded 15 are different values."
+    "Accepted discounts are finite and at least 0. "
+    "Values are not rescaled, so a recorded 0.15 and a recorded 15 are different values. "
+    "The default bands stop at 100%."
 )
 _CAUSAL_NOTE = "These figures describe the recorded lines. They do not show that a discount caused the profit."
 
@@ -88,6 +90,7 @@ class DiscountModel:
     category_csv: str
     region_csv: str
     segment_csv: str
+    insight: str | None = None
 
 
 def default_band_text() -> str:
@@ -266,6 +269,7 @@ def build_discounts(
         category_csv=categories.table.to_csv(index=False),
         region_csv=regions.table.to_csv(index=False),
         segment_csv=segments.table.to_csv(index=False),
+        insight=_insight(positive, negative),
     )
 
 
@@ -291,12 +295,12 @@ def _kpis(overview: object, has_profit: bool) -> tuple[KpiValue, ...]:
         margin = (
             KpiValue("Overall Profit Margin", "Unavailable", False, "Profit margin is undefined because sales are zero or were not recorded.")
             if overview.profit_margin is None
-            else KpiValue("Overall Profit Margin", f"{overview.profit_margin:.1%}", True, "Aggregate profit divided by aggregate sales.")
+            else KpiValue("Overall Profit Margin", f"{overview.profit_margin:.1%}", True, PROFIT_MARGIN_DEFINITION)
         )
     else:
         profit = KpiValue("Total Profit", "Unavailable", False, _PROFIT_ABSENT)
         margin = KpiValue("Overall Profit Margin", "Unavailable", False, _PROFIT_ABSENT)
-    average = _discount_kpi("Average Discount", overview.average_discount, "Accepted discounts only, including explicit zeros. Missing discounts are excluded.")
+    average = _discount_kpi("Average Discount", overview.average_discount, AVERAGE_DISCOUNT_DEFINITION)
     median = _discount_kpi("Median Discount", overview.median_discount, "Accepted discounts only, including explicit zeros. Missing discounts are excluded.")
     share = overview.discounted_line_share
     percent = (
@@ -395,8 +399,20 @@ def _column(
         y_title=y_title,
         color="#1F6FEB",
         hover=tuple("" for _ in labels),
-        note=_SCALE_NOTE if measure in {"average_discount", "median_discount"} else None,
-        y_format="percent" if percent else "number",
+        note=(
+            _SCALE_NOTE
+            if measure in {"average_discount", "median_discount"}
+            else PROFIT_MARGIN_DEFINITION
+            if measure == "profit_margin"
+            else None
+        ),
+        y_format=(
+            "percent"
+            if percent
+            else "currency"
+            if measure in {"sales", "profit"}
+            else "number"
+        ),
     )
 
 
@@ -444,10 +460,27 @@ def _overview_csv(overview: object) -> str:
     ).to_csv(index=False)
 
 
+def _insight(positive: pd.DataFrame, negative: pd.DataFrame) -> str:
+    def names(table: pd.DataFrame) -> list[str]:
+        if table.empty or "discount_band" not in table.columns:
+            return []
+        return [str(value) for value in table["discount_band"].dropna()]
+
+    parts: list[str] = []
+    profitable = names(positive)
+    loss_making = names(negative)
+    if profitable:
+        parts.append(f"{', '.join(profitable)} have positive total profit in this selection.")
+    if loss_making:
+        parts.append(f"{', '.join(loss_making)} have negative total profit in this selection.")
+    parts.append("These figures describe the recorded lines. They do not show that a discount caused the profit.")
+    return " ".join(parts)
+
+
 def _money(label: str, value: object, note: str | None) -> KpiValue:
     if value is None or pd.isna(value):
         return KpiValue(label, "Unavailable", False, note or "This sales total was not recorded.")
-    return KpiValue(label, f"{float(value):,.2f}", True, note)
+    return KpiValue(label, format_currency(float(value)), True, note)
 
 
 def _discount_kpi(label: str, value: object, note: str) -> KpiValue:

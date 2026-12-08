@@ -90,7 +90,7 @@ def test_canonical_dataset_persists_across_pages_and_a_session_frame_is_rendered
     _navigation(app).set_value("Overview").run()
     assert not app.exception
     metrics = {metric.label: str(metric.value) for metric in app.metric}
-    assert metrics["Total Sales"] == "10.00"
+    assert metrics["Total Sales"] == "$10.00"
     assert metrics["Total Order Lines"] == "1"
     assert app.session_state["active_dataset"].source_name == "sample.csv"
 
