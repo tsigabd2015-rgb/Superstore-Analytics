@@ -60,7 +60,13 @@ def test_full_dataset_kpis_use_aggregate_margin_and_unique_orders() -> None:
     assert _kpi(model, "Total Sales").value == "$60.00"
     assert _kpi(model, "Total Profit").value == "$3.00"
     assert _kpi(model, "Profit Margin").value == "5.0%"
-    assert _kpi(model, "Profit Margin").note == "Profit margin = Total profit / Total sales."
+    assert _kpi(model, "Profit Margin").note == (
+        "Profit margin = Recorded profit divided by sales on the same lines. "
+        "Lines with no recorded profit stay out of both figures and are not treated as zero profit. "
+        "A recorded profit of zero remains in the margin. "
+        "Total sales can include lines whose profit is missing. Recorded profit does not, "
+        "so the margin can cover fewer lines than total sales."
+    )
     assert _kpi(model, "Total Orders").value == "2"
     assert _kpi(model, "Average Order Value").value == "$30.00"
     assert _kpi(model, "Average Order Value").note == "Average order value = Total sales / Distinct orders."

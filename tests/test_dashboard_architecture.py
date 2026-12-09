@@ -47,11 +47,11 @@ def test_sidebar_renders_each_public_section() -> None:
     assert app.session_state["active_dataset"].row_count == 9994
     expected = {
         "Overview": "Executive Overview",
-        "Sales": "Order dates, sales, and how those sales change over time.",
+        "Sales": "Order dates, sales, and how those sales differ by period, region, category, and customer segment.",
         "Products": "Category, product, and margin performance for the selected filters.",
         "Customers": "Identified customers, repeat purchasing, and RFM segments for the selected order dates.",
-        "Regions": "Recorded country, region, state, and city names for the selected filters.",
-        "Discounts": "Recorded discounts, discount bands, and observed profit for the selected filters.",
+        "Regions": "Recorded country, region, state, and city performance for the selected filters.",
+        "Discounts": "Recorded discounts, discount bands, customer segments, products, and observed profit for the selected filters.",
         "Shipping": "Order-to-shipment duration and ship-mode performance for the selected filters.",
     }
     for section, text in expected.items():

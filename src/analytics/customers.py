@@ -20,7 +20,7 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from src.analytics.aggregates import profit_margin, summarise_lines
+from src.analytics.aggregates import grouped_profit_margin, profit_contribution_note, profit_contribution_share, summarise_lines
 from src.analytics.input import AnalyticsDataError, validate_analytics_frame
 
 _SEGMENT_RULES = (
@@ -451,7 +451,7 @@ def _aggregate_customers(eligible: pd.DataFrame, available: pd.DataFrame) -> pd.
     table["sales"] = grouped["sales"].sum(min_count=1)
     if "profit" in available.columns:
         table["profit"] = grouped["profit"].sum(min_count=1)
-        table["profit_margin"] = _margins(table["sales"], table["profit"])
+        table["profit_margin"] = grouped_profit_margin(eligible, ("customer_id",), table.index)
     if "quantity" in available.columns:
         table["quantity"] = grouped["quantity"].sum(min_count=1)
     if "customer_name" in available.columns:
@@ -548,7 +548,11 @@ def _add_contribution(customers: pd.DataFrame, population: pd.DataFrame) -> pd.D
         ordered["sales_rank"] = pd.Series(dtype="Float64")
         ordered["cumulative_sales_share"] = pd.Series(dtype="Float64")
     if "profit" in ordered.columns:
-        ordered["profit_share"] = [_share(value, totals.profit_total) for value in ordered["profit"]] if len(ordered) else pd.Series(dtype="Float64")
+        ordered["profit_share"] = (
+            [profit_contribution_share(value, totals.profit_total) for value in ordered["profit"]]
+            if len(ordered)
+            else pd.Series(dtype="Float64")
+        )
         ordered["profit_rank"] = ordered["profit"].rank(method="min", ascending=False) if len(ordered) else pd.Series(dtype="Float64")
     if "order_count" in ordered.columns and ordered["order_count"].notna().any():
         ordered["order_rank"] = ordered["order_count"].rank(method="min", ascending=False)
@@ -641,8 +645,8 @@ def _customer_note(frame: pd.DataFrame, unidentified: pd.DataFrame, ambiguous: p
     totals = summarise_lines(frame)
     if totals.sales_total == 0:
         notes.append("Sales contribution is undefined because total sales are zero.")
-    if "profit" in frame.columns and totals.profit_total == 0:
-        notes.append("Profit contribution is undefined because total profit is zero.")
+    if "profit" in frame.columns and (contribution_note := profit_contribution_note(totals.profit_total)):
+        notes.append(contribution_note)
     return " ".join(notes)
 
 
@@ -779,16 +783,6 @@ def _positive_limit(limit: int) -> int:
     if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
         raise AnalyticsDataError("The customer limit must be a positive integer.", code="invalid_input")
     return limit
-
-
-def _margins(sales: pd.Series, profit: pd.Series) -> pd.Series:
-    values: list[object] = []
-    for sale, gain in zip(sales, profit, strict=True):
-        sale_value = None if pd.isna(sale) else float(sale)
-        gain_value = None if pd.isna(gain) else float(gain)
-        margin, _note = profit_margin(gain_value, sale_value)
-        values.append(pd.NA if margin is None else margin)
-    return pd.Series(values, index=sales.index, dtype="Float64")
 
 
 def _share(value: object, total: float | None) -> object:

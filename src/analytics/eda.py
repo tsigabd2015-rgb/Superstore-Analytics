@@ -648,7 +648,7 @@ def _methodology(
             f"- Order dates: {lines['Order Date'].min():%Y-%m-%d} through {lines['Order Date'].max():%Y-%m-%d}",
             f"- RFM reference date: {reference_date:%Y-%m-%d}",
             "",
-            "Sales and profit are summed from order lines. An order that contains several lines is one order, and a customer who places several orders is one customer. Average order value = Total sales / Distinct orders. Profit margin = Total profit / Total sales. Average discount = Unweighted arithmetic mean of line-level discount rates, including zero-discount lines. Displayed dollar amounts round the summed total once to the nearest cent, and half a cent rounds up.",
+            "Sales and profit are summed from order lines. An order that contains several lines is one order, and a customer who places several orders is one customer. Average order value = Total sales / Distinct orders. Profit margin = Recorded profit divided by sales on the same lines. Lines with no recorded profit stay out of both figures and are not treated as zero profit. A recorded profit of zero remains in the margin. Average discount = Unweighted arithmetic mean of line-level discount rates, including zero-discount lines. Displayed dollar amounts round the summed total once to the nearest cent, and half a cent rounds up.",
             "",
             "The RFM reference date is the day after the latest order date. Recency is the number of days from that as-of date to the customer's last order. Frequency is the number of distinct orders. Monetary value is total sales. Scores are quintiles from 1 to 5, and 5 is the favorable end: more recent, more frequent, or higher sales. This is a preliminary scoring view, not a finished segmentation.",
             "",

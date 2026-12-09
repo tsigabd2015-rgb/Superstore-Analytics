@@ -6,6 +6,7 @@ from datetime import date
 from pathlib import Path
 
 import pandas as pd
+import pytest
 from streamlit.testing.v1 import AppTest
 
 from dashboard.region_data import build_regions, load_regions, region_filter_options
@@ -144,6 +145,192 @@ def test_filters_zero_sales_and_cache() -> None:
     pd.testing.assert_frame_equal(frame, before)
 
 
+def test_diagnostics_separate_losses_weak_margins_and_small_groups() -> None:
+    rows: list[dict[str, object]] = []
+    for index in range(6):
+        rows.append(
+            {
+                "order_id": f"W{index}",
+                "order_date": "2026-01-10",
+                "region": "West",
+                "state": "California",
+                "city": "Los Angeles",
+                "sales": 20.0,
+                "profit": -2.0,
+            }
+        )
+        rows.append(
+            {
+                "order_id": f"E{index}",
+                "order_date": "2026-01-12",
+                "region": "East",
+                "state": "New York",
+                "city": "New York City",
+                "sales": 40.0,
+                "profit": 20.0,
+            }
+        )
+        rows.append(
+            {
+                "order_id": f"C{index}",
+                "order_date": "2026-01-14",
+                "region": "Central",
+                "state": "Illinois",
+                "city": "Chicago",
+                "sales": 40.0,
+                "profit": 2.0,
+            }
+        )
+    rows.append(
+        {
+            "order_id": "T",
+            "order_date": "2026-01-13",
+            "region": "North",
+            "state": "Oregon",
+            "city": "Tiny",
+            "sales": 9.0,
+            "profit": -3.0,
+        }
+    )
+    rows.append(
+        {
+            "order_id": "F",
+            "order_date": "2026-02-02",
+            "region": "South",
+            "state": "Texas",
+            "city": "Houston",
+            "sales": 500.0,
+            "profit": 20.0,
+        }
+    )
+    frame = pd.DataFrame(rows)
+    frame["order_date"] = pd.to_datetime(frame["order_date"])
+    january = build_regions(frame, date(2026, 1, 1), date(2026, 1, 31), level="region")
+    table = january.diagnostic_table
+    assert table is not None
+    regions = table.loc[table["level"].eq("region")]
+    assert set(regions.loc[regions["role"].eq("Negative profit"), "location"]) == {"West"}
+    assert set(regions.loc[regions["role"].eq("Weak margin"), "location"]) == {"Central"}
+    assert set(regions.loc[regions["role"].eq("Stronger comparison"), "location"]) == {"East"}
+    west = regions.loc[regions["location"].eq("West")].iloc[0]
+    assert west["sales"] == 120
+    assert west["profit"] == -12
+    assert west["line_count"] == 6
+    assert west["order_count"] == 6
+    assert west["profit_margin"] == pytest.approx(-12 / 120)
+    states = table.loc[table["level"].eq("state")]
+    assert "West · California" in set(states.loc[states["role"].eq("Negative profit"), "location"])
+    assert "Central · Illinois" in set(states.loc[states["role"].eq("Weak margin"), "location"])
+    cities = table.loc[table["level"].eq("city")]
+    assert "West · California · Los Angeles" in set(cities.loc[cities["role"].eq("Negative profit"), "location"])
+    assert "Central · Illinois · Chicago" in set(cities.loc[cities["role"].eq("Weak margin"), "location"])
+    assert "East · New York · New York City" in set(cities.loc[cities["role"].eq("Stronger comparison"), "location"])
+    assert "Tiny" not in set(table["location"])
+    assert "South" not in set(table["location"])
+    assert "Houston" not in january.diagnostic_csv
+    assert "Weak margin" in january.diagnostic_csv
+    assert any("negative recorded profit" in line.lower() for line in january.diagnostic_highlights)
+    assert any("does not identify a cause" in line for line in january.diagnostic_highlights)
+    assert "They do not identify a cause." in (january.diagnostic_note or "")
+    assert any("fewer than 5 lines" in item for item in january.explanation.meanings)
+    assert any("Central" in item and "margin of" in item for item in january.explanation.facts)
+    assert any("not the same as a positive margin" in item for item in january.explanation.meanings)
+    empty = build_regions(frame, date(2026, 4, 1), date(2026, 4, 30), level="region")
+    assert any("No order lines fall in the selected dates." in note for note in empty.notes)
+    assert empty.diagnostic_table is not None and empty.diagnostic_table.empty
+    assert empty.top_by_sales is None
+    missing_profit = build_regions(
+        pd.DataFrame({"region": ["West"] * 6 + ["East"] * 6, "sales": [10.0] * 12}),
+        None,
+        None,
+        level="region",
+    )
+    assert missing_profit.diagnostic_csv is None
+    assert "not calculated from cost" in (missing_profit.diagnostic_note or "")
+    zeros = build_regions(
+        pd.DataFrame(
+            {
+                "region": ["West"] * 6 + ["East"] * 6,
+                "sales": [0.0] * 12,
+                "profit": [-1.0] * 6 + [1.0] * 6,
+            }
+        ),
+        None,
+        None,
+        level="region",
+    )
+    assert _kpi(zeros, "Overall Profit Margin").value == "Unavailable"
+    west = zeros.diagnostic_table
+    assert west is not None
+    negative = west.loc[west["role"].eq("Negative profit")]
+    assert set(negative["location"]) == {"West"}
+    assert negative["profit_margin"].isna().all()
+
+
+def test_complete_loss_list_keeps_small_locations_out_of_diagnostics() -> None:
+    rows = [
+        {
+            "order_date": "2026-01-08",
+            "country": "US",
+            "region": "West",
+            "state": "Oregon",
+            "city": "Tiny",
+            "sales": 12.0,
+            "profit": -6.0,
+        }
+    ]
+    rows.extend(
+        {
+            "order_date": "2026-01-09",
+            "country": "US",
+            "region": "West",
+            "state": "California",
+            "city": "Los Angeles",
+            "sales": 4.0,
+            "profit": -1.0,
+        }
+        for _index in range(5)
+    )
+    rows.extend(
+        {
+            "order_date": "2026-01-10",
+            "country": "US",
+            "region": "East",
+            "state": "New York",
+            "city": "New York City",
+            "sales": 10.0,
+            "profit": 4.0,
+        }
+        for _index in range(5)
+    )
+    rows.append(
+        {
+            "order_date": "2026-02-02",
+            "country": "US",
+            "region": "South",
+            "state": "Texas",
+            "city": "Houston",
+            "sales": 20.0,
+            "profit": -9.0,
+        }
+    )
+    frame = pd.DataFrame(rows)
+    frame["order_date"] = pd.to_datetime(frame["order_date"])
+    january = build_regions(frame, date(2026, 1, 1), date(2026, 1, 31), level="city")
+    assert set(january.loss_table["city"]) == {"Tiny", "Los Angeles"}
+    assert "Houston" not in (january.loss_csv or "")
+    assert "Tiny" in (january.loss_csv or "")
+    assert "Los Angeles" in (january.loss_csv or "")
+    assert january.diagnostic_table is not None
+    assert not january.diagnostic_table["location"].astype(str).str.contains("Tiny").any()
+    negative = january.diagnostic_table.loc[january.diagnostic_table["role"].eq("Negative profit"), "location"].astype(str)
+    assert negative.str.contains("Los Angeles").any()
+    west = build_regions(frame, date(2026, 1, 1), date(2026, 1, 31), country="US", region_token="US\x1fWest", level="city")
+    assert set(west.loss_table["city"]) == {"Tiny", "Los Angeles"}
+    east = build_regions(frame, date(2026, 1, 1), date(2026, 1, 31), country="US", region_token="US\x1fEast", level="city")
+    assert east.loss_table.empty
+
+
 def test_regional_page_empty_state_filters_and_exports() -> None:
     app = AppTest.from_file(str(APP), default_timeout=60)
     app.run()
@@ -168,6 +355,8 @@ def test_regional_page_empty_state_filters_and_exports() -> None:
     assert metrics["Countries"] == "2"
     assert metrics["Sales with Missing Geographic Information"] == "$7.00"
     assert _visible(app, "not verified real-world locations")
+    assert _visible(app, "including locations with fewer than 5 order lines")
+    assert _visible(app, "Diagnostic comparisons use at least 5 order lines")
     next(box for box in app.selectbox if box.label == "Geographic level").set_value("City").run()
     assert not app.exception
     metrics = {metric.label: str(metric.value) for metric in app.metric}

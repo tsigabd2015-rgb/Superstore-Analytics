@@ -20,49 +20,6 @@ def render_chart_slot(title: str, note: str) -> None:
         st.caption(note)
 
 
-def render_forecast_chart(
-    history_periods: tuple[str, ...],
-    history_sales: tuple[float | None, ...],
-    future_periods: tuple[str, ...],
-    future_sales: tuple[float, ...],
-    *,
-    title: str = "Historical sales and forecast",
-    chart_key: str | None = None,
-    value_name: str = "Sales",
-    history_name: str = "Observed sales",
-    future_name: str = "Forecast",
-    caption: str | None = None,
-) -> None:
-    """Draw observed history and a separate future forecast.
-
-    Unobserved months are breaks in the historical line. The future trace
-    starts after the last historical month and is not joined to it.
-    """
-    with st.container(border=True):
-        st.markdown(f"**{title}**")
-        st.plotly_chart(
-            _forecast_figure(
-                history_periods,
-                history_sales,
-                future_periods,
-                future_sales,
-                value_name=value_name,
-                history_name=history_name,
-                future_name=future_name,
-            ),
-            width="stretch",
-            key=chart_key or title,
-        )
-        st.caption(
-            caption
-            or (
-                "The solid line is observed monthly sales. The dashed line is the future forecast. "
-                "Filled months are breaks in the historical line and are not observed sales. "
-                "This forecast has no prediction interval."
-            )
-        )
-
-
 def render_series_chart(series: ChartSeries) -> None:
     """Render one interactive chart inside a white card."""
     with st.container(border=True):
@@ -70,64 +27,6 @@ def render_series_chart(series: ChartSeries) -> None:
         st.plotly_chart(_figure(series), width="stretch", key=series.title)
         if series.note:
             st.caption(series.note)
-
-
-def _forecast_figure(
-    history_periods: tuple[str, ...],
-    history_sales: tuple[float | None, ...],
-    future_periods: tuple[str, ...],
-    future_sales: tuple[float, ...],
-    *,
-    value_name: str = "Sales",
-    history_name: str = "Observed sales",
-    future_name: str = "Forecast",
-) -> go.Figure:
-    figure = go.Figure()
-    figure.add_trace(
-        go.Scatter(
-            x=list(history_periods),
-            y=list(history_sales),
-            name=history_name,
-            mode="lines+markers",
-            connectgaps=False,
-            line={"color": ACCENT, "width": 2},
-            marker={"color": ACCENT, "size": 7},
-            hovertemplate=f"Month: %{{x}}<br>{history_name}: %{{y:,.2f}}<extra></extra>",
-        )
-    )
-    figure.add_trace(
-        go.Scatter(
-            x=list(future_periods),
-            y=list(future_sales),
-            name=future_name,
-            mode="lines+markers",
-            line={"color": NAVY, "width": 2, "dash": "dash"},
-            marker={"color": NAVY, "size": 7, "symbol": "diamond"},
-            hovertemplate=f"Month: %{{x}}<br>{future_name}: %{{y:,.2f}}<extra></extra>",
-        )
-    )
-    if future_periods:
-        figure.add_vline(x=future_periods[0], line_width=1, line_dash="dot", line_color="#8AA0B8")
-        figure.add_annotation(
-            x=future_periods[0],
-            y=1,
-            yref="paper",
-            text="Forecast start",
-            showarrow=False,
-            yshift=12,
-            font={"color": NAVY, "size": 12},
-        )
-    figure.update_layout(
-        paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(0,0,0,0)",
-        font={"color": INK, "family": "Segoe UI, sans-serif"},
-        margin={"l": 8, "r": 8, "t": 28, "b": 8},
-        height=340,
-        legend={"orientation": "h", "y": 1.12},
-    )
-    figure.update_xaxes(title_text="Month", type="category", showgrid=False)
-    figure.update_yaxes(title_text=value_name, gridcolor=GRID, zerolinecolor=GRID)
-    return figure
 
 
 def _figure(series: ChartSeries) -> go.Figure:

@@ -12,6 +12,7 @@ from datetime import date
 
 import pandas as pd
 
+from dashboard.components.empty_selection import DATE_EMPTY_NOTE
 from dashboard.design import ACCENT, NAVY
 from dashboard.overview_data import ChartSeries, KpiValue, _calendar_status, slice_by_order_date
 from src.analytics.aggregates import (
@@ -19,9 +20,13 @@ from src.analytics.aggregates import (
     PROFIT_MARGIN_DEFINITION,
     aggregate_by_order_date,
     format_currency,
-    profit_margin,
+    missing_profit_notice,
     summarise_lines,
 )
+from src.analytics.explanations import EMPTY_EXPLANATION, Explanation, explain_sales
+from src.analytics.input import AnalyticsDataError
+from src.analytics.products import category_performance
+from src.analytics.regions import regional_performance
 from src.analytics.sales import (
     SalesExtremes,
     SalesOverview,
@@ -33,6 +38,7 @@ from src.analytics.sales import (
     quarterly_sales,
     sales_by_calendar_month,
     sales_by_calendar_quarter,
+    sales_by_segment,
     sales_overview,
     year_over_year_growth,
     yearly_sales,
@@ -99,6 +105,24 @@ class PeriodExtreme:
 
 
 @dataclass(frozen=True)
+class ComparisonView:
+    """One historical comparison of regions, categories, or customer segments."""
+
+    title: str
+    note: str | None
+    highlights: tuple[str, ...]
+    sales_chart: ChartSeries | None
+    share_chart: ChartSeries | None
+    margin_chart: ChartSeries | None
+    extra_chart: ChartSeries | None
+    display_table: pd.DataFrame
+    csv_label: str
+    csv_name: str
+    csv_text: str
+    empty_message: str
+
+
+@dataclass(frozen=True)
 class SalesModel:
     """KPIs, charts, and CSV text for one dataset and date range."""
 
@@ -115,6 +139,8 @@ class SalesModel:
     period_csv: str
     insight: str | None = None
     profit_trend: ChartSeries | None = None
+    explanation: Explanation = EMPTY_EXPLANATION
+    comparisons: tuple[ComparisonView, ...] = ()
 
 
 def sales_cache_key(
@@ -221,6 +247,8 @@ def build_sales(
         period_csv=_period_csv(periods),
         insight=_insight(extremes, points, months, yearly, growth),
         profit_trend=_profit_trend(scoped, period, trend),
+        explanation=explain_sales(scoped, period=growth),
+        comparisons=_comparisons(scoped),
     )
 
 
@@ -228,15 +256,17 @@ def _kpis(overview: SalesOverview, totals: object) -> tuple[KpiValue, ...]:
     sales = _money_kpi(
         "Total Sales",
         overview.sales_total,
-        absent_note="No order lines fall in the selected dates.",
+        absent_note=DATE_EMPTY_NOTE,
     )
     profit_total = getattr(totals, "profit_total")
-    profit = _money_kpi(
-        "Total Profit",
-        profit_total,
-        absent_note="Profit was not recorded. It is not calculated from cost.",
-    )
-    margin_value, margin_note = profit_margin(profit_total, overview.sales_total)
+    if getattr(totals, "profit_missing_count", None) is None:
+        profit_note = "Profit was not recorded. It is not calculated from cost."
+    elif getattr(totals, "line_count", 0) == 0:
+        profit_note = DATE_EMPTY_NOTE
+    else:
+        profit_note = "No recorded profit matches the selected filters."
+    profit = _money_kpi("Total Profit", profit_total, absent_note=profit_note)
+    margin_value, margin_note = totals.profit_margin, totals.margin_note
     margin = (
         KpiValue("Profit Margin", "Unavailable", False, margin_note)
         if margin_value is None
@@ -245,6 +275,9 @@ def _kpis(overview: SalesOverview, totals: object) -> tuple[KpiValue, ...]:
     if overview.order_count is None:
         orders = KpiValue("Unique Orders", "Unavailable", False, _ORDERS_ABSENT)
         average = KpiValue("Average Order Value", "Unavailable", False, _ORDERS_ABSENT)
+    elif getattr(totals, "line_count", None) == 0:
+        orders = KpiValue("Unique Orders", "Unavailable", False, DATE_EMPTY_NOTE)
+        average = KpiValue("Average Order Value", "Unavailable", False, DATE_EMPTY_NOTE)
     elif overview.order_count == 0 or overview.average_order_value is None:
         orders = KpiValue("Unique Orders", "0", True, "No order id was recorded in this date range.")
         average = KpiValue(
@@ -469,7 +502,15 @@ def _range_notes(frame: pd.DataFrame, scoped: pd.DataFrame, start: date, end: da
         elif missing:
             notes.append(f"{missing:,} lines have no order date and are outside this range.")
     if scoped.empty:
-        notes.append("No order lines fall in the selected dates.")
+        notes.append(DATE_EMPTY_NOTE)
+    coverage = summarise_lines(scoped)
+    notice = missing_profit_notice(
+        coverage.profit_missing_count,
+        coverage.profit_recorded_count,
+        coverage.line_count,
+    )
+    if notice:
+        notes.append(notice)
     return notes
 
 
@@ -550,3 +591,325 @@ def _insight(
 
 def _money(value: float) -> str:
     return format_currency(value)
+
+
+def _comparisons(frame: pd.DataFrame) -> tuple[ComparisonView, ...]:
+    views: list[ComparisonView] = []
+    region = _comparison(
+        frame,
+        regional_performance,
+        title="Sales by region",
+        noun="region",
+        csv_label="Download regional sales",
+        csv_name="sales_by_region.csv",
+        empty_message="No recorded region is in the selected dates.",
+        axis="Region",
+    )
+    if region is not None:
+        views.append(region)
+    category = _comparison(
+        frame,
+        category_performance,
+        title="Sales by category",
+        noun="category",
+        csv_label="Download category sales",
+        csv_name="sales_by_category.csv",
+        empty_message="No recorded category is in the selected dates.",
+        axis="Category",
+    )
+    if category is not None:
+        views.append(category)
+    segment = _comparison(
+        frame,
+        sales_by_segment,
+        title="Sales by customer segment",
+        noun="segment",
+        csv_label="Download segment sales",
+        csv_name="sales_by_segment.csv",
+        empty_message="No recorded customer segment is in the selected dates.",
+        axis="Customer segment",
+        include_orders=True,
+    )
+    if segment is not None:
+        views.append(segment)
+    return tuple(views)
+
+
+def _comparison(
+    frame: pd.DataFrame,
+    loader: object,
+    *,
+    title: str,
+    noun: str,
+    csv_label: str,
+    csv_name: str,
+    empty_message: str,
+    axis: str,
+    include_orders: bool = False,
+) -> ComparisonView | None:
+    try:
+        result = loader(frame)  # type: ignore[operator]
+    except AnalyticsDataError:
+        return None
+    keys = tuple(getattr(result, "grouping", ()) or ())
+    if title == "Sales by region" and keys == ("country",):
+        title = "Sales by country"
+        noun = "country"
+        axis = "Country"
+        empty_message = "No recorded country is in the selected dates."
+    labeled = _labeled_rows(getattr(result, "table", pd.DataFrame()), keys)
+    note = getattr(result, "note", None)
+    return ComparisonView(
+        title=title,
+        note=None if note is None else str(note),
+        highlights=_highlights(labeled, noun, include_orders=include_orders),
+        sales_chart=_group_sales_chart(labeled, axis, noun),
+        share_chart=_measure_chart(
+            labeled,
+            "sales_share",
+            f"{axis} contribution to sales",
+            "Share of sales",
+            axis,
+            "Each bar is that group's recorded sales divided by selected sales. The share is omitted when selected sales are zero.",
+        ),
+        margin_chart=_measure_chart(
+            labeled,
+            "profit_margin",
+            f"{axis} profit margin",
+            "Profit margin",
+            axis,
+            "Margin is total recorded profit divided by total sales. A group is omitted when its sales are zero or profit was not recorded.",
+        ),
+        extra_chart=(
+            _measure_chart(
+                labeled,
+                "average_order_value",
+                "Average order value by segment",
+                "Average order value",
+                axis,
+                "Average order value is segment sales divided by the distinct orders counted in that segment. It is omitted when no order id is recorded.",
+                y_format="currency",
+            )
+            if include_orders
+            else None
+        ),
+        display_table=_display_table(labeled, include_orders=include_orders),
+        csv_label=csv_label,
+        csv_name=csv_name,
+        csv_text=_comparison_csv(labeled, include_orders=include_orders),
+        empty_message=empty_message,
+    )
+
+
+def _labeled_rows(table: pd.DataFrame, keys: tuple[str, ...]) -> pd.DataFrame:
+    if table.empty or not keys:
+        return pd.DataFrame()
+    rows: list[dict[str, object]] = []
+    for record in table.to_dict(orient="records"):
+        parts: list[str] = []
+        missing = False
+        for key in keys:
+            value = record.get(key)
+            if value is None or pd.isna(value):
+                missing = True
+                break
+            parts.append(str(value))
+        if missing or not parts:
+            continue
+        record["label"] = " · ".join(parts)
+        rows.append(record)
+    if not rows:
+        return pd.DataFrame()
+    return pd.DataFrame(rows)
+
+
+def _group_sales_chart(table: pd.DataFrame, axis: str, noun: str) -> ChartSeries | None:
+    if table.empty or "sales" not in table.columns:
+        return None
+    plotted = table.loc[table["sales"].notna()].sort_values(["sales", "label"], kind="mergesort")
+    if plotted.empty:
+        return None
+    plotted = plotted.iloc[::-1]
+    labels = tuple(str(value) for value in plotted["label"])
+    sales = tuple(float(value) for value in plotted["sales"])
+    hover = tuple(_comparison_hover(row, noun) for row in plotted.itertuples(index=False))
+    profit: tuple[float, ...] = ()
+    if "profit" in plotted.columns and plotted["profit"].notna().all():
+        profit = tuple(float(value) for value in plotted["profit"])
+    return ChartSeries(
+        title=f"Sales{' and profit' if profit else ''} by {noun}",
+        kind="bar",
+        x=labels,
+        y=sales,
+        x_title=axis,
+        y_title="Sales",
+        color=ACCENT,
+        hover=hover,
+        note=(
+            "Sales are the sum of recorded line sales. Profit, when shown, is the sum of recorded line profit. "
+            "Profit is not calculated from cost."
+        ),
+        y_format="currency",
+        y_secondary=profit,
+        secondary_name="Profit",
+    )
+
+
+def _measure_chart(
+    table: pd.DataFrame,
+    measure: str,
+    title: str,
+    y_title: str,
+    axis: str,
+    note: str,
+    *,
+    y_format: str = "percent",
+) -> ChartSeries | None:
+    if table.empty or measure not in table.columns:
+        return None
+    plotted = table.loc[table[measure].notna()]
+    if plotted.empty:
+        return None
+    return ChartSeries(
+        title=title,
+        kind="column",
+        x=tuple(str(value) for value in plotted["label"]),
+        y=tuple(float(value) for value in plotted[measure]),
+        x_title=axis,
+        y_title=y_title,
+        color=NAVY,
+        hover=tuple(_comparison_hover(row, axis.lower()) for row in plotted.itertuples(index=False)),
+        note=note,
+        y_format=y_format,
+    )
+
+
+def _comparison_hover(row: object, noun: str) -> str:
+    parts = [f"{noun}: {getattr(row, 'label')}"]
+    sales = getattr(row, "sales", None)
+    if sales is not None and not pd.isna(sales):
+        parts.append(f"Sales: {_money(float(sales))}")
+    share = getattr(row, "sales_share", None)
+    if share is not None and not pd.isna(share):
+        parts.append(f"Share of sales: {float(share):.1%}")
+    profit = getattr(row, "profit", None)
+    if profit is not None and not pd.isna(profit):
+        parts.append(f"Profit: {_money(float(profit))}")
+    margin = getattr(row, "profit_margin", None)
+    if margin is not None and not pd.isna(margin):
+        parts.append(f"Margin: {float(margin):.1%}")
+    orders = getattr(row, "order_count", None)
+    if orders is not None and not pd.isna(orders):
+        parts.append(f"Orders: {int(orders):,}")
+    average = getattr(row, "average_order_value", None)
+    if average is not None and not pd.isna(average):
+        parts.append(f"Average order value: {_money(float(average))}")
+    return " | ".join(parts)
+
+
+def _highlights(table: pd.DataFrame, noun: str, *, include_orders: bool) -> tuple[str, ...]:
+    if table.empty or "sales" not in table.columns:
+        return ()
+    ranked = [row for row in table.itertuples(index=False) if not pd.isna(getattr(row, "sales"))]
+    if not ranked:
+        return ()
+    lines: list[str] = []
+    if len(ranked) == 1:
+        only = ranked[0]
+        lines.append(
+            f"{only.label} is the only recorded {noun} in this selection, so strongest and weakest are not compared."
+        )
+    else:
+        highest = max(ranked, key=lambda row: (float(row.sales), str(row.label)))
+        lowest = min(ranked, key=lambda row: (float(row.sales), str(row.label)))
+        lines.append(
+            f"{highest.label} has the highest {noun} sales at {_money(float(highest.sales))}"
+            f"{_share_phrase(highest)}. {lowest.label} has the lowest at {_money(float(lowest.sales))}"
+            f"{_share_phrase(lowest)}."
+        )
+    margins = [
+        row
+        for row in ranked
+        if getattr(row, "profit_margin", None) is not None and not pd.isna(getattr(row, "profit_margin"))
+    ]
+    if len(margins) >= 2:
+        strongest = max(margins, key=lambda row: (float(row.profit_margin), str(row.label)))
+        weakest = min(margins, key=lambda row: (float(row.profit_margin), str(row.label)))
+        if strongest.label != weakest.label:
+            lines.append(
+                f"{strongest.label} has the highest recorded {noun} margin at {float(strongest.profit_margin):.1%}. "
+                f"{weakest.label} has the lowest at {float(weakest.profit_margin):.1%}. "
+                "Margin is total recorded profit divided by total sales."
+            )
+    if include_orders:
+        averages = [
+            row
+            for row in ranked
+            if getattr(row, "average_order_value", None) is not None and not pd.isna(getattr(row, "average_order_value"))
+        ]
+        if len(averages) >= 2:
+            highest_order = max(averages, key=lambda row: (float(row.average_order_value), str(row.label)))
+            lowest_order = min(averages, key=lambda row: (float(row.average_order_value), str(row.label)))
+            if highest_order.label != lowest_order.label:
+                lines.append(
+                    f"{highest_order.label} has the highest average order value at {_money(float(highest_order.average_order_value))}. "
+                    f"{lowest_order.label} has the lowest at {_money(float(lowest_order.average_order_value))}."
+                )
+    return tuple(lines)
+
+
+def _share_phrase(row: object) -> str:
+    share = getattr(row, "sales_share", None)
+    if share is None or pd.isna(share):
+        return ""
+    return f" ({float(share):.1%} of selected sales)"
+
+
+def _display_table(table: pd.DataFrame, *, include_orders: bool) -> pd.DataFrame:
+    if table.empty:
+        return pd.DataFrame()
+    rows: list[dict[str, str]] = []
+    for row in table.itertuples(index=False):
+        record = {"Name": str(row.label), "Sales": _optional_money(getattr(row, "sales", None))}
+        if hasattr(row, "profit"):
+            record["Profit"] = _optional_money(getattr(row, "profit", None))
+        if hasattr(row, "profit_margin"):
+            record["Profit margin"] = _optional_percent(getattr(row, "profit_margin", None))
+        if hasattr(row, "sales_share"):
+            record["Sales contribution"] = _optional_percent(getattr(row, "sales_share", None))
+        if include_orders and hasattr(row, "order_count"):
+            orders = getattr(row, "order_count")
+            record["Orders"] = "Unavailable" if orders is None or pd.isna(orders) else f"{int(orders):,}"
+        if include_orders and hasattr(row, "average_order_value"):
+            record["Average order value"] = _optional_money(getattr(row, "average_order_value", None))
+        record["Order lines"] = f"{int(row.line_count):,}" if hasattr(row, "line_count") and not pd.isna(row.line_count) else "Unavailable"
+        rows.append(record)
+    return pd.DataFrame(rows)
+
+
+def _comparison_csv(table: pd.DataFrame, *, include_orders: bool) -> str:
+    if table.empty:
+        return ""
+    columns = ["label", "sales"]
+    for name in ("profit", "profit_margin", "sales_share"):
+        if name in table.columns:
+            columns.append(name)
+    if include_orders:
+        for name in ("order_count", "average_order_value"):
+            if name in table.columns:
+                columns.append(name)
+    if "line_count" in table.columns:
+        columns.append("line_count")
+    return table.loc[:, columns].to_csv(index=False)
+
+
+def _optional_money(value: object) -> str:
+    if value is None or pd.isna(value):
+        return "Unavailable"
+    return _money(float(value))
+
+
+def _optional_percent(value: object) -> str:
+    if value is None or pd.isna(value):
+        return "Unavailable"
+    return f"{float(value):.1%}"

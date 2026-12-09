@@ -7,7 +7,7 @@
 
 A local business-intelligence dashboard for one retail order book. It answers where sales and profit come from, which products lose money, how often customers buy again, where orders are recorded, how discounts sit next to profit, and how long orders take to leave the warehouse.
 
-The work is descriptive and diagnostic. It does not forecast demand, train a model, sign a user in, or accept an uploaded file. The dashboard runs on your machine. It is not publicly deployed.
+The work is descriptive, diagnostic, and explanatory retail analytics. It reads recorded orders, compares periods, and explains what the figures show. It does not forecast demand, train a model, sign a user in, or accept an uploaded file. The dashboard runs on your machine. It is not publicly deployed.
 
 ## Dashboard preview
 
@@ -119,7 +119,7 @@ src/analytics/            sales, profit, margin, discount, customer, region, and
 src/data/schema.py        column mapping and validation
 ```
 
-Streamlit 1.68 would treat every Python file under `dashboard/pages/`, other than `__init__.py`, as its own route. Upload, data-management, predictive, and settings modules live in `dashboard/legacy_pages/` so they are not routes. The public shell does not import them. `.streamlit/config.toml` hides Streamlit’s own page list, so the navy sidebar is the only navigation.
+Streamlit 1.68 would treat every Python file under `dashboard/pages/`, other than `__init__.py`, as its own route. Upload, data-management, and settings modules live in `dashboard/legacy_pages/` so they are not routes. The public shell does not import them. `.streamlit/config.toml` hides Streamlit’s own page list, so the navy sidebar is the only navigation.
 
 ## Install and run
 
@@ -189,7 +189,7 @@ Automated checks from the Stage 3D review:
 | Public dashboard and descriptive analytics, 213 tests | Exit code 0 |
 | Product, customer, discount, shipping, and integration tests re-run after the currency-format fix, 28 tests | Exit code 0 |
 
-Identity tests and predictive page tests were outside that public suite and were not part of the pass count.
+Identity tests were outside that public suite and were not part of the pass count.
 
 Reproduce the public suite from the project root after the development install:
 
@@ -210,9 +210,8 @@ dashboard/legacy_pages/          Retained pages, not in the sidebar
 docs/screenshots/                Local captures of the seven sections and the phone layout
 requirements-dashboard.txt       Pinned packages for this dashboard
 requirements.txt                 Wider local ranges, unchanged
-src/analytics/                   Descriptive measures
+src/analytics/                   Descriptive, diagnostic, and explanatory measures
 src/data/                        Schema, cleaning, and file loading
-src/predictive/                  Retained forecasting code, not in the sidebar
 data/raw/                        Original file, not committed
 data/processed/                  Cleaned table, not committed
 ```

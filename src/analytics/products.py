@@ -17,7 +17,7 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from src.analytics.aggregates import profit_margin, summarise_lines
+from src.analytics.aggregates import grouped_profit_margin, profit_contribution_note, profit_contribution_share, summarise_lines
 from src.analytics.input import AnalyticsDataError, validate_analytics_frame
 
 _PRODUCT_KEYS = ("product_id", "product_name")
@@ -308,7 +308,7 @@ def _aggregate(frame: pd.DataFrame, keys: tuple[str, ...], available: pd.DataFra
     table["sales"] = grouped["sales"].sum(min_count=1)
     if "profit" in available.columns:
         table["profit"] = grouped["profit"].sum(min_count=1)
-        table["profit_margin"] = _margins(table["sales"], table["profit"])
+        table["profit_margin"] = grouped_profit_margin(frame, keys, table.index)
     if "quantity" in available.columns:
         table["quantity"] = grouped["quantity"].sum(min_count=1)
     if "product_count" in columns:
@@ -359,7 +359,7 @@ def _add_pareto(table: pd.DataFrame, population: pd.DataFrame, keys: tuple[str, 
     ordered["sales_rank"] = ordered["sales"].rank(method="min", ascending=False)
     ordered["cumulative_sales_share"] = pd.Series(ordered["sales_share"], dtype="Float64").cumsum()
     if "profit" in ordered.columns:
-        ordered["profit_share"] = [_share(value, totals.profit_total) for value in ordered["profit"]]
+        ordered["profit_share"] = [profit_contribution_share(value, totals.profit_total) for value in ordered["profit"]]
         ordered["profit_rank"] = ordered["profit"].rank(method="min", ascending=False)
         profit_order = ordered.sort_values(
             ["profit", *keys],
@@ -441,16 +441,6 @@ def _positive_limit(limit: int) -> int:
     return limit
 
 
-def _margins(sales: pd.Series, profit: pd.Series) -> pd.Series:
-    values: list[object] = []
-    for sale, gain in zip(sales, profit, strict=True):
-        sale_value = None if pd.isna(sale) else float(sale)
-        gain_value = None if pd.isna(gain) else float(gain)
-        margin, _note = profit_margin(gain_value, sale_value)
-        values.append(pd.NA if margin is None else margin)
-    return pd.Series(values, index=sales.index, dtype="Float64")
-
-
 def _share(value: object, total: float | None) -> object:
     if value is None or pd.isna(value) or total is None or total == 0:
         return pd.NA
@@ -490,8 +480,8 @@ def _append_total_notes(notes: list[str], frame: pd.DataFrame) -> None:
     totals = summarise_lines(frame)
     if totals.sales_total == 0:
         notes.append("Sales contribution is undefined because total sales are zero.")
-    if "profit" in frame.columns and totals.profit_total == 0:
-        notes.append("Profit contribution is undefined because total profit is zero.")
+    if "profit" in frame.columns and (contribution_note := profit_contribution_note(totals.profit_total)):
+        notes.append(contribution_note)
 
 
 def _sort_keys(table: pd.DataFrame) -> list[str]:

@@ -8,10 +8,11 @@ import pandas as pd
 import streamlit as st
 
 from dashboard.components.charts import render_series_chart
+from dashboard.components.empty_selection import render_empty_date_notice
 from dashboard.components.export import render_csv_downloads
 from dashboard.components.filters import render_order_date_filter, restore_widget, retain_widget, dataset_widget_key
 from dashboard.components.header import render_heading
-from dashboard.components.insight import render_insight
+from dashboard.components.insight import render_page_reading
 from dashboard.components.kpi import render_kpi_cards
 from dashboard.components.tables import render_data_table
 from dashboard.customer_data import (
@@ -61,9 +62,17 @@ def render() -> None:
         st.error(str(exc))
         return
     render_kpi_cards(tuple((item.label, item.value, None if item.available else item.note) for item in model.kpis))
-    render_insight(model.insight)
     for note in model.notes:
         st.caption(note)
+    if render_empty_date_notice(model.notes):
+        render_csv_downloads(
+            (
+                ("Download customer performance", "customer_performance.csv", model.performance_csv),
+                ("Download customer contribution", "customer_contribution.csv", model.contribution_csv),
+            )
+        )
+        return
+    render_page_reading(model.explanation, model.insight)
     st.markdown("**Customer rankings**")
     _charts((model.top_by_sales, model.top_by_profit, model.top_by_orders, model.sales_contribution, model.profit_contribution))
     render_data_table(model.performance_table, empty_message="No identified customers are in the selected filters.")
@@ -98,6 +107,10 @@ def render() -> None:
         )
         render_data_table(model.ambiguous_table, empty_message="No ambiguous orders were found.")
     history = _selected_orders(model, dataset.dataset_id)
+    st.caption(
+        "customer_contribution.csv uses the contribution percentages shown for the selected dates. "
+        "The segment filter does not change those denominators."
+    )
     files = [
         ("Download customer performance", "customer_performance.csv", model.performance_csv),
         ("Download customer contribution", "customer_contribution.csv", model.contribution_csv),

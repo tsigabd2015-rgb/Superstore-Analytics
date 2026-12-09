@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from src.analytics.aggregates import aggregate_by_order_date, summarise_lines
+from src.analytics.aggregates import aggregate_by_order_date, grouped_profit_margin, summarise_lines
 from src.analytics.capabilities import available_capability_names
 from src.analytics.input import AnalyticsDataError, validate_analytics_frame
 
@@ -273,6 +273,105 @@ def sales_by_calendar_quarter(frame: pd.DataFrame) -> pd.DataFrame:
     return _calendar_rollup(quarterly_sales(frame), grain="quarter")
 
 
+@dataclass(frozen=True)
+class SegmentSales:
+    """Recorded customer-segment sales for one canonical table."""
+
+    table: pd.DataFrame
+    grouping: tuple[str, ...]
+    note: str | None
+    excluded_line_count: int
+
+
+def sales_by_segment(frame: pd.DataFrame) -> SegmentSales:
+    """Return sales, profit, margin, orders, and average order value by segment.
+
+    The segment is the recorded ``segment`` value on the order line. It is not
+    an RFM label. Lines with no segment are excluded and are not named. Sales
+    stay on the line where they were recorded. An order that touches more than
+    one segment is counted in each of those segments. Average order value is
+    that segment's sales divided by the distinct orders counted there. Margin
+    is total recorded profit divided by total sales, and it is omitted when
+    profit is absent or segment sales are zero.
+
+    Args:
+        frame: Canonical order lines. The object is not modified.
+
+    Returns:
+        One row per recorded segment, sorted by sales.
+
+    Raises:
+        AnalyticsDataError: ``segment`` or ``sales`` is missing, or a present
+            canonical column has the wrong type.
+    """
+    checked = validate_analytics_frame(frame)
+    if "segment" not in checked.columns or "sales" not in checked.columns:
+        raise AnalyticsDataError(
+            "Segment sales analysis needs segment and sales.",
+            code="missing_field",
+        )
+    named = checked.loc[checked["segment"].notna()].copy()
+    excluded = int(checked["segment"].isna().sum())
+    columns = ["segment", "line_count", "sales"]
+    if "profit" in checked.columns:
+        columns.extend(["profit", "profit_margin"])
+    if "order_id" in checked.columns:
+        columns.extend(["order_count", "average_order_value"])
+    columns.append("sales_share")
+    notes = [
+        "Segments are the recorded segment on each order line. They are not RFM labels.",
+        "An order that touches more than one segment is counted in each of those segments. Its sales stay on the line where they were recorded.",
+        "Average order value is segment sales divided by the distinct orders counted in that segment.",
+    ]
+    if excluded == 1:
+        notes.append("1 line has no segment and is excluded. It is not given a segment name.")
+    elif excluded:
+        notes.append(f"{excluded:,} lines have no segment and are excluded. They are not given a segment name.")
+    totals = summarise_lines(checked)
+    if totals.sales_total == 0:
+        notes.append("Sales contribution is undefined because total sales are zero.")
+    if named.empty:
+        return SegmentSales(pd.DataFrame(columns=columns), ("segment",), " ".join(notes), excluded)
+    grouped = named.groupby("segment", dropna=True, sort=False)
+    table = grouped.size().rename("line_count").to_frame()
+    table["sales"] = grouped["sales"].sum(min_count=1)
+    if "profit" in checked.columns:
+        table["profit"] = grouped["profit"].sum(min_count=1)
+        table["profit_margin"] = grouped_profit_margin(named, ("segment",), table.index)
+    if "order_id" in checked.columns:
+        table["order_count"] = grouped["order_id"].nunique(dropna=True).astype("Int64")
+        order_values: list[object] = []
+        for sale, orders in zip(table["sales"], table["order_count"], strict=True):
+            if pd.isna(sale) or pd.isna(orders) or int(orders) <= 0:
+                order_values.append(pd.NA)
+            else:
+                order_values.append(float(sale) / int(orders))
+        table["average_order_value"] = pd.Series(order_values, index=table.index, dtype="Float64")
+    table = (
+        table.reset_index()
+        .sort_values(
+            ["sales", "segment"],
+            ascending=[False, True],
+            na_position="last",
+            kind="mergesort",
+        )
+        .reset_index(drop=True)
+    )
+    shares: list[object] = []
+    for value in table["sales"]:
+        if pd.isna(value) or totals.sales_total in (None, 0):
+            shares.append(pd.NA)
+        else:
+            shares.append(float(value) / float(totals.sales_total))
+    table["sales_share"] = pd.Series(shares, dtype="Float64")
+    return SegmentSales(
+        table.loc[:, columns].reset_index(drop=True),
+        ("segment",),
+        " ".join(notes),
+        excluded,
+    )
+
+
 def extreme_sales_periods(frame: pd.DataFrame) -> SalesExtremes:
     """Return the highest and lowest chronological months and years.
 
@@ -398,17 +497,20 @@ def _calendar_rollup(periods: pd.DataFrame, *, grain: str) -> pd.DataFrame:
     dated = _dated(periods)
     if grain == "month":
         key = "calendar_month"
-        dated = dated.assign(calendar_month=dated["period"].str.slice(5, 7).astype(int))
+        name = "month_name"
         average_name = "average_monthly_sales"
     else:
         key = "calendar_quarter"
-        dated = dated.assign(calendar_quarter=dated["period"].str.slice(-1).astype(int))
+        name = "quarter_name"
         average_name = "average_quarterly_sales"
     if dated.empty:
-        name = "month_name" if grain == "month" else "quarter_name"
         return pd.DataFrame(
             columns=[key, name, "sales", "line_count", "order_count", "year_count", average_name]
         )
+    if grain == "month":
+        dated = dated.assign(calendar_month=dated["period"].str.slice(5, 7).astype(int))
+    else:
+        dated = dated.assign(calendar_quarter=dated["period"].str.slice(-1).astype(int))
     rows: list[dict[str, object]] = []
     for bucket, group in dated.groupby(key, sort=True):
         recorded = group["sales"].dropna()

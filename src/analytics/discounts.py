@@ -26,7 +26,7 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from src.analytics.aggregates import profit_margin, summarise_lines
+from src.analytics.aggregates import grouped_profit_margin, profit_contribution_note, profit_contribution_share, summarise_lines
 from src.analytics.input import AnalyticsDataError, validate_analytics_frame
 
 _CAUSAL_NOTE = "These figures describe the recorded lines. They do not show that discount caused the profit."
@@ -72,6 +72,7 @@ class DiscountOverview:
     missing_discount_count: int
     invalid_discount_count: int
     note: str | None
+    margin_note: str | None = None
 
 
 @dataclass(frozen=True)
@@ -182,6 +183,7 @@ def discount_overview(frame: pd.DataFrame) -> DiscountOverview:
         missing_discount_count=int(missing.sum()),
         invalid_discount_count=int(invalid.sum()),
         note=" ".join(notes),
+        margin_note=totals.margin_note if "profit" in checked.columns else None,
     )
 
 
@@ -326,6 +328,78 @@ def discount_by_customer_segment(
     return _by_dimension(frame, "segment", DEFAULT_DISCOUNT_BANDS, include_band=False)
 
 
+def discount_by_product(
+    frame: pd.DataFrame,
+    bands: tuple[DiscountBand, ...] = DEFAULT_DISCOUNT_BANDS,
+) -> DiscountTable:
+    """Return discount, sales, and profit for each recorded product.
+
+    Products are grouped by ``product_id`` when that column exists, otherwise
+    by ``product_name``. A product name is attached to an id only when every
+    recorded name for that id is the same. Lines with no product key are
+    excluded and are not given a product name. Average discount is the
+    unweighted mean of accepted line discounts, including explicit zeros.
+    Discounted sales are the sales on lines whose accepted discount is
+    greater than zero. An order is counted only when every included line
+    shares the product key.
+
+    Args:
+        frame: Canonical order lines. The object is not modified.
+        bands: Retained for a consistent call signature. Product rows
+            summarise every line for the product.
+
+    Returns:
+        One row per product, or an empty table when no product key exists.
+    """
+    del bands
+    checked = _require_discount(frame)
+    if "product_id" in checked.columns:
+        key = "product_id"
+    elif "product_name" in checked.columns:
+        key = "product_name"
+    else:
+        return DiscountTable(
+            pd.DataFrame(),
+            ("product_id",),
+            "Product discount analysis needs product_id or product_name. No product labels were created.",
+            0,
+            None,
+            0,
+            None,
+            0,
+            None,
+            0,
+        )
+    result = _by_dimension(checked, key, DEFAULT_DISCOUNT_BANDS, include_band=False)
+    if key != "product_id" or "product_name" not in checked.columns or result.table.empty:
+        return result
+    identified = checked.loc[checked["product_id"].notna()]
+    names = identified.groupby("product_id", dropna=False, sort=False)["product_name"].agg(_consistent_name)
+    conflicts = identified.groupby("product_id", dropna=False, sort=False)["product_name"].agg(_names_conflict)
+    table = result.table.merge(names.rename("product_name"), left_on="product_id", right_index=True, how="left")
+    table = table.merge(conflicts.rename("name_conflict"), left_on="product_id", right_index=True, how="left")
+    table["name_conflict"] = table["name_conflict"].fillna(False).astype(bool)
+    ordered = ["product_id", "product_name", "name_conflict", *[column for column in table.columns if column not in {"product_id", "product_name", "name_conflict"}]]
+    conflict_count = int(table["name_conflict"].sum())
+    note = result.note or ""
+    if conflict_count == 1:
+        note = f"{note} 1 product id has more than one product name.".strip()
+    elif conflict_count > 1:
+        note = f"{note} {conflict_count} product ids have more than one product name.".strip()
+    return DiscountTable(
+        table.loc[:, ordered].reset_index(drop=True),
+        result.grouping,
+        note,
+        result.missing_line_count,
+        result.missing_sales,
+        result.invalid_line_count,
+        result.invalid_sales,
+        result.unlabeled_line_count,
+        result.unlabeled_sales,
+        result.split_order_count,
+    )
+
+
 def _by_dimension(
     frame: pd.DataFrame,
     dimension: str,
@@ -334,7 +408,13 @@ def _by_dimension(
     include_band: bool,
 ) -> DiscountTable:
     checked = _require_discount(frame)
-    label = {"category": "Category", "region": "Region", "segment": "Segment"}[dimension]
+    label = {
+        "category": "Category",
+        "region": "Region",
+        "segment": "Segment",
+        "product_id": "Product",
+        "product_name": "Product",
+    }[dimension]
     if dimension not in checked.columns:
         empty = pd.DataFrame()
         note = f"{label} is unavailable. No {dimension} labels were created."
@@ -406,7 +486,7 @@ def _aggregate(
     table["sales"] = grouped["sales"].sum(min_count=1)
     if "profit" in population.columns:
         table["profit"] = grouped["profit"].sum(min_count=1)
-        table["profit_margin"] = _margins(table["sales"], table["profit"])
+        table["profit_margin"] = grouped_profit_margin(lines, keys, table.index)
     if "quantity" in population.columns:
         table["quantity"] = grouped["quantity"].sum(min_count=1)
     if "discount" in lines.columns:
@@ -425,6 +505,13 @@ def _aggregate(
             counts = discounted.groupby(list(keys), dropna=False, sort=False).size()
             table["discounted_line_count"] = counts.reindex(table.index).fillna(0).astype(int)
         table["discounted_line_share"] = table["discounted_line_count"] / table["line_count"]
+        if discounted.empty:
+            table["discounted_sales"] = 0.0
+        else:
+            discounted_sales = discounted.groupby(list(keys), dropna=False, sort=False)["sales"].sum(min_count=1)
+            table["discounted_sales"] = discounted_sales.reindex(table.index)
+            observed = table["discounted_sales"].isna() & table["sales"].notna()
+            table.loc[observed, "discounted_sales"] = 0.0
     table = table.reset_index()
     split_count = 0
     if "order_id" in population.columns:
@@ -466,7 +553,9 @@ def _add_shares(table: pd.DataFrame, keys: tuple[str, ...], population: pd.DataF
     ordered = table.copy()
     ordered["sales_share"] = [_share(value, totals.sales_total) for value in ordered["sales"]]
     if "profit" in ordered.columns:
-        ordered["profit_share"] = [_share(value, totals.profit_total) for value in ordered["profit"]]
+        ordered["profit_share"] = [profit_contribution_share(value, totals.profit_total) for value in ordered["profit"]]
+    if "discounted_sales" in ordered.columns:
+        ordered["discounted_sales_share"] = [_share(value, totals.sales_total) for value in ordered["discounted_sales"]]
     return ordered.loc[:, _display_columns(ordered, keys)].reset_index(drop=True)
 
 
@@ -481,6 +570,8 @@ def _table_result(
     missing = classified.loc[classified["_status"].eq("missing")]
     invalid = classified.loc[classified["_status"].eq("invalid")]
     notes = [note]
+    if "profit" in classified.columns and (contribution_note := profit_contribution_note(summarise_lines(classified).profit_total)):
+        notes.append(contribution_note)
     if len(missing):
         notes.append(f"{len(missing)} lines have no discount and were not treated as zero.")
     if len(invalid):
@@ -621,7 +712,16 @@ def _measure_columns(keys: tuple[str, ...], population: pd.DataFrame) -> list[st
         columns.extend(["profit", "profit_margin"])
     if "quantity" in population.columns:
         columns.append("quantity")
-    columns.extend(["line_count", "average_discount", "median_discount", "discounted_line_count", "discounted_line_share"])
+    columns.extend(
+        [
+            "line_count",
+            "average_discount",
+            "median_discount",
+            "discounted_line_count",
+            "discounted_line_share",
+            "discounted_sales",
+        ]
+    )
     if "order_id" in population.columns:
         columns.append("order_count")
     return columns
@@ -640,8 +740,10 @@ def _display_columns(table: pd.DataFrame, keys: tuple[str, ...]) -> list[str]:
         "median_discount",
         "discounted_line_count",
         "discounted_line_share",
+        "discounted_sales",
         "sales_share",
         "profit_share",
+        "discounted_sales_share",
     ]
     return [name for name in preferred if name in table.columns]
 
@@ -681,16 +783,6 @@ def _require_discount(frame: pd.DataFrame) -> pd.DataFrame:
     return checked
 
 
-def _margins(sales: pd.Series, profit: pd.Series) -> pd.Series:
-    values: list[object] = []
-    for sale, gain in zip(sales, profit, strict=True):
-        sale_value = None if pd.isna(sale) else float(sale)
-        gain_value = None if pd.isna(gain) else float(gain)
-        margin, _note = profit_margin(gain_value, sale_value)
-        values.append(pd.NA if margin is None else margin)
-    return pd.Series(values, index=sales.index, dtype="Float64")
-
-
 def _share(value: object, total: float | None) -> object:
     if value is None or pd.isna(value) or total is None or total == 0:
         return pd.NA
@@ -707,6 +799,17 @@ def _median(values: pd.Series) -> float | None:
     if values.empty or not values.notna().any():
         return None
     return float(values.median())
+
+
+def _consistent_name(values: pd.Series) -> object:
+    names = values.dropna().astype("string").drop_duplicates()
+    if len(names) == 1:
+        return names.iloc[0]
+    return pd.NA
+
+
+def _names_conflict(values: pd.Series) -> bool:
+    return int(values.dropna().astype("string").nunique()) > 1
 
 
 def _observed_sum(frame: pd.DataFrame, column: str) -> float | None:

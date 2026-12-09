@@ -8,10 +8,11 @@ import pandas as pd
 import streamlit as st
 
 from dashboard.components.charts import render_series_chart
+from dashboard.components.empty_selection import render_empty_date_notice
 from dashboard.components.export import render_csv_downloads
 from dashboard.components.filters import render_order_date_filter, restore_widget, retain_widget
 from dashboard.components.header import render_heading
-from dashboard.components.insight import render_insight
+from dashboard.components.insight import render_page_reading
 from dashboard.components.kpi import render_kpi_cards
 from dashboard.components.tables import render_data_table
 from dashboard.overview_data import OverviewRangeError, order_date_bounds
@@ -63,9 +64,12 @@ def render() -> None:
         st.error(str(exc))
         return
     render_kpi_cards(tuple((item.label, item.value, item.note) for item in model.kpis))
-    render_insight(model.insight)
     for note in model.notes:
         st.caption(note)
+    if render_empty_date_notice(model.notes):
+        render_csv_downloads((("Download shipping overview", "shipping_overview.csv", model.overview_csv),))
+        return
+    render_page_reading(model.explanation, model.insight)
     st.markdown("**Ship mode**")
     if model.mode_note:
         st.caption(model.mode_note)

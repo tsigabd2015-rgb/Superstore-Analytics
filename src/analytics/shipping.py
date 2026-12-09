@@ -24,7 +24,7 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from src.analytics.aggregates import profit_margin
+from src.analytics.aggregates import grouped_profit_margin, profit_margin
 from src.analytics.input import AnalyticsDataError, validate_analytics_frame
 
 DEFAULT_DURATION_THRESHOLDS: tuple[int, ...] = (0, 2, 5)
@@ -421,6 +421,10 @@ def _order_table(work: pd.DataFrame) -> pd.DataFrame:
         orders["sales"] = grouped["sales"].sum(min_count=1)
     if "profit" in identified.columns:
         orders["profit"] = grouped["profit"].sum(min_count=1)
+    if "sales" in identified.columns and "profit" in identified.columns:
+        paired = identified.loc[identified["sales"].notna() & identified["profit"].notna()]
+        orders["paired_sales"] = paired.groupby("order_id", sort=False)["sales"].sum().reindex(orders.index)
+        orders["paired_profit"] = paired.groupby("order_id", sort=False)["profit"].sum().reindex(orders.index)
     orders = orders.reset_index()
     orders["status"] = orders.apply(_order_status, axis=1)
     orders["reason"] = orders.apply(_inconsistency_reason, axis=1)
@@ -508,7 +512,7 @@ def _group_lines(lines: pd.DataFrame, dimension: str) -> pd.DataFrame:
     if "profit" in lines.columns:
         table["profit"] = grouped["profit"].sum(min_count=1)
         if "sales" in table.columns:
-            table["profit_margin"] = _margins(table["sales"], table["profit"])
+            table["profit_margin"] = grouped_profit_margin(lines, (dimension,), table.index)
     for status, name in (
         ("missing_ship_date", "missing_ship_date_line_count"),
         ("missing_order_date", "missing_order_date_line_count"),
@@ -612,11 +616,13 @@ def _threshold_row(name: str, orders: pd.DataFrame, valid_count: int, population
         profit = 0.0 if orders.empty else _observed_sum(orders, "profit")
         row["profit"] = profit
         if "sales" in population.columns:
-            sales = row["sales"]
-            margin, _note = profit_margin(
-                None if profit is None else float(profit),
-                None if sales is None else float(sales),
-            )
+            if orders.empty or "paired_profit" not in orders.columns:
+                paired_profit = None
+                paired_sales = None
+            else:
+                paired_profit = _observed_sum(orders, "paired_profit")
+                paired_sales = _observed_sum(orders, "paired_sales")
+            margin, _note = profit_margin(paired_profit, paired_sales)
             row["profit_margin"] = margin
     return row
 
@@ -780,16 +786,6 @@ def _share(count: int, total: int) -> float | None:
     if total == 0:
         return None
     return count / total
-
-
-def _margins(sales: pd.Series, profit: pd.Series) -> pd.Series:
-    values: list[object] = []
-    for sale, gain in zip(sales, profit, strict=True):
-        sale_value = None if pd.isna(sale) else float(sale)
-        gain_value = None if pd.isna(gain) else float(gain)
-        margin, _note = profit_margin(gain_value, sale_value)
-        values.append(pd.NA if margin is None else margin)
-    return pd.Series(values, index=sales.index, dtype="Float64")
 
 
 def _observed_sum(frame: pd.DataFrame, column: str) -> float | None:

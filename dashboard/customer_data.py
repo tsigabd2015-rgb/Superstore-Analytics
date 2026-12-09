@@ -12,13 +12,14 @@ from datetime import date
 
 import pandas as pd
 
+from dashboard.components.empty_selection import note_for_empty_selection
 from dashboard.overview_data import ChartSeries, KpiValue, slice_by_order_date
-from src.analytics.aggregates import format_currency
+from src.analytics.aggregates import format_currency, missing_profit_notice, summarise_lines
+from src.analytics.explanations import EMPTY_EXPLANATION, Explanation, explain_customers
 from src.analytics.customers import (
     CustomerOverview,
     RfmResult,
     ambiguous_orders,
-    customer_contribution,
     customer_orders,
     customer_overview,
     customer_performance,
@@ -40,6 +41,14 @@ _SEGMENT_ORDER = (
     "Other Customers",
 )
 _ORDERS_ABSENT = "Order counts, repeat customers, and RFM need order_id. Order lines were not counted as orders."
+CONTRIBUTION_DENOMINATOR_NOTE = (
+    "Customer contribution percentages are calculated against all customers in the selected date range, "
+    "not only the customers visible after the segment filter."
+)
+_PROFIT_CONTRIBUTION_NOTE = (
+    "Profit contribution is customer profit divided by recorded profit for all customers in the selected dates. "
+    "It is unavailable when that profit total is zero or negative."
+)
 
 
 @dataclass(frozen=True)
@@ -74,6 +83,7 @@ class CustomerModel:
     orders_csv: str | None
     ambiguous_csv: str | None
     insight: str | None = None
+    explanation: Explanation = EMPTY_EXPLANATION
 
 
 def customer_cache_key(
@@ -147,7 +157,6 @@ def build_customers(
     has_profit = "profit" in scoped.columns
     overview = customer_overview(scoped)
     performance = customer_performance(scoped)
-    contribution = customer_contribution(scoped)
     orders = customer_orders(scoped) if has_orders else None
     rfm = customer_rfm(scoped) if has_orders else None
     ambiguous = ambiguous_orders(scoped)
@@ -161,7 +170,7 @@ def build_customers(
     if chosen and rfm is not None:
         ids = set(rfm.table.loc[rfm.table["segment"].eq(chosen), "customer_id"].astype("string"))
         performance_table = performance.table.loc[performance.table["customer_id"].astype("string").isin(ids)].copy()
-        contribution_table = contribution.table.loc[contribution.table["customer_id"].astype("string").isin(ids)].copy()
+        contribution_table = performance.table.loc[performance.table["customer_id"].astype("string").isin(ids)].copy()
         rfm_table = rfm.table.loc[rfm.table["customer_id"].astype("string").isin(ids)].copy()
         sales_rank = sales_rank.loc[sales_rank["customer_id"].astype("string").isin(ids)].copy()
         if profit_rank is not None:
@@ -172,7 +181,7 @@ def build_customers(
         overview = _overview_from_customers(performance_table, overview)
     else:
         performance_table = performance.table
-        contribution_table = contribution.table
+        contribution_table = performance.table.copy()
         rfm_table = rfm.table if rfm is not None else pd.DataFrame()
         order_table = orders.orders if orders is not None else pd.DataFrame()
 
@@ -180,14 +189,29 @@ def build_customers(
     shown_profit = None if profit_rank is None else profit_rank.head(count)
     shown_orders = None if order_rank is None else order_rank.head(count)
     one_time, repeat = _repeat_counts(performance_table)
+    explanation_frame = scoped
+    if chosen and rfm is not None and "customer_id" in scoped.columns:
+        explanation_frame = scoped.loc[scoped["customer_id"].astype("string").isin(ids)].copy()
     return CustomerModel(
         kpis=_kpis(overview, performance_table, has_orders),
         notes=tuple(_notes(frame, scoped, start, end, chosen, overview, rfm)),
         top_by_sales=_customer_chart(shown_sales, "sales", "Top customers by sales", "Sales", "#1F6FEB"),
         top_by_profit=_customer_chart(shown_profit, "profit", "Top customers by profit", "Profit", "#16345C"),
         top_by_orders=_customer_chart(shown_orders, "order_count", "Top customers by orders", "Orders", "#1F6FEB"),
-        sales_contribution=_share_chart(shown_sales, "sales_share", "Sales contribution", "Sales contribution"),
-        profit_contribution=_share_chart(shown_profit, "profit_share", "Profit contribution", "Profit contribution"),
+        sales_contribution=_share_chart(
+            shown_sales,
+            "sales_share",
+            "Sales contribution",
+            "Sales contribution",
+            CONTRIBUTION_DENOMINATOR_NOTE,
+        ),
+        profit_contribution=_share_chart(
+            shown_profit,
+            "profit_share",
+            "Profit contribution",
+            "Profit contribution",
+            _PROFIT_CONTRIBUTION_NOTE,
+        ),
         frequency=_frequency_chart(performance_table),
         segment_sizes=_segment_chart(rfm_table, "customers", "Customers by segment", "Customers"),
         segment_sales=_segment_chart(rfm_table, "monetary", "Sales by segment", "Sales"),
@@ -209,6 +233,7 @@ def build_customers(
         orders_csv=None if orders is None else order_table.to_csv(index=False),
         ambiguous_csv=ambiguous.to_csv(index=False),
         insight=_insight(overview, performance_table),
+        explanation=explain_customers(explanation_frame, overview=overview),
     )
 
 
@@ -333,10 +358,22 @@ def _notes(
             notes.append(f"{missing:,} lines have no order date and are outside this range.")
     if segment:
         notes.append(
-            f"Customer segment: {segment}. RFM scores were calculated for the selected dates and were not recalculated for this segment."
+            f"Customer segment: {segment}. RFM scores were calculated for the selected dates and were not recalculated for this segment. "
+            f"{CONTRIBUTION_DENOMINATOR_NOTE}"
         )
-    if scoped.empty:
-        notes.append("No order lines match the selected filters.")
+    else:
+        notes.append(CONTRIBUTION_DENOMINATOR_NOTE)
+    empty_note = note_for_empty_selection(frame, scoped, start, end)
+    if empty_note:
+        notes.append(empty_note)
+    coverage = summarise_lines(scoped)
+    notice = missing_profit_notice(
+        coverage.profit_missing_count,
+        coverage.profit_recorded_count,
+        coverage.line_count,
+    )
+    if notice:
+        notes.append(notice)
     if overview.note:
         notes.append(overview.note)
     if rfm is not None and rfm.reference_date is not None:
@@ -407,7 +444,13 @@ def _customer_chart(
     )
 
 
-def _share_chart(table: pd.DataFrame | None, measure: str, title: str, y_title: str) -> ChartSeries | None:
+def _share_chart(
+    table: pd.DataFrame | None,
+    measure: str,
+    title: str,
+    y_title: str,
+    note: str,
+) -> ChartSeries | None:
     chart = _customer_chart(table, measure, title, y_title, "#1F6FEB")
     if chart is None:
         return None
@@ -420,10 +463,7 @@ def _share_chart(table: pd.DataFrame | None, measure: str, title: str, y_title: 
         y_title=y_title,
         color="#1F6FEB",
         hover=chart.hover,
-        note=(
-            "Contribution is the customer's share of sales or profit in the selected dates. "
-            "Sales contribution is not profit contribution."
-        ),
+        note=note,
         y_format="percent",
     )
 

@@ -112,7 +112,7 @@ def test_streamlit_discovers_only_the_seven_public_pages() -> None:
         "shipping.py",
     ]
     legacy = root / "dashboard" / "legacy_pages"
-    for name in ("data_upload.py", "data_management.py", "predictive.py", "settings.py"):
+    for name in ("data_upload.py", "data_management.py", "settings.py"):
         assert (legacy / name).is_file()
         assert not (pages / name).exists()
     assert (root / "dashboard" / "page_support.py").is_file()

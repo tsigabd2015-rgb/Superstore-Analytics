@@ -13,8 +13,10 @@ from datetime import date
 
 import pandas as pd
 
+from dashboard.components.empty_selection import note_for_empty_selection
 from dashboard.overview_data import ChartSeries, KpiValue, slice_by_order_date
-from src.analytics.aggregates import PROFIT_MARGIN_DEFINITION
+from src.analytics.aggregates import PROFIT_MARGIN_DEFINITION, missing_profit_notice, summarise_lines
+from src.analytics.explanations import EMPTY_EXPLANATION, Explanation, explain_shipping
 from src.analytics.shipping import (
     DEFAULT_THRESHOLD_DAYS,
     shipping_by_customer_segment,
@@ -89,6 +91,7 @@ class ShippingModel:
     segment_csv: str
     inconsistent_csv: str
     insight: str | None = None
+    explanation: Explanation = EMPTY_EXPLANATION
 
 
 def choice_values(frame: pd.DataFrame, column: str, start: date | None, end: date | None) -> tuple[str, ...]:
@@ -214,6 +217,7 @@ def build_shipping(
         segment_csv=segments.table.to_csv(index=False),
         inconsistent_csv=overview.inconsistent_orders.to_csv(index=False),
         insight=_insight(modes.table, overview),
+        explanation=explain_shipping(scoped),
     )
 
 
@@ -366,8 +370,17 @@ def _notes(
     if region:
         notes.append(f"Region: {region}.")
     notes.extend(filter_notes)
-    if scoped.empty:
-        notes.append("No order lines match the selected filters.")
+    empty_note = note_for_empty_selection(frame, scoped, start, end)
+    if empty_note:
+        notes.append(empty_note)
+    coverage = summarise_lines(scoped)
+    notice = missing_profit_notice(
+        coverage.profit_missing_count,
+        coverage.profit_recorded_count,
+        coverage.line_count,
+    )
+    if notice:
+        notes.append(notice)
     notes.append(
         f"Within threshold means {threshold_days} calendar days or fewer. Above threshold means a longer duration."
     )

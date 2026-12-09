@@ -12,14 +12,16 @@ from datetime import date
 
 import pandas as pd
 
+from dashboard.components.empty_selection import note_for_empty_selection
 from dashboard.overview_data import ChartSeries, KpiValue, slice_by_order_date
 from src.analytics.aggregates import (
     PROFIT_MARGIN_DEFINITION,
     LineTotals,
     format_currency,
-    profit_margin,
+    missing_profit_notice,
     summarise_lines,
 )
+from src.analytics.explanations import EMPTY_EXPLANATION, Explanation, explain_products
 from src.analytics.products import (
     bottom_products_by_profit,
     category_performance,
@@ -76,6 +78,7 @@ class ProductModel:
     pareto_csv: str | None
     conflict_csv: str | None
     insight: str | None = None
+    explanation: Explanation = EMPTY_EXPLANATION
 
 
 def product_cache_key(
@@ -213,6 +216,7 @@ def build_products(
         pareto_csv=None if pareto_result is None else pareto_table.to_csv(index=False),
         conflict_csv=None if conflicts is None else conflict_table.to_csv(index=False),
         insight=_insight(labeled_categories, labeled_subcategories),
+        explanation=explain_products(scoped),
     )
 
 
@@ -249,7 +253,7 @@ def _kpis(
         margin = KpiValue("Profit Margin", "Unavailable", False, _PROFIT_ABSENT)
     else:
         profit = _money_kpi("Total Profit", profit_total, absent_note="No recorded profit matches the selected filters.")
-        margin_value, margin_note = profit_margin(profit_total, sales_total)
+        margin_value, margin_note = totals.profit_margin, totals.margin_note
         margin = (
             KpiValue("Profit Margin", "Unavailable", False, margin_note)
             if margin_value is None
@@ -330,8 +334,17 @@ def _notes(
         notes.append(f"Category: {category}.")
     if subcategory:
         notes.append(f"Subcategory: {subcategory}.")
-    if scoped.empty:
-        notes.append("No order lines match the selected filters.")
+    empty_note = note_for_empty_selection(frame, scoped, start, end)
+    if empty_note:
+        notes.append(empty_note)
+    coverage = summarise_lines(scoped)
+    notice = missing_profit_notice(
+        coverage.profit_missing_count,
+        coverage.profit_recorded_count,
+        coverage.line_count,
+    )
+    if notice:
+        notes.append(notice)
     if pareto is not None and getattr(pareto, "note", None):
         notes.append(str(pareto.note))
     return notes

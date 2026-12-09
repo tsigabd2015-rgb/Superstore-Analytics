@@ -20,7 +20,6 @@ _PATH_ENV_VARS = {
     "raw_data_dir": "SUPERSTORE_RAW_DATA_DIR",
     "processed_data_dir": "SUPERSTORE_PROCESSED_DATA_DIR",
     "features_dir": "SUPERSTORE_FEATURES_DIR",
-    "models_dir": "SUPERSTORE_MODELS_DIR",
     "reports_dir": "SUPERSTORE_REPORTS_DIR",
     "sql_dir": "SUPERSTORE_SQL_DIR",
     "database_path": "SUPERSTORE_DB_PATH",
@@ -30,7 +29,6 @@ _PATH_DEFAULTS = {
     "raw_data_dir": Path("data/raw"),
     "processed_data_dir": Path("data/processed"),
     "features_dir": Path("data/features"),
-    "models_dir": Path("models"),
     "reports_dir": Path("reports"),
     "sql_dir": Path("sql"),
     "database_path": Path("data/superstore.db"),
@@ -126,7 +124,6 @@ class Settings:
     raw_data_dir: Path
     processed_data_dir: Path
     features_dir: Path
-    models_dir: Path
     reports_dir: Path
     sql_dir: Path
     database_path: Path
@@ -176,7 +173,6 @@ class Settings:
             self.raw_data_dir,
             self.processed_data_dir,
             self.features_dir,
-            self.models_dir,
             self.reports_dir,
             self.sql_dir,
         )

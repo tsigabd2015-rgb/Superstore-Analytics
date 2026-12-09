@@ -30,8 +30,10 @@ def validate_analytics_frame(frame: pd.DataFrame) -> pd.DataFrame:
     """Copy a canonical table after checking the columns that are present.
 
     ``order_date`` and ``ship_date`` must already be datetimes. Numeric
-    measures must already be numeric. The upload workflow is responsible for
-    parsing dates and numbers. Rows are not removed.
+    measures must already be numeric.     The upload workflow is responsible for
+    parsing dates and numbers. Rows are not removed. A non-finite sales or
+    profit value is treated as unrecorded on the returned copy and is not
+    replaced with zero.
 
     Args:
         frame: A table using canonical field names.
@@ -64,8 +66,20 @@ def validate_analytics_frame(frame: pd.DataFrame) -> pd.DataFrame:
                 f"{name} must be numeric before analysis.",
                 code="invalid_type",
             )
+    _blank_nonfinite_measures(checked)
     LOGGER.debug("Validated %s canonical rows for analysis.", len(checked))
     return checked
+
+
+def _blank_nonfinite_measures(frame: pd.DataFrame) -> None:
+    """Mark non-finite sales and profit as unrecorded on an analysis copy."""
+    for name in ("sales", "profit"):
+        if name not in frame.columns or not _is_measure(frame[name]):
+            continue
+        numeric = pd.to_numeric(frame[name], errors="coerce")
+        nonfinite = numeric.notna() & numeric.abs().ge(float("inf"))
+        if bool(nonfinite.any()):
+            frame.loc[nonfinite, name] = pd.NA
 
 
 def _is_measure(series: pd.Series) -> bool:

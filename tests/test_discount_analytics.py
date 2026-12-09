@@ -13,6 +13,7 @@ from src.analytics.discounts import (
     discount_band_performance,
     discount_by_category,
     discount_by_customer_segment,
+    discount_by_product,
     discount_by_region,
     discount_distribution,
     discount_overview,
@@ -169,7 +170,84 @@ def test_category_region_and_segment_breakdowns() -> None:
     segments = discount_by_customer_segment(_shop()).table.set_index("segment")
     assert segments.loc["Consumer", "sales"] == 88
     assert segments.loc["Corporate", "average_discount"] == pytest.approx(0.0)
+    assert segments.loc["Consumer", "profit_margin"] == pytest.approx((10 - 2 - 15 + 2) / 88)
+    assert segments.loc["Corporate", "discounted_sales"] == 0
+    assert segments.loc["Consumer", "discounted_sales_share"] == pytest.approx(80 / 138)
+    assert int(segments.loc["Consumer", "order_count"]) == 3
     assert "Home" in segments.index
+
+
+def test_product_discounts_skip_small_samples_zero_sales_and_missing_values() -> None:
+    rows = []
+    for index in range(5):
+        rows.append(
+            {
+                "order_id": f"A{index}",
+                "product_id": "Chair",
+                "product_name": "Chair",
+                "discount": 0.5,
+                "sales": 20.0,
+                "profit": -2.0,
+                "quantity": 1,
+            }
+        )
+        rows.append(
+            {
+                "order_id": f"B{index}",
+                "product_id": "Paper",
+                "product_name": "Paper",
+                "discount": 0.0,
+                "sales": 10.0,
+                "profit": 4.0,
+                "quantity": 2,
+            }
+        )
+    rows.append(
+        {
+            "order_id": "Z",
+            "product_id": "Empty",
+            "product_name": "Empty",
+            "discount": 0.2,
+            "sales": 0.0,
+            "profit": 3.0,
+            "quantity": 1,
+        }
+    )
+    rows.append(
+        {
+            "order_id": "M",
+            "product_id": "Missing",
+            "product_name": "Missing",
+            "discount": None,
+            "sales": 8.0,
+            "profit": 1.0,
+            "quantity": 1,
+        }
+    )
+    rows.append(
+        {
+            "order_id": "S",
+            "product_id": "Tiny",
+            "product_name": "Tiny",
+            "discount": 0.9,
+            "sales": 4.0,
+            "profit": -1.0,
+            "quantity": 1,
+        }
+    )
+    result = discount_by_product(pd.DataFrame(rows))
+    table = result.table.set_index("product_id")
+    assert table.loc["Chair", "average_discount"] == pytest.approx(0.5)
+    assert table.loc["Chair", "profit"] == -10
+    assert table.loc["Chair", "quantity"] == 5
+    assert int(table.loc["Chair", "order_count"]) == 5
+    assert pd.isna(table.loc["Empty", "profit_margin"])
+    assert pd.isna(table.loc["Missing", "average_discount"])
+    assert table.loc["Tiny", "line_count"] == 1
+    assert "do not show that discount caused the profit" in (result.note or "")
+    absent = discount_by_product(pd.DataFrame({"discount": [0.1], "sales": [5.0]}))
+    assert absent.table.empty
+    assert "product_id or product_name" in (absent.note or "")
 
 
 def test_optional_fields_zero_sales_and_capability_rule() -> None:

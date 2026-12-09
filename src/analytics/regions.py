@@ -17,7 +17,7 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from src.analytics.aggregates import profit_margin, summarise_lines
+from src.analytics.aggregates import grouped_profit_margin, profit_contribution_note, profit_contribution_share, summarise_lines
 from src.analytics.input import AnalyticsDataError, validate_analytics_frame
 
 _LEVELS = ("country", "region", "state", "city")
@@ -44,6 +44,7 @@ class GeographicOverview:
     city_count: int | None
     reconciliation: pd.DataFrame
     note: str | None
+    margin_note: str | None = None
 
 
 @dataclass(frozen=True)
@@ -88,8 +89,10 @@ def geographic_overview(frame: pd.DataFrame) -> GeographicOverview:
         notes.append("No country, region, state, or city column is present.")
     if totals.sales_total == 0:
         notes.append("Sales contribution is undefined because total sales are zero.")
-    if "profit" in checked.columns and totals.profit_total == 0:
-        notes.append("Profit contribution is undefined because total profit is zero.")
+    if "profit" in checked.columns and (contribution_note := profit_contribution_note(totals.profit_total)):
+        notes.append(contribution_note)
+    if "profit" in checked.columns and totals.margin_note:
+        notes.append(totals.margin_note)
     return GeographicOverview(
         sales_total=totals.sales_total,
         profit_total=totals.profit_total,
@@ -102,6 +105,7 @@ def geographic_overview(frame: pd.DataFrame) -> GeographicOverview:
         city_count=_distinct(checked, "city"),
         reconciliation=_reconciliation(checked, present),
         note=" ".join(notes),
+        margin_note=totals.margin_note if "profit" in checked.columns else None,
     )
 
 
@@ -306,8 +310,8 @@ def _performance(frame: pd.DataFrame, *, level: str) -> LocationGrouping:
     totals = summarise_lines(checked)
     if totals.sales_total == 0:
         notes.append("Sales contribution is undefined because total sales are zero.")
-    if "profit" in checked.columns and totals.profit_total == 0:
-        notes.append("Profit contribution is undefined because total profit is zero.")
+    if "profit" in checked.columns and (contribution_note := profit_contribution_note(totals.profit_total)):
+        notes.append(contribution_note)
     return LocationGrouping(
         table=table,
         grouping=keys,
@@ -406,7 +410,7 @@ def _aggregate(
     table["sales"] = grouped["sales"].sum(min_count=1)
     if "profit" in available.columns:
         table["profit"] = grouped["profit"].sum(min_count=1)
-        table["profit_margin"] = _margins(table["sales"], table["profit"])
+        table["profit_margin"] = grouped_profit_margin(named, keys, table.index)
     if "quantity" in available.columns:
         table["quantity"] = grouped["quantity"].sum(min_count=1)
     table["hierarchy_complete"] = _hierarchy_complete(table.reset_index(), keys).to_numpy()
@@ -454,7 +458,7 @@ def _add_contribution(table: pd.DataFrame, keys: tuple[str, ...], population: pd
             ordered["profit_share"] = pd.Series(dtype="Float64")
             ordered["profit_rank"] = pd.Series(dtype="Float64")
         else:
-            ordered["profit_share"] = [_share(value, totals.profit_total) for value in ordered["profit"]]
+            ordered["profit_share"] = [profit_contribution_share(value, totals.profit_total) for value in ordered["profit"]]
             ordered["profit_rank"] = ordered["profit"].rank(method="min", ascending=False)
     return ordered.loc[:, _display_columns(ordered, keys)].reset_index(drop=True)
 
@@ -577,16 +581,6 @@ def _positive_limit(limit: int) -> int:
     if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
         raise AnalyticsDataError("The location limit must be a positive integer.", code="invalid_input")
     return limit
-
-
-def _margins(sales: pd.Series, profit: pd.Series) -> pd.Series:
-    values: list[object] = []
-    for sale, gain in zip(sales, profit, strict=True):
-        sale_value = None if pd.isna(sale) else float(sale)
-        gain_value = None if pd.isna(gain) else float(gain)
-        margin, _note = profit_margin(gain_value, sale_value)
-        values.append(pd.NA if margin is None else margin)
-    return pd.Series(values, index=sales.index, dtype="Float64")
 
 
 def _share(value: object, total: float | None) -> object:

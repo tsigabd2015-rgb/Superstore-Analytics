@@ -158,6 +158,25 @@ def test_cache_keeps_filters_apart() -> None:
     assert cache["sales|other"] == "kept"
 
 
+def test_complete_loss_list_keeps_one_line_and_five_line_products() -> None:
+    rows = [{"order_date": "2026-01-08", "product_name": "Tiny", "sales": 12.0, "profit": -6.0}]
+    rows.extend(
+        {"order_date": "2026-01-09", "product_name": "Chair", "sales": 4.0, "profit": -1.0}
+        for _index in range(5)
+    )
+    rows.append({"order_date": "2026-02-02", "product_name": "Lamp", "sales": 20.0, "profit": -9.0})
+    frame = pd.DataFrame(rows)
+    frame["order_date"] = pd.to_datetime(frame["order_date"])
+    january = build_products(frame, date(2026, 1, 1), date(2026, 1, 31))
+    assert list(january.loss_table["product_name"]) == ["Tiny", "Chair"]
+    assert int(january.loss_table.loc[january.loss_table["product_name"].eq("Tiny"), "line_count"].iloc[0]) == 1
+    assert int(january.loss_table.loc[january.loss_table["product_name"].eq("Chair"), "line_count"].iloc[0]) == 5
+    assert "Tiny" in (january.loss_csv or "")
+    assert "Chair" in (january.loss_csv or "")
+    assert "Lamp" not in (january.loss_csv or "")
+    assert _kpi(january, "Loss-Making Products").value == "2"
+
+
 def test_product_page_empty_state_filters_and_exports() -> None:
     app = AppTest.from_file(str(APP), default_timeout=60)
     app.run()
@@ -191,6 +210,8 @@ def test_product_page_empty_state_filters_and_exports() -> None:
     assert metrics["Total Sales"] == "$40.00"
     assert metrics["Distinct Products"] == "2"
     assert metrics["Loss-Making Products"] == "1"
+    assert _visible(app, "including products with fewer than 5 order lines")
+    assert _visible(app, "Diagnostic comparisons use at least 5 order lines")
     assert _visible(app, "Sales by category")
     assert _visible(app, "Cumulative sales contribution")
     next(box for box in app.selectbox if box.label == "Category").set_value("Office").run()

@@ -8,10 +8,11 @@ import pandas as pd
 import streamlit as st
 
 from dashboard.components.charts import render_series_chart
+from dashboard.components.empty_selection import render_empty_date_notice
 from dashboard.components.export import render_csv_downloads
 from dashboard.components.filters import render_order_date_filter, restore_widget, retain_widget
 from dashboard.components.header import render_heading
-from dashboard.components.insight import render_insight
+from dashboard.components.insight import render_page_reading
 from dashboard.components.kpi import render_kpi_cards
 from dashboard.components.tables import render_data_table
 from dashboard.discount_data import (
@@ -32,7 +33,7 @@ def render() -> None:
     render_heading(
         "Analytics",
         "Discount Analytics",
-        "Recorded discounts, discount bands, and observed profit for the selected filters.",
+        "Recorded discounts, discount bands, customer segments, products, and observed profit for the selected filters.",
     )
     dataset = get_active_dataset()
     if dataset is None:
@@ -66,9 +67,12 @@ def render() -> None:
         st.error(str(exc))
         return
     render_kpi_cards(tuple((item.label, item.value, None if item.available else item.note) for item in model.kpis))
-    render_insight(model.insight)
     for note in model.notes:
         st.caption(note)
+    if render_empty_date_notice(model.notes):
+        render_csv_downloads((("Download discount overview", "discount_overview.csv", model.overview_csv),))
+        return
+    render_page_reading(model.explanation, model.insight)
     st.markdown("**Discount distribution**")
     if model.distribution_note:
         st.caption(model.distribution_note)
@@ -114,9 +118,20 @@ def render() -> None:
     _dimension(
         "Discount by customer segment",
         model.segment_note,
-        (model.segment_sales, model.segment_discount),
+        (model.segment_sales, model.segment_discount, model.segment_margin, model.segment_discounted_sales),
         model.segment_table,
         "Customer segment is not in this dataset.",
+    )
+    st.markdown("**Discount by product**")
+    if model.product_note:
+        st.caption(model.product_note)
+    for line in model.product_highlights:
+        st.caption(line)
+    if model.product_chart is not None:
+        render_series_chart(model.product_chart)
+    render_data_table(
+        model.product_table if model.product_table is not None else pd.DataFrame(),
+        empty_message="No product with enough order lines is in the selected filters.",
     )
     render_csv_downloads(
         (
@@ -126,6 +141,7 @@ def render() -> None:
             ("Download discount by category", "discount_by_category.csv", model.category_csv),
             ("Download discount by region", "discount_by_region.csv", model.region_csv),
             ("Download discount by customer segment", "discount_by_customer_segment.csv", model.segment_csv),
+            ("Download discount by product", "discount_by_product.csv", model.product_csv),
         )
     )
 

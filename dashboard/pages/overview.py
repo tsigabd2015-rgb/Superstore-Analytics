@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-import html
-
 import streamlit as st
 
 from dashboard.components.charts import render_series_chart
+from dashboard.components.empty_selection import date_selection_is_empty, render_empty_date_notice
 from dashboard.components.filters import render_order_date_filter, restore_widget, retain_widget
+from dashboard.components.insight import render_page_reading
 from dashboard.components.header import render_heading
 from dashboard.components.kpi import render_kpi_cards
 from dashboard.overview_data import (
@@ -69,24 +69,27 @@ def render() -> None:
     render_kpi_cards(
         tuple((item.label, item.value, None if item.available else item.note) for item in model.kpis)
     )
-    if model.insight:
-        st.markdown(f'<p class="insight">{html.escape(model.insight)}</p>', unsafe_allow_html=True)
-    _render_trends(model.trend, model.profit_trend)
-    wide = tuple(chart for chart in model.charts if chart.wide)
-    compact = tuple(chart for chart in model.charts if not chart.wide)
-    for chart in wide:
-        render_series_chart(chart)
-    for left, right in _pairs(compact):
-        columns = st.columns(2)
-        with columns[0]:
-            render_series_chart(left)
-        if right is not None:
-            with columns[1]:
-                render_series_chart(right)
+    empty_dates = date_selection_is_empty(model.notes)
+    if not empty_dates:
+        render_page_reading(model.explanation, model.insight)
+        _render_trends(model.trend, model.profit_trend)
+        wide = tuple(chart for chart in model.charts if chart.wide)
+        compact = tuple(chart for chart in model.charts if not chart.wide)
+        for chart in wide:
+            render_series_chart(chart)
+        for left, right in _pairs(compact):
+            columns = st.columns(2)
+            with columns[0]:
+                render_series_chart(left)
+            if right is not None:
+                with columns[1]:
+                    render_series_chart(right)
     st.markdown('<p class="section-title">Dataset detail</p>', unsafe_allow_html=True)
     render_kpi_cards(tuple((item.label, item.value, item.note) for item in model.secondary))
     for note in model.notes:
         st.caption(note)
+    if empty_dates:
+        render_empty_date_notice(model.notes)
     if model.omitted:
         st.caption("Omitted from this overview: " + " ".join(model.omitted))
     with st.expander("How these measures are calculated"):
@@ -98,6 +101,7 @@ def render() -> None:
                     f"- {AVERAGE_DISCOUNT_DEFINITION}",
                     "- Total orders counts distinct order ids. A line is not an order.",
                     "- Total order lines counts every row in the selected dates. Lines with no order date stay outside the range.",
+                    "- Missing profit coverage counts lines whose profit is missing or not a finite number. A recorded profit of zero is recorded profit. The share divides that count by all selected order lines.",
                     "- Category and region charts use the sales and profit already summed for those groups.",
                 )
             )

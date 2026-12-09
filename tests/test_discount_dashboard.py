@@ -74,7 +74,13 @@ def test_overview_distribution_bands_and_breakdowns() -> None:
     assert "West" in model.region_csv
     assert "Consumer" in model.segment_csv
     assert "No Discount" in model.default_boundaries
-    assert _kpi(model, "Overall Profit Margin").note == "Profit margin = Total profit / Total sales."
+    assert _kpi(model, "Overall Profit Margin").note == (
+        "Profit margin = Recorded profit divided by sales on the same lines. "
+        "Lines with no recorded profit stay out of both figures and are not treated as zero profit. "
+        "A recorded profit of zero remains in the margin. "
+        "Total sales can include lines whose profit is missing. Recorded profit does not, "
+        "so the margin can cover fewer lines than total sales."
+    )
     assert _kpi(model, "Average Discount").note.startswith("Average discount = Unweighted arithmetic mean")
     pd.testing.assert_frame_equal(frame, before)
 
@@ -145,6 +151,68 @@ def test_scale_custom_bands_invalid_values_and_filters() -> None:
     assert first is second
     assert cache["regions|other"] == "kept"
     pd.testing.assert_frame_equal(frame, before)
+
+
+def test_segment_and_product_views_follow_the_date_filter() -> None:
+    rows = []
+    for index in range(5):
+        rows.append(
+            {
+                "order_id": f"J{index}",
+                "order_date": "2026-01-10",
+                "product_id": "Chair",
+                "product_name": "Chair",
+                "segment": "Consumer",
+                "discount": 0.4,
+                "sales": 20.0,
+                "profit": -1.0,
+                "quantity": 1,
+            }
+        )
+        rows.append(
+            {
+                "order_id": f"F{index}",
+                "order_date": "2026-02-10",
+                "product_id": "Paper",
+                "product_name": "Paper",
+                "segment": "Corporate",
+                "discount": 0.0,
+                "sales": 10.0,
+                "profit": 4.0,
+                "quantity": 2,
+            }
+        )
+    rows.append(
+        {
+            "order_id": "Z",
+            "order_date": "2026-01-11",
+            "product_id": "Empty",
+            "product_name": "Empty",
+            "segment": "Consumer",
+            "discount": 0.1,
+            "sales": 0.0,
+            "profit": 5.0,
+            "quantity": 1,
+        }
+    )
+    frame = pd.DataFrame(rows)
+    frame["order_date"] = pd.to_datetime(frame["order_date"])
+    january = build_discounts(frame, date(2026, 1, 1), date(2026, 1, 31))
+    assert january.segment_margin is not None
+    assert "Corporate" not in (january.segment_sales.x if january.segment_sales else ())
+    assert january.segment_discounted_sales is not None
+    assert "Chair" in set(january.product_table["product_id"])
+    assert "Paper" not in set(january.product_table["product_id"])
+    assert "Empty" not in set(january.product_table["product_id"])
+    assert any("Chair" in line and "negative recorded profit" in line for line in january.product_highlights)
+    assert "do not show that a discount caused the profit" in (january.segment_note or "")
+    assert any("fewer than 5 lines" in item for item in january.explanation.meanings)
+    empty = build_discounts(frame, date(2026, 3, 1), date(2026, 3, 31))
+    assert any("No order lines fall in the selected dates." in note for note in empty.notes)
+    assert empty.segment_sales is None
+    assert empty.product_chart is None
+    assert empty.product_table is not None and empty.product_table.empty
+    assert _kpi(empty, "Overall Profit Margin").value == "Unavailable"
 
 
 def test_discount_page_empty_state_filters_bands_and_exports() -> None:

@@ -1,8 +1,8 @@
 """Shared totals for canonical order-line tables.
 
 One row is one order line. Order counts use distinct ``order_id`` values.
-Aggregate margin is total profit divided by total sales. Missing optional
-columns stay missing; they are not filled with zero.
+Profit margin uses only lines that have both recorded profit and recorded
+sales. Missing profit is not treated as zero, and a recorded zero stays zero.
 """
 
 from __future__ import annotations
@@ -14,7 +14,13 @@ import pandas as pd
 
 from src.analytics.input import AnalyticsDataError, validate_analytics_frame
 
-PROFIT_MARGIN_DEFINITION = "Profit margin = Total profit / Total sales."
+PROFIT_MARGIN_DEFINITION = (
+    "Profit margin = Recorded profit divided by sales on the same lines. "
+    "Lines with no recorded profit stay out of both figures and are not treated as zero profit. "
+    "A recorded profit of zero remains in the margin. "
+    "Total sales can include lines whose profit is missing. Recorded profit does not, "
+    "so the margin can cover fewer lines than total sales."
+)
 AVERAGE_ORDER_VALUE_DEFINITION = "Average order value = Total sales / Distinct orders."
 AVERAGE_DISCOUNT_DEFINITION = (
     "Average discount = Unweighted arithmetic mean of line-level discount rates, "
@@ -33,6 +39,8 @@ class LineTotals:
     sales_missing_count: int | None
     profit_total: float | None
     profit_missing_count: int | None
+    profit_recorded_count: int | None
+    profit_missing_share: float | None
     profit_margin: float | None
     order_count: int | None
     customer_count: int | None
@@ -51,8 +59,9 @@ def summarise_lines(frame: pd.DataFrame) -> LineTotals:
     """
     checked = validate_analytics_frame(frame)
     sales_total, sales_missing = _total(checked, "sales")
-    profit_total, profit_missing = _total(checked, "profit")
-    margin, margin_note = profit_margin(profit_total, sales_total)
+    profit_total, _ = _total(checked, "profit")
+    profit_recorded, profit_missing, profit_share = _profit_coverage(checked)
+    margin, margin_note = paired_profit_margin(checked)
     order_count = _unique_count(checked, "order_id")
     identified_sales = _identified_sales(checked)
     average_order_value = None
@@ -64,12 +73,113 @@ def summarise_lines(frame: pd.DataFrame) -> LineTotals:
         sales_missing_count=sales_missing,
         profit_total=profit_total,
         profit_missing_count=profit_missing,
+        profit_recorded_count=profit_recorded,
+        profit_missing_share=profit_share,
         profit_margin=margin,
         order_count=order_count,
         customer_count=_unique_count(checked, "customer_id"),
         average_order_value=average_order_value,
         margin_note=margin_note,
     )
+
+
+def profit_contribution_share(profit: object, profit_total: float | None) -> object:
+    """Return one group's profit divided by selected profit.
+
+    The share is available only when selected profit is positive. It is
+    unavailable when selected profit is missing, zero, or negative. A missing
+    group profit stays missing and is not treated as zero.
+    """
+    if profit_total is None or profit_total <= 0 or profit is None or pd.isna(profit):
+        return pd.NA
+    return float(profit) / float(profit_total)
+
+
+def profit_contribution_note(profit_total: float | None) -> str | None:
+    """Explain why profit contribution is withheld.
+
+    A positive total needs no note. Zero keeps the existing wording. A
+    negative total is withheld for the same reason: the ratio is not a share
+    of profit.
+    """
+    if profit_total == 0:
+        return "Profit contribution is undefined because total profit is zero."
+    if profit_total is not None and profit_total < 0:
+        return "Profit contribution is unavailable because total profit is negative."
+    return None
+
+
+def missing_profit_notice(
+    count: int | None,
+    recorded: int | None = None,
+    lines: int | None = None,
+) -> str | None:
+    """Describe lines whose profit was missing or not a finite number.
+
+    A count of zero or a missing profit column returns ``None``. A recorded
+    profit of zero is not included in the count. ``lines`` adds the coverage
+    share when the table has rows.
+    """
+    if count is None or count <= 0:
+        return None
+    if count == 1:
+        opening = "1 order line has no recorded profit"
+        stay = "That line stays"
+        possessive = "Its"
+        sales_word = "its"
+    else:
+        opening = f"{count:,} order lines have no recorded profit"
+        stay = "Those lines stay"
+        possessive = "Their"
+        sales_word = "their"
+    if lines:
+        opening += f", {count / lines:.1%} of {lines:,} order lines"
+    recorded_clause = ""
+    if recorded is not None:
+        noun = "order line has" if recorded == 1 else "order lines have"
+        recorded_clause = f" {recorded:,} {noun} recorded profit, including a profit of zero."
+    return (
+        f"{opening}.{recorded_clause} "
+        f"{stay} in sales and order counts. "
+        f"{possessive} profit is not treated as zero, and {sales_word} sales are left out of the profit margin."
+    )
+
+
+def paired_profit_margin(frame: pd.DataFrame) -> tuple[float | None, str | None]:
+    """Return profit divided by sales for lines that have both values.
+
+    Lines with missing profit or missing sales are left out of both the
+    numerator and the denominator. They are not removed from the table.
+    """
+    if "profit" not in frame.columns or "sales" not in frame.columns:
+        return None, "Aggregate margin needs both profit and sales."
+    paired = frame["profit"].notna() & frame["sales"].notna()
+    if not bool(paired.any()):
+        return None, "Aggregate margin needs both profit and sales."
+    paired_sales = float(frame.loc[paired, "sales"].sum())
+    if paired_sales == 0:
+        return None, "Aggregate margin is undefined because total sales are zero."
+    return float(frame.loc[paired, "profit"].sum()) / paired_sales, None
+
+
+def grouped_profit_margin(frame: pd.DataFrame, keys: tuple[str, ...], index: pd.Index) -> pd.Series:
+    """Return one paired margin for each group already aggregated in ``index``.
+
+    Group sales and profit totals are not used. Only lines inside the group
+    with both recorded profit and recorded sales enter that group's margin.
+    """
+    result = pd.Series(pd.NA, index=index, dtype="Float64")
+    if frame.empty or not keys or "profit" not in frame.columns or "sales" not in frame.columns:
+        return result
+    paired = frame.loc[frame["profit"].notna() & frame["sales"].notna()]
+    if paired.empty:
+        return result
+    grouped = paired.groupby(list(keys), dropna=False, sort=False)
+    sales = grouped["sales"].sum()
+    profit = grouped["profit"].sum()
+    margin = profit.div(sales).where(sales.ne(0))
+    aligned = margin.reindex(index)
+    return pd.Series(aligned.to_numpy(), index=index, dtype="Float64")
 
 
 def profit_margin(profit_total: float | None, sales_total: float | None) -> tuple[float | None, str | None]:
@@ -178,6 +288,20 @@ def aggregate_by_order_date(frame: pd.DataFrame, *, period: str = "month") -> pd
     summary["order_count"] = _order_counts(working, period).reindex(summary.index)
     summary.index.name = "period"
     return summary.reset_index()
+
+
+def _profit_coverage(frame: pd.DataFrame) -> tuple[int | None, int | None, float | None]:
+    """Return recorded lines, incomplete lines, and the incomplete share.
+
+    Incomplete profit is missing or non-finite. A recorded zero is recorded.
+    The share is unavailable when profit is absent or the table has no lines.
+    """
+    if "profit" not in frame.columns:
+        return None, None, None
+    recorded = int(frame["profit"].notna().sum())
+    missing = len(frame) - recorded
+    share = missing / len(frame) if len(frame) else None
+    return recorded, missing, share
 
 
 def _total(frame: pd.DataFrame, column: str) -> tuple[float | None, int | None]:

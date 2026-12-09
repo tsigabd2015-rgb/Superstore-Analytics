@@ -4,7 +4,7 @@
 #
 # Do not use this file to replace requirements.txt.
 # requirements.txt remains the full local set, including retained
-# identity, API, database, and predictive packages.
+# identity, API, and database packages.
 # Streamlit Community Cloud reads requirements.txt, not this file.
 streamlit==1.68.0
 pandas==2.3.3

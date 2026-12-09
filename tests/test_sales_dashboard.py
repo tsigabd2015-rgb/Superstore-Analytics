@@ -6,6 +6,7 @@ from datetime import date
 from pathlib import Path
 
 import pandas as pd
+import pytest
 from streamlit.testing.v1 import AppTest
 
 from dashboard.sales_data import build_sales, load_sales
@@ -194,6 +195,164 @@ def test_cache_keeps_dataset_range_and_grain_apart() -> None:
     assert cache["overview|other"] == "kept"
     assert len(cache) == 4
     pd.testing.assert_frame_equal(frame, before)
+
+
+def _comparison(model, title: str):
+    return next(item for item in model.comparisons if item.title == title)
+
+
+def test_comparisons_follow_the_selected_dates_and_withhold_zero_sales_margins() -> None:
+    rows: list[dict[str, object]] = []
+    for index in range(5):
+        rows.append(
+            {
+                "order_id": f"W{index}",
+                "order_date": "2026-01-05",
+                "region": "West",
+                "category": "Furniture",
+                "segment": "Consumer",
+                "sales": 20.0,
+                "profit": 2.0,
+            }
+        )
+        rows.append(
+            {
+                "order_id": f"E{index}",
+                "order_date": "2026-01-08",
+                "region": "East",
+                "category": "Office",
+                "segment": "Corporate",
+                "sales": 10.0,
+                "profit": 5.0,
+            }
+        )
+    rows.append(
+        {
+            "order_id": "Z",
+            "order_date": "2026-01-09",
+            "region": "West",
+            "category": "Supplies",
+            "segment": "Home Office",
+            "sales": 0.0,
+            "profit": 9.0,
+        }
+    )
+    rows.append(
+        {
+            "order_id": "FEB",
+            "order_date": "2026-02-02",
+            "region": "South",
+            "category": "Office",
+            "segment": "Consumer",
+            "sales": 500.0,
+            "profit": 1.0,
+        }
+    )
+    frame = pd.DataFrame(rows)
+    frame["order_date"] = pd.to_datetime(frame["order_date"])
+    january = build_sales(frame, date(2026, 1, 1), date(2026, 1, 31), "month")
+    regions = _comparison(january, "Sales by region")
+    categories = _comparison(january, "Sales by category")
+    segments = _comparison(january, "Sales by customer segment")
+    assert regions.sales_chart is not None and regions.sales_chart.y_secondary
+    assert set(regions.sales_chart.x) == {"West", "East"}
+    assert "West" in " ".join(regions.highlights)
+    assert "East" in " ".join(regions.highlights)
+    assert "South" not in regions.csv_text
+    assert categories.share_chart is not None
+    assert set(categories.share_chart.x) == {"Furniture", "Office", "Supplies"}
+    assert categories.margin_chart is not None
+    margins = dict(zip(categories.margin_chart.x, categories.margin_chart.y, strict=True))
+    assert "Supplies" not in margins
+    assert margins["Office"] == pytest.approx(0.5)
+    assert margins["Furniture"] == pytest.approx(0.1)
+    assert segments.extra_chart is not None
+    order_values = dict(zip(segments.extra_chart.x, segments.extra_chart.y, strict=True))
+    assert order_values["Consumer"] == pytest.approx(20.0)
+    assert order_values["Corporate"] == pytest.approx(10.0)
+    assert order_values["Home Office"] == pytest.approx(0.0)
+    assert "Home Office" not in (segments.margin_chart.x if segments.margin_chart is not None else ())
+    assert any("Furniture" in item for item in january.explanation.investigations)
+    assert not any("South" in item for item in january.explanation.facts)
+    unlabeled = frame.iloc[0:1].copy()
+    unlabeled["region"] = pd.NA
+    unlabeled["category"] = pd.NA
+    unlabeled["segment"] = pd.NA
+    blank = build_sales(unlabeled, date(2026, 1, 1), date(2026, 1, 31), "month")
+    assert _comparison(blank, "Sales by region").sales_chart is None
+    assert _comparison(blank, "Sales by category").display_table.empty
+    assert _comparison(blank, "Sales by customer segment").extra_chart is None
+    small = build_sales(frame.iloc[0:1], date(2026, 1, 1), date(2026, 1, 31), "month")
+    assert "not compared" in " ".join(_comparison(small, "Sales by region").highlights)
+    assert small.explanation.investigations == ()
+
+
+def test_empty_date_range_has_no_trends_growth_or_comparisons() -> None:
+    frame = _lines(["2026-01-01", "2026-02-01"], [10.0, 20.0], ["A", "B"])
+    frame["profit"] = [1.0, 4.0]
+    frame["region"] = ["West", "East"]
+    frame["category"] = ["Furniture", "Office"]
+    frame["segment"] = ["Consumer", "Corporate"]
+    empty = build_sales(frame, date(2026, 3, 1), date(2026, 3, 31), "month")
+    assert any("No order lines fall in the selected dates." in note for note in empty.notes)
+    assert "01 Mar 2026" in empty.notes[0]
+    assert "31 Mar 2026" in empty.notes[0]
+    assert _kpi(empty, "Total Sales").value == "Unavailable"
+    assert _kpi(empty, "Profit Margin").value == "Unavailable"
+    assert empty.trend is None
+    assert empty.growth is None
+    assert empty.profit_trend is None
+    assert empty.calendar_month is None
+    assert empty.calendar_quarter is None
+    assert all(item.sales_chart is None and item.margin_chart is None for item in empty.comparisons)
+    assert empty.explanation.empty or not empty.explanation.facts
+
+
+def test_one_order_line_keeps_that_line_and_hides_growth() -> None:
+    frame = _lines(["2026-01-15"], [12.0], ["A"])
+    frame["profit"] = [3.0]
+    model = build_sales(frame, date(2026, 1, 1), date(2026, 1, 31), "month")
+    assert _kpi(model, "Total Sales").value == "$12.00"
+    assert _kpi(model, "Profit Margin").value == "25.0%"
+    assert model.trend is not None
+    assert model.trend.y == (12.0,)
+    assert model.growth is None
+    assert model.calendar_month is not None
+    assert model.calendar_month.y == (12.0,)
+    assert not any("No order lines fall in the selected dates." in note for note in model.notes)
+
+
+def test_recorded_history_is_unchanged_by_the_empty_range_guard() -> None:
+    model = _full()
+    assert _kpi(model, "Total Sales").value == "$60.00"
+    assert _kpi(model, "Unique Orders").value == "2"
+    assert model.trend is not None
+    assert model.trend.x == ("2026-01", "2026-02")
+    assert model.trend.y == (40.0, 20.0)
+    assert model.calendar_month is not None
+    assert model.calendar_month.x == ("January", "February")
+    assert model.growth is not None
+    assert model.growth.y == (-0.5,)
+
+
+def test_missing_dates_stay_outside_the_selected_range() -> None:
+    frame = pd.DataFrame(
+        {
+            "order_id": ["A", "B", "C"],
+            "order_date": pd.to_datetime(["2026-01-05", None, "not-a-date"], format="mixed", errors="coerce"),
+            "sales": [8.0, 100.0, 50.0],
+            "profit": [2.0, 1.0, 1.0],
+        }
+    )
+    selected = build_sales(frame, date(2026, 1, 1), date(2026, 1, 31), "month")
+    assert _kpi(selected, "Total Sales").value == "$8.00"
+    assert _kpi(selected, "Profit Margin").value == "25.0%"
+    assert selected.trend is not None
+    assert selected.trend.y == (8.0,)
+    undated = build_sales(frame.iloc[1:], date(2026, 1, 1), date(2026, 1, 31), "month")
+    assert undated.trend is None
+    assert undated.calendar_month is None
+    assert any("No order lines fall in the selected dates." in note for note in undated.notes)
 
 
 def test_sales_page_empty_state_filter_and_export() -> None:

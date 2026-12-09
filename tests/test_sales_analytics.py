@@ -15,6 +15,7 @@ from src.analytics.sales import (
     quarterly_sales,
     sales_by_calendar_month,
     sales_by_calendar_quarter,
+    sales_by_segment,
     sales_overview,
     year_over_year_growth,
     yearly_sales,
@@ -239,6 +240,7 @@ def test_missing_dates_and_sales_remain_in_the_line_count() -> None:
     assert month_over_month_growth(undated).empty
     assert extreme_sales_periods(undated).highest_month is None
     assert sales_by_calendar_month(undated).empty
+    assert sales_by_calendar_quarter(undated).empty
 
     partial = pd.DataFrame(
         {
@@ -270,6 +272,19 @@ def test_sales_requires_canonical_datetime_and_numeric_columns() -> None:
     assert unparsed.value.code == "invalid_type"
 
 
+def test_empty_dated_frame_has_no_calendar_pattern() -> None:
+    empty = pd.DataFrame(
+        {
+            "order_date": pd.to_datetime(pd.Series([], dtype="datetime64[ns]")),
+            "sales": pd.Series([], dtype="float"),
+        }
+    )
+    assert sales_by_calendar_month(empty).empty
+    assert sales_by_calendar_quarter(empty).empty
+    assert monthly_sales(empty).empty
+    assert extreme_sales_periods(empty).highest_month is None
+
+
 def test_each_call_leaves_the_input_unchanged() -> None:
     frame = _shop()
     before = frame.copy()
@@ -284,4 +299,42 @@ def test_each_call_leaves_the_input_unchanged() -> None:
     sales_by_calendar_month(frame)
     sales_by_calendar_quarter(frame)
     extreme_sales_periods(frame)
+    sales_by_segment(frame.assign(segment="Consumer"))
     pd.testing.assert_frame_equal(frame, before)
+
+
+def test_segment_sales_keep_line_sales_and_omit_a_zero_sales_margin() -> None:
+    frame = pd.DataFrame(
+        {
+            "order_id": ["A", "A", "B", "C"],
+            "order_date": pd.to_datetime(["2026-01-01", "2026-01-02", "2026-01-03", "2026-01-04"]),
+            "segment": ["Consumer", "Corporate", "Hold", None],
+            "sales": [10.0, 30.0, 0.0, 100.0],
+            "profit": [4.0, 3.0, 5.0, 1.0],
+        }
+    )
+    result = sales_by_segment(frame)
+    table = result.table.set_index("segment")
+    assert list(result.table["segment"]) == ["Corporate", "Consumer", "Hold"]
+    assert table.loc["Consumer", "sales"] == 10.0
+    assert table.loc["Corporate", "sales"] == 30.0
+    assert table.loc["Consumer", "order_count"] == 1
+    assert table.loc["Corporate", "order_count"] == 1
+    assert table.loc["Corporate", "average_order_value"] == 30.0
+    assert table.loc["Consumer", "average_order_value"] == 10.0
+    assert pd.isna(table.loc["Hold", "profit_margin"])
+    assert table.loc["Hold", "average_order_value"] == 0.0
+    assert table.loc["Corporate", "profit_margin"] == pytest.approx(0.1)
+    assert table.loc["Corporate", "sales_share"] == pytest.approx(30 / 140)
+    assert result.excluded_line_count == 1
+    assert "not RFM labels" in (result.note or "")
+
+
+def test_segment_sales_require_segment_and_skip_orders_when_absent() -> None:
+    with pytest.raises(AnalyticsDataError, match="segment and sales"):
+        sales_by_segment(pd.DataFrame({"sales": [1.0]}))
+    result = sales_by_segment(pd.DataFrame({"segment": ["Consumer"], "sales": [8.0]}))
+    assert "order_count" not in result.table.columns
+    assert "average_order_value" not in result.table.columns
+    assert "profit_margin" not in result.table.columns
+    assert result.table.loc[0, "sales_share"] == 1.0

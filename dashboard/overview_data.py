@@ -12,6 +12,7 @@ from datetime import date
 
 import pandas as pd
 
+from dashboard.components.empty_selection import DATE_EMPTY_NOTE
 from dashboard.design import ACCENT, NAVY
 from src.analytics.aggregates import (
     AVERAGE_DISCOUNT_DEFINITION,
@@ -19,10 +20,11 @@ from src.analytics.aggregates import (
     PROFIT_MARGIN_DEFINITION,
     aggregate_by_order_date,
     format_currency,
-    profit_margin,
+    missing_profit_notice,
     summarise_lines,
 )
 from src.analytics.capabilities import available_capability_names
+from src.analytics.explanations import EMPTY_EXPLANATION, Explanation, explain_overview
 from src.analytics.customers import top_customers
 from src.analytics.discounts import discount_overview
 from src.analytics.products import category_performance, top_products
@@ -88,6 +90,7 @@ class OverviewModel:
     insight: str | None = None
     profit_trend: ChartSeries | None = None
     summary_csv: str = ""
+    explanation: Explanation = EMPTY_EXPLANATION
 
 
 def order_date_bounds(frame: pd.DataFrame) -> tuple[date, date] | None:
@@ -177,6 +180,7 @@ def build_overview(frame: pd.DataFrame, start: date, end: date, period: str) -> 
         insight=_insight(scoped),
         profit_trend=_profit_trend(scoped, period, trend),
         summary_csv=_summary_csv(kpis, secondary),
+        explanation=explain_overview(scoped),
     )
 
 
@@ -200,7 +204,7 @@ def _kpis(frame: pd.DataFrame) -> tuple[KpiValue, ...]:
         empty=empty,
         absent_note=_PROFIT_ABSENT,
     )
-    margin_value, margin_note = profit_margin(totals.profit_total, totals.sales_total)
+    margin_value, margin_note = totals.profit_margin, totals.margin_note
     if margin_value is None:
         margin = KpiValue("Profit Margin", "Unavailable", False, margin_note)
     else:
@@ -229,7 +233,31 @@ def _kpis(frame: pd.DataFrame) -> tuple[KpiValue, ...]:
 
 def _secondary(frame: pd.DataFrame) -> tuple[KpiValue, ...]:
     totals = summarise_lines(frame)
-    return (KpiValue("Total Order Lines", f"{totals.line_count:,}", True, None),)
+    lines = KpiValue("Total Order Lines", f"{totals.line_count:,}", True, None)
+    notice = missing_profit_notice(
+        totals.profit_missing_count,
+        totals.profit_recorded_count,
+        totals.line_count,
+    )
+    if notice is None:
+        return (lines,)
+    share = "Unavailable" if totals.profit_missing_share is None else f"{totals.profit_missing_share:.1%}"
+    return (
+        lines,
+        KpiValue("Order Lines with Missing Profit", f"{totals.profit_missing_count:,}", True, notice),
+        KpiValue(
+            "Order Lines with Recorded Profit",
+            f"{totals.profit_recorded_count:,}",
+            True,
+            "A recorded profit of zero is included. Missing and non-finite profit are not.",
+        ),
+        KpiValue(
+            "Missing Profit Coverage",
+            share,
+            totals.profit_missing_share is not None,
+            "Order lines with missing or non-finite profit, divided by all order lines in the selection.",
+        ),
+    )
 
 
 def _discount_kpi(frame: pd.DataFrame) -> KpiValue:
@@ -250,7 +278,7 @@ def _measure(label: str, total: float | None, *, present: bool, empty: bool, abs
     if not present:
         return KpiValue(label, "Unavailable", False, absent_note)
     if total is None:
-        note = "No order lines fall in the selected dates." if empty else "This measure could not be calculated."
+        note = DATE_EMPTY_NOTE if empty else "This measure could not be calculated."
         return KpiValue(label, "Unavailable", False, note)
     return KpiValue(label, _money(total), True, None)
 
@@ -526,7 +554,15 @@ def _range_notes(frame: pd.DataFrame, scoped: pd.DataFrame, start: date, end: da
         elif undated > 1:
             notes.append(f"{undated:,} lines have no order date and are outside this range.")
     if scoped.empty:
-        notes.append("No order lines fall in the selected dates.")
+        notes.append(DATE_EMPTY_NOTE)
+    coverage = summarise_lines(scoped)
+    notice = missing_profit_notice(
+        coverage.profit_missing_count,
+        coverage.profit_recorded_count,
+        coverage.line_count,
+    )
+    if notice:
+        notes.append(notice)
     return notes
 
 

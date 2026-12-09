@@ -8,16 +8,19 @@ import pandas as pd
 import streamlit as st
 
 from dashboard.components.charts import render_series_chart
+from dashboard.components.empty_selection import render_empty_date_notice
 from dashboard.components.export import render_csv_downloads
 from dashboard.components.filters import render_order_date_filter, restore_widget, retain_widget
 from dashboard.components.header import render_heading
-from dashboard.components.insight import render_insight
+from dashboard.components.insight import render_page_reading
 from dashboard.components.kpi import render_kpi_cards
 from dashboard.components.tables import render_data_table
 from dashboard.overview_data import ChartSeries, OverviewRangeError, order_date_bounds, slice_by_order_date
 from dashboard.page_support import render_as_standalone
 from dashboard.product_data import DEFAULT_LIMIT, DEFAULT_THRESHOLD, load_products
 from dashboard.state import capability_for, get_active_dataset, get_analytics_cache
+from src.analytics.aggregates import PROFIT_MARGIN_DEFINITION
+from src.analytics.explanations import DEFAULT_THRESHOLDS
 
 
 def render() -> None:
@@ -67,9 +70,12 @@ def render() -> None:
         st.error(str(exc))
         return
     render_kpi_cards(tuple((item.label, item.value, None if item.available else item.note) for item in model.kpis))
-    render_insight(model.insight)
     for note in model.notes:
         st.caption(note)
+    if render_empty_date_notice(model.notes):
+        _render_product_reference(model)
+        return
+    render_page_reading(model.explanation, model.insight)
     _section("Category performance", model.category_note, (
         model.sales_by_category,
         model.profit_by_category,
@@ -93,6 +99,13 @@ def render() -> None:
     elif model.loss_table.empty:
         st.info("No product has a profit total below zero in the selected filters.")
     else:
+        minimum = DEFAULT_THRESHOLDS.min_group_lines
+        st.caption(
+            "This is every product whose recorded profit total is below zero, "
+            f"including products with fewer than {minimum} order lines. "
+            "These entries are recorded losses. They are not necessarily stable performance patterns. "
+            f"Diagnostic comparisons use at least {minimum} order lines before a product is called underperforming."
+        )
         if model.loss_chart is not None:
             render_series_chart(model.loss_chart)
         render_data_table(model.loss_table, empty_message="No loss-making products are in the selected filters.")
@@ -113,14 +126,20 @@ def render() -> None:
                 render_data_table(model.conflicts, empty_message="No product identity conflicts were found.")
         else:
             st.caption("Product id and product name are both needed before identity conflicts can be checked.")
+    _render_product_reference(model)
+
+
+def _render_product_reference(model) -> None:
+    """Show measure definitions and downloads without the performance charts."""
     with st.expander("How these measures are calculated"):
         st.markdown(
             "\n".join(
                 (
-                    "- Profit margin = Total profit / Total sales.",
+                    f"- {PROFIT_MARGIN_DEFINITION}",
                     "- Distinct products use product id when it is present, and product name otherwise.",
                     "- A product name that maps to more than one product id is an identity conflict, not a commercial ranking.",
-                    "- Loss-making products are products whose recorded profit total is below zero.",
+                    "- Loss-making products are every product whose recorded profit total is below zero, including products with fewer than 5 order lines.",
+                    "- Diagnostic comparisons use at least 5 order lines. The complete loss list does not.",
                 )
             )
         )

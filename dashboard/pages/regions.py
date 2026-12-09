@@ -8,10 +8,11 @@ import pandas as pd
 import streamlit as st
 
 from dashboard.components.charts import render_series_chart
+from dashboard.components.empty_selection import render_empty_date_notice
 from dashboard.components.export import render_csv_downloads
 from dashboard.components.filters import render_order_date_filter, restore_widget, retain_widget
 from dashboard.components.header import render_heading
-from dashboard.components.insight import render_insight
+from dashboard.components.insight import render_page_reading
 from dashboard.components.kpi import render_kpi_cards
 from dashboard.components.tables import render_data_table
 from dashboard.overview_data import OverviewRangeError, order_date_bounds
@@ -24,6 +25,7 @@ from dashboard.region_data import (
     supported_levels,
 )
 from dashboard.state import capability_for, get_active_dataset, get_analytics_cache
+from src.analytics.explanations import DEFAULT_THRESHOLDS
 
 
 def render() -> None:
@@ -31,7 +33,7 @@ def render() -> None:
     render_heading(
         "Analytics",
         "Regional Analytics",
-        "Recorded country, region, state, and city names for the selected filters.",
+        "Recorded country, region, state, and city performance for the selected filters.",
     )
     dataset = get_active_dataset()
     if dataset is None:
@@ -71,9 +73,11 @@ def render() -> None:
         st.error(str(exc))
         return
     render_kpi_cards(tuple((item.label, item.value, item.note) for item in model.kpis))
-    render_insight(model.insight)
     for note in model.notes:
         st.caption(note)
+    if render_empty_date_notice(model.notes):
+        return
+    render_page_reading(model.explanation, model.insight)
     st.markdown("**Geographic performance**")
     _charts((model.margin_chart, model.quantity_chart, model.sales_contribution, model.profit_contribution, model.cumulative))
     render_data_table(model.performance_table, empty_message="No recorded location is in the selected filters.")
@@ -85,9 +89,26 @@ def render() -> None:
     elif model.loss_table.empty:
         st.info("No location has a profit total below zero in the selected filters.")
     else:
+        minimum = DEFAULT_THRESHOLDS.min_group_lines
+        st.caption(
+            "This is every selected-level location whose recorded profit total is below zero, "
+            f"including locations with fewer than {minimum} order lines. "
+            "These entries are recorded losses. They are not necessarily stable performance patterns. "
+            f"Diagnostic comparisons use at least {minimum} order lines before a location is called underperforming."
+        )
         if model.loss_chart is not None:
             render_series_chart(model.loss_chart)
         render_data_table(model.loss_table, empty_message="No loss-making locations are in the selected filters.")
+    if model.diagnostic_table is not None:
+        st.markdown("**Profitability diagnostics**")
+        if model.diagnostic_note:
+            st.caption(model.diagnostic_note)
+        for line in model.diagnostic_highlights:
+            st.caption(line)
+        render_data_table(
+            model.diagnostic_table,
+            empty_message="No region, state, or city meets the line-count and sales rules for a profitability comparison.",
+        )
     st.markdown("**Missing geography**")
     st.caption(
         "Named sales stay with the recorded place. Sales with no recorded name stay in the reconciliation "
@@ -104,6 +125,7 @@ def render() -> None:
             ("Download selected geographic performance", "selected_geographic_performance.csv", model.selected_csv),
             ("Download loss-making locations", "loss_making_locations.csv", model.loss_csv),
             ("Download geographic contribution", "geographic_contribution.csv", model.contribution_csv),
+            ("Download profitability diagnostics", "geographic_profitability_diagnostics.csv", model.diagnostic_csv),
         )
         if item[2] is not None
     )

@@ -38,7 +38,7 @@ COLUMN_GUIDE: dict[str, tuple[str, str]] = {
     ),
     "Order Date": (
         "Calendar date the order was placed, stored as month/day/year text.",
-        "Sales trends, seasonality, and forecasting.",
+        "Historical sales trends and seasonality.",
     ),
     "Ship Date": (
         "Calendar date the order shipped, stored as month/day/year text.",

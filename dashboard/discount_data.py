@@ -12,6 +12,7 @@ from datetime import date
 
 import pandas as pd
 
+from dashboard.components.empty_selection import note_for_empty_selection
 from dashboard.overview_data import ChartSeries, KpiValue, slice_by_order_date
 from src.analytics.discounts import (
     DEFAULT_DISCOUNT_BANDS,
@@ -20,12 +21,20 @@ from src.analytics.discounts import (
     discount_band_performance,
     discount_by_category,
     discount_by_customer_segment,
+    discount_by_product,
     discount_by_region,
     discount_distribution,
     discount_overview,
     discount_profitability,
 )
-from src.analytics.aggregates import AVERAGE_DISCOUNT_DEFINITION, PROFIT_MARGIN_DEFINITION, format_currency
+from src.analytics.aggregates import (
+    AVERAGE_DISCOUNT_DEFINITION,
+    PROFIT_MARGIN_DEFINITION,
+    format_currency,
+    missing_profit_notice,
+    summarise_lines,
+)
+from src.analytics.explanations import DEFAULT_THRESHOLDS, EMPTY_EXPLANATION, Explanation, explain_discounts
 from src.analytics.input import AnalyticsDataError
 
 DISTRIBUTION_CHART_LIMIT = 12
@@ -91,6 +100,14 @@ class DiscountModel:
     region_csv: str
     segment_csv: str
     insight: str | None = None
+    explanation: Explanation = EMPTY_EXPLANATION
+    segment_margin: ChartSeries | None = None
+    segment_discounted_sales: ChartSeries | None = None
+    product_table: pd.DataFrame | None = None
+    product_chart: ChartSeries | None = None
+    product_note: str | None = None
+    product_highlights: tuple[str, ...] = ()
+    product_csv: str = ""
 
 
 def default_band_text() -> str:
@@ -217,6 +234,12 @@ def build_discounts(
     categories = discount_by_category(scoped, bands)
     regions = discount_by_region(scoped, bands)
     segments = discount_by_customer_segment(scoped, bands)
+    products = discount_by_product(scoped, bands)
+    product_table, product_highlights, product_note = _product_view(
+        products.table,
+        products.note,
+        overview.profit_margin,
+    )
     grouped = len(distribution.table) > DISTRIBUTION_CHART_LIMIT
     chart_source = band_result.table if grouped else distribution.table
     chart_label = "discount_band" if grouped else "discount"
@@ -262,7 +285,28 @@ def build_discounts(
         segment_table=segments.table,
         segment_sales=_column(segments.table, "segment", "sales", "Sales by customer segment", "Sales", False),
         segment_discount=_column(segments.table, "segment", "average_discount", "Average discount by customer segment", "Average discount", False),
-        segment_note=segments.note,
+        segment_margin=_column(segments.table, "segment", "profit_margin", "Profit margin by customer segment", "Profit margin", True),
+        segment_discounted_sales=_column(
+            segments.table,
+            "segment",
+            "discounted_sales_share",
+            "Discounted sales contribution by segment",
+            "Discounted sales contribution",
+            True,
+        ),
+        segment_note=_segment_note(segments.note),
+        product_table=product_table,
+        product_chart=_column(
+            product_table.head(10),
+            _product_axis(product_table),
+            "average_discount",
+            "Highest average discounts by product",
+            "Average discount",
+            False,
+        ),
+        product_note=product_note,
+        product_highlights=product_highlights,
+        product_csv=product_table.to_csv(index=False),
         overview_csv=_overview_csv(overview),
         distribution_csv=distribution.table.to_csv(index=False),
         band_csv=band_result.table.to_csv(index=False),
@@ -270,6 +314,7 @@ def build_discounts(
         region_csv=regions.table.to_csv(index=False),
         segment_csv=segments.table.to_csv(index=False),
         insight=_insight(positive, negative),
+        explanation=explain_discounts(scoped, bands),
     )
 
 
@@ -293,7 +338,12 @@ def _kpis(overview: object, has_profit: bool) -> tuple[KpiValue, ...]:
     if has_profit:
         profit = _money("Total Profit", overview.profit_total, None)
         margin = (
-            KpiValue("Overall Profit Margin", "Unavailable", False, "Profit margin is undefined because sales are zero or were not recorded.")
+            KpiValue(
+                "Overall Profit Margin",
+                "Unavailable",
+                False,
+                overview.margin_note or "Profit margin is undefined because sales are zero or were not recorded.",
+            )
             if overview.profit_margin is None
             else KpiValue("Overall Profit Margin", f"{overview.profit_margin:.1%}", True, PROFIT_MARGIN_DEFINITION)
         )
@@ -350,8 +400,17 @@ def _notes(
         notes.append(f"Category: {category}.")
     if region:
         notes.append(f"Region: {region}.")
-    if scoped.empty:
-        notes.append("No order lines match the selected filters.")
+    empty_note = note_for_empty_selection(frame, scoped, start, end)
+    if empty_note:
+        notes.append(empty_note)
+    coverage = summarise_lines(scoped)
+    notice = missing_profit_notice(
+        coverage.profit_missing_count,
+        coverage.profit_recorded_count,
+        coverage.line_count,
+    )
+    if notice:
+        notes.append(notice)
     if grouped:
         notes.append(
             "The discount-value chart groups accepted discounts into the configured bands because many values are recorded. "
@@ -404,6 +463,8 @@ def _column(
             if measure in {"average_discount", "median_discount"}
             else PROFIT_MARGIN_DEFINITION
             if measure == "profit_margin"
+            else "Profit contribution is group profit divided by selected profit. It is shown only when selected profit is positive."
+            if measure == "profit_share"
             else None
         ),
         y_format=(
@@ -500,6 +561,97 @@ def _boundary(band: DiscountBand) -> str:
     if band.upper is None:
         return f"{band.name}: greater than {band.lower:g}"
     return f"{band.name}: greater than {band.lower:g} and at most {band.upper:g}"
+
+
+def _segment_note(engine_note: str | None) -> str:
+    definition = (
+        f"{AVERAGE_DISCOUNT_DEFINITION} "
+        "The mean is calculated on order lines, not on customers or orders. "
+        "Missing and invalid discounts are excluded and are not treated as zero. "
+        "Discounted sales contribution is sales on lines with an accepted discount above zero, divided by selected sales. "
+        "It is omitted when selected sales are zero. "
+        "An order is counted in a segment only when every included line shares that segment. "
+        f"{PROFIT_MARGIN_DEFINITION} {_CAUSAL_NOTE}"
+    )
+    if engine_note:
+        return f"{engine_note} {definition}"
+    return definition
+
+
+def _product_view(
+    table: pd.DataFrame,
+    engine_note: str | None,
+    selection_margin: float | None,
+) -> tuple[pd.DataFrame, tuple[str, ...], str]:
+    minimum = DEFAULT_THRESHOLDS.min_group_lines
+    note = (
+        f"Products with fewer than {minimum} order lines are omitted from this table and chart. "
+        f"{AVERAGE_DISCOUNT_DEFINITION} "
+        "Quantity is the sum of recorded line quantity. "
+        f"{PROFIT_MARGIN_DEFINITION} "
+        "A margin is omitted when product sales are zero or profit was not recorded. "
+        f"{_CAUSAL_NOTE}"
+    )
+    if engine_note:
+        note = f"{engine_note} {note}"
+    if table.empty or "line_count" not in table.columns:
+        return table, (), note
+    eligible = table.loc[table["line_count"].ge(minimum)].copy()
+    if "average_discount" in eligible.columns:
+        eligible = eligible.sort_values(
+            ["average_discount", "sales"],
+            ascending=[False, False],
+            na_position="last",
+            kind="mergesort",
+        )
+    eligible = eligible.reset_index(drop=True)
+    highlights: list[str] = []
+    ranked = eligible.loc[eligible["average_discount"].notna()] if "average_discount" in eligible.columns else eligible.iloc[0:0]
+    if not ranked.empty:
+        top = ranked.iloc[0]
+        highlights.append(
+            f"{_product_name(top)} has the highest average recorded discount in this table at {float(top.average_discount):.3f}."
+        )
+    if "profit" in eligible.columns:
+        losses = eligible.loc[eligible["profit"].lt(0)]
+        if not losses.empty:
+            names = ", ".join(_product_name(row) for row in losses.head(3).itertuples(index=False))
+            highlights.append(
+                f"{len(losses)} product{'s' if len(losses) != 1 else ''} in this table "
+                f"{'have' if len(losses) != 1 else 'has'} negative recorded profit. Examples: {names}."
+            )
+    if selection_margin is not None and {"profit_margin", "sales"}.issubset(eligible.columns):
+        defined = eligible.loc[eligible["profit_margin"].notna() & eligible["sales"].gt(0)]
+        weak = defined.loc[defined["profit_margin"].le(selection_margin - DEFAULT_THRESHOLDS.margin_gap)]
+        if not weak.empty:
+            chosen = weak.sort_values(["sales", "profit_margin"], ascending=[False, True], kind="mergesort").iloc[0]
+            highlights.append(
+                f"{_product_name(chosen)} has {format_currency(float(chosen.sales))} of sales and a recorded margin of "
+                f"{float(chosen.profit_margin):.1%}, at least {DEFAULT_THRESHOLDS.margin_gap:.0%} below the selection margin of {selection_margin:.1%}."
+            )
+    omitted = int(table["line_count"].lt(minimum).sum())
+    if omitted:
+        note += f" {omitted} product{'s' if omitted != 1 else ''} omitted for having fewer than {minimum} lines."
+    return eligible, tuple(highlights), note
+
+
+def _product_axis(table: pd.DataFrame) -> str:
+    if "product_id" in table.columns:
+        return "product_id"
+    return "product_name"
+
+
+def _product_name(row: object) -> str:
+    conflict = bool(getattr(row, "name_conflict", False))
+    name = getattr(row, "product_name", None)
+    identity = getattr(row, "product_id", None)
+    if name is not None and not pd.isna(name) and not conflict:
+        if identity is None or pd.isna(identity) or str(identity) == str(name):
+            return str(name)
+        return f"{name} ({identity})"
+    if identity is not None and not pd.isna(identity):
+        return str(identity)
+    return str(name)
 
 
 def _empty() -> pd.DataFrame:

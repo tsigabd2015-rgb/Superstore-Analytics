@@ -12,8 +12,10 @@ from datetime import date
 
 import pandas as pd
 
+from dashboard.components.empty_selection import note_for_empty_selection
 from dashboard.overview_data import ChartSeries, KpiValue, slice_by_order_date
-from src.analytics.aggregates import PROFIT_MARGIN_DEFINITION, format_currency
+from src.analytics.aggregates import PROFIT_MARGIN_DEFINITION, format_currency, missing_profit_notice, summarise_lines
+from src.analytics.explanations import DEFAULT_THRESHOLDS, EMPTY_EXPLANATION, Explanation, explain_regions
 from src.analytics.regions import (
     LocationGrouping,
     bottom_locations,
@@ -80,6 +82,11 @@ class RegionModel:
     loss_csv: str | None
     contribution_csv: str
     insight: str | None = None
+    explanation: Explanation = EMPTY_EXPLANATION
+    diagnostic_table: pd.DataFrame | None = None
+    diagnostic_highlights: tuple[str, ...] = ()
+    diagnostic_note: str | None = None
+    diagnostic_csv: str | None = None
 
 
 def supported_levels(columns: object) -> tuple[tuple[str, str], ...]:
@@ -237,6 +244,8 @@ def build_regions(
         loss_csv=None if losses is None else losses.to_csv(index=False),
         contribution_csv=contribution.table.to_csv(index=False),
         insight=_insight(selected.table, chosen),
+        explanation=explain_regions(scoped, level=chosen),
+        **_diagnostic_fields(groupings, overview.profit_margin, has_profit),
     )
 
 
@@ -267,7 +276,12 @@ def _kpis(overview: object, level: str, has_profit: bool) -> tuple[KpiValue, ...
     if has_profit:
         profit = _money("Total Geographic Profit", overview.profit_total, None)
         margin = (
-            KpiValue("Overall Profit Margin", "Unavailable", False, "Profit margin is undefined because sales are zero or were not recorded.")
+            KpiValue(
+                "Overall Profit Margin",
+                "Unavailable",
+                False,
+                overview.margin_note or "Profit margin is undefined because sales are zero or were not recorded.",
+            )
             if overview.profit_margin is None
             else KpiValue("Overall Profit Margin", f"{overview.profit_margin:.1%}", True, PROFIT_MARGIN_DEFINITION)
         )
@@ -360,8 +374,17 @@ def _notes(
         notes.append(f"Country: {country}.")
     if region_token:
         notes.append(_region_note(region_token, "country" in frame.columns))
-    if scoped.empty:
-        notes.append("No order lines match the selected filters.")
+    empty_note = note_for_empty_selection(frame, scoped, start, end)
+    if empty_note:
+        notes.append(empty_note)
+    coverage = summarise_lines(scoped)
+    notice = missing_profit_notice(
+        coverage.profit_missing_count,
+        coverage.profit_recorded_count,
+        coverage.line_count,
+    )
+    if notice:
+        notes.append(notice)
     if overview_note:
         notes.append(overview_note)
     if performance_note:
@@ -426,6 +449,8 @@ def _column(table: pd.DataFrame | None, measure: str, title: str, y_title: str) 
         note=(
             f"{PROFIT_MARGIN_DEFINITION} A dash means that geographic value was not recorded. It is not a place name."
             if measure == "profit_margin"
+            else "Profit contribution is location profit divided by selected profit. It is shown only when selected profit is positive."
+            if measure == "profit_share"
             else "A dash means that geographic value was not recorded. It is not a place name."
         ),
         y_format="percent" if percent else "number",
@@ -505,6 +530,142 @@ def _csv(grouping: LocationGrouping | None) -> str | None:
     if grouping is None:
         return None
     return grouping.table.to_csv(index=False)
+
+
+def _diagnostic_fields(
+    groupings: dict[str, LocationGrouping | None],
+    selection_margin: float | None,
+    has_profit: bool,
+) -> dict[str, object]:
+    columns = ["level", "location", "role", "sales", "profit", "profit_margin", "sales_share", "order_count", "line_count"]
+    if not has_profit:
+        return {
+            "diagnostic_table": pd.DataFrame(columns=columns),
+            "diagnostic_highlights": (),
+            "diagnostic_note": "Profit was not recorded, so margin and loss are omitted. Profit is not calculated from cost.",
+            "diagnostic_csv": None,
+        }
+    minimum = DEFAULT_THRESHOLDS.min_group_lines
+    rows: list[dict[str, object]] = []
+    highlights: list[str] = []
+    omitted = 0
+    for level in ("region", "state", "city"):
+        grouping = groupings.get(level)
+        if grouping is None or grouping.table.empty:
+            continue
+        labeled = _diagnostic_rows(grouping)
+        eligible = [row for row in labeled if int(row["line_count"]) >= minimum]
+        omitted += sum(1 for row in labeled if 0 < int(row["line_count"]) < minimum)
+        if len(eligible) < 2:
+            highlights.append(
+                f"{level.capitalize()}: fewer than two locations have at least {minimum} lines, "
+                "so underperforming and stronger locations are not compared."
+            )
+            continue
+        negatives = [row for row in eligible if _diagnostic_number(row.get("profit")) is not None and _diagnostic_number(row["profit"]) < 0]
+        weak = []
+        if selection_margin is not None:
+            for row in eligible:
+                margin = _diagnostic_number(row.get("profit_margin"))
+                sales = _diagnostic_number(row.get("sales"))
+                share = _diagnostic_number(row.get("sales_share"))
+                profit = _diagnostic_number(row.get("profit"))
+                if margin is None or sales in (None, 0) or share is None or (profit is not None and profit < 0):
+                    continue
+                if share >= DEFAULT_THRESHOLDS.material_sales_share and selection_margin - margin >= DEFAULT_THRESHOLDS.margin_gap:
+                    weak.append(row)
+        flagged = {str(row["location"]) for row in negatives + weak}
+        stronger = [
+            row
+            for row in eligible
+            if row["location"] not in flagged
+            and _diagnostic_number(row.get("profit_margin")) is not None
+            and _diagnostic_number(row.get("sales")) not in (None, 0)
+        ]
+        comparison = max(stronger, key=lambda row: (_diagnostic_number(row["profit_margin"]) or 0, str(row["location"]))) if stronger and flagged else None
+        for row in negatives:
+            rows.append({**row, "role": "Negative profit"})
+        for row in weak:
+            rows.append({**row, "role": "Weak margin"})
+        if comparison is not None:
+            rows.append({**comparison, "role": "Stronger comparison"})
+        if negatives:
+            names = ", ".join(str(row["location"]) for row in negatives[:3])
+            highlights.append(
+                f"{level.capitalize()}: {len(negatives)} location{'s' if len(negatives) != 1 else ''} "
+                f"with at least {minimum} lines {'have' if len(negatives) != 1 else 'has'} negative recorded profit. "
+                f"Examples: {names}. Negative profit is a total below zero. It is not a weak positive margin."
+            )
+        if weak:
+            chosen = min(weak, key=lambda row: (_diagnostic_number(row["profit_margin"]) or 0, str(row["location"])))
+            highlights.append(
+                f"{level.capitalize()}: {chosen['location']} accounts for {_diagnostic_number(chosen['sales_share']):.1%} of selected sales "
+                f"with a recorded margin of {_diagnostic_number(chosen['profit_margin']):.1%}"
+                + (f", compared with {selection_margin:.1%} for the selection." if selection_margin is not None else ".")
+                + " This describes the selected lines. It does not identify a cause."
+            )
+        if comparison is not None:
+            highlights.append(
+                f"{level.capitalize()}: {comparison['location']} is a stronger comparison, "
+                f"with a recorded margin of {_diagnostic_number(comparison['profit_margin']):.1%}."
+            )
+    note = (
+        f"A location is listed only when it has at least {minimum} order lines. "
+        f"A weak margin also needs at least {DEFAULT_THRESHOLDS.material_sales_share:.0%} of selected sales "
+        f"and a margin at least {DEFAULT_THRESHOLDS.margin_gap:.0%} below the selection. "
+        f"{PROFIT_MARGIN_DEFINITION} Margin is omitted when sales are zero. Missing profit is not treated as zero. "
+        "These figures describe the selected lines. They do not identify a cause."
+    )
+    if omitted:
+        note += f" {omitted} location{'s' if omitted != 1 else ''} {'were' if omitted != 1 else 'was'} left out for having fewer than {minimum} lines."
+    table = pd.DataFrame(rows, columns=columns) if rows else pd.DataFrame(columns=columns)
+    return {
+        "diagnostic_table": table,
+        "diagnostic_highlights": tuple(highlights),
+        "diagnostic_note": note,
+        "diagnostic_csv": table.to_csv(index=False),
+    }
+
+
+def _diagnostic_rows(grouping: LocationGrouping) -> list[dict[str, object]]:
+    rows: list[dict[str, object]] = []
+    keys = grouping.grouping
+    level = keys[-1] if keys else ""
+    for record in grouping.table.to_dict(orient="records"):
+        parts: list[str] = []
+        missing = False
+        for key in keys:
+            value = record.get(key)
+            if value is None or pd.isna(value):
+                missing = True
+                break
+            parts.append(str(value))
+        if missing or not parts:
+            continue
+        sales = record.get("sales")
+        profit = record.get("profit")
+        margin = record.get("profit_margin")
+        share = record.get("sales_share")
+        orders = record.get("order_count")
+        rows.append(
+            {
+                "level": level,
+                "location": " · ".join(parts),
+                "sales": None if sales is None or pd.isna(sales) else float(sales),
+                "profit": None if profit is None or pd.isna(profit) else float(profit),
+                "profit_margin": None if margin is None or pd.isna(margin) else float(margin),
+                "sales_share": None if share is None or pd.isna(share) else float(share),
+                "order_count": None if orders is None or pd.isna(orders) else int(orders),
+                "line_count": int(record.get("line_count") or 0),
+            }
+        )
+    return rows
+
+
+def _diagnostic_number(value: object) -> float | None:
+    if value is None or pd.isna(value):
+        return None
+    return float(value)
 
 
 def _empty() -> pd.DataFrame:
