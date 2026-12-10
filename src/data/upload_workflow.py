@@ -9,14 +9,18 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, replace
+from typing import Mapping
 
 import pandas as pd
 
 from src.data.file_loader import LoadedTable
+from src.data.quality import RetailValidation, validate_retail_quality
 from src.data.schema import (
+    EXPLICIT_DATE_FORMATS,
     FieldType,
     ValidationMessage,
     field_metadata,
+    mapping_feedback,
     suggest_column_mapping,
     validate_upload,
 )
@@ -111,9 +115,7 @@ class DateFormatOption:
 
 DATE_FORMAT_OPTIONS: tuple[DateFormatOption, ...] = (
     DateFormatOption("Automatic (unambiguous dates only)", None),
-    DateFormatOption("MM/DD/YYYY", "%m/%d/%Y"),
-    DateFormatOption("DD/MM/YYYY", "%d/%m/%Y"),
-    DateFormatOption("YYYY-MM-DD", "%Y-%m-%d"),
+    *(DateFormatOption(label, pattern) for label, pattern in EXPLICIT_DATE_FORMATS),
 )
 DATE_PREVIEW_ROWS = 8
 _DATE_PREVIEW_COLUMNS = (
@@ -123,6 +125,20 @@ _DATE_PREVIEW_COLUMNS = (
     "Interpreted date",
     "Result",
 )
+
+
+@dataclass(frozen=True)
+class UploadSessionReport:
+    """Quality result stored for the upload screen.
+
+    ``ready`` means the dataset can be staged for a later phase. Warnings are
+    ready only after explicit acceptance. This object does not replace the
+    public Sample Superstore dataset.
+    """
+
+    ready: bool
+    canonical_frame: pd.DataFrame | None
+    quality: RetailValidation
 
 
 @dataclass(frozen=True)
@@ -331,11 +347,92 @@ def review_upload(
         )
         return _report(frame, None, pending, mapping, date_format)
     messages = pending + validated.messages
-    if not pending and not any(message.code in _MAPPING_ERROR_CODES for message in validated.messages):
-        optional = _optional_warning(mapping)
-        if optional is not None:
-            messages = (*messages, optional)
+    feedback = mapping_feedback(list(frame.columns), mapping)
+    warnings = tuple(message for message in feedback if message.level == "warning")
+    notices = tuple(message for message in feedback if message.level == "info")
+    messages = (*messages, *warnings)
+    mapping_blocked = pending or any(message.code in _MAPPING_ERROR_CODES for message in validated.messages)
+    if not mapping_blocked:
+        messages = (*messages, *notices)
     return _report(frame, validated.canonical_frame, messages, mapping, date_format)
+
+
+def session_report_for(
+    frame: pd.DataFrame,
+    assignments: tuple[ColumnAssignment, ...],
+    *,
+    date_format: str | None = None,
+    accept_warnings: bool = False,
+) -> UploadSessionReport:
+    """Run the retail quality engine for the current mapping.
+
+    The input frame is not modified. Warning acceptance is recorded on the
+    quality result and does not delete issues.
+    """
+    quality = validate_retail_quality(frame, accepted_mapping(assignments), date_format=date_format)
+    if accept_warnings:
+        quality = quality.with_warning_acceptance(True)
+    return UploadSessionReport(
+        ready=quality.publishable,
+        canonical_frame=None if quality.canonical_frame is None else quality.canonical_frame.copy(),
+        quality=quality,
+    )
+
+
+def interpreted_date_preview(
+    frame: pd.DataFrame,
+    mapping: Mapping[str, str],
+    canonical: pd.DataFrame | None,
+    *,
+    limit: int = DATE_PREVIEW_ROWS,
+) -> pd.DataFrame:
+    """Show original date text beside the parsed canonical date.
+
+    Args:
+        frame: Uploaded table. It is not modified.
+        mapping: Accepted source column to canonical field.
+        canonical: Canonical copy from quality validation.
+        limit: Maximum source rows to include.
+
+    Returns:
+        A display table. Missing and unparsed dates stay blank in the
+        interpreted column.
+    """
+    columns = list(_DATE_PREVIEW_COLUMNS)
+    if canonical is None:
+        return pd.DataFrame(columns=columns)
+    date_pairs = [
+        (source, field_name)
+        for source, field_name in mapping.items()
+        if _FIELD_SPECS[field_name].data_type is FieldType.DATE
+    ]
+    rows: list[dict[str, str]] = []
+    shown = 0
+    for index in frame.index:
+        if shown >= limit or not date_pairs:
+            break
+        for source, field_name in date_pairs:
+            original = frame.at[index, source]
+            text = _blank_text(original)
+            if text is None:
+                interpreted, result = "", "Missing"
+            else:
+                parsed = canonical.at[index, field_name]
+                if pd.isna(parsed):
+                    interpreted, result = "", "Not interpreted"
+                else:
+                    interpreted, result = str(pd.Timestamp(parsed).date()), "Interpreted"
+            rows.append(
+                {
+                    "Field": field_name,
+                    "Source column": source,
+                    "Original value": "" if text is None else text,
+                    "Interpreted date": interpreted,
+                    "Result": result,
+                }
+            )
+        shown += 1
+    return pd.DataFrame(rows, columns=columns)
 
 
 def canonical_field_names() -> tuple[str, ...]:
@@ -484,27 +581,6 @@ def _classify_unparsed_date(value: str, date_format: str | None) -> tuple[str, s
     if "ambiguous calendar date" in detail:
         return "", "Ambiguous"
     return "", "Not interpreted"
-
-
-def _optional_warning(mapping: dict[str, str]) -> ValidationMessage | None:
-    mapped = set(mapping.values())
-    missing = [
-        field.name
-        for field in field_metadata()
-        if not field.required and field.name not in mapped
-    ]
-    if not missing:
-        return None
-    return ValidationMessage(
-        "warning",
-        "optional_unmapped",
-        None,
-        (
-            "Optional fields without a column: "
-            + ", ".join(missing)
-            + ". Analytics that depend on them stay unavailable."
-        ),
-    )
 
 
 def _guidance(

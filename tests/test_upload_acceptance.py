@@ -288,7 +288,6 @@ def test_mapping_changes_do_not_reload_and_validation_follows_the_mapping(monkey
     ).run()
     assert calls["load"] == 1
     next(button for button in app.button if button.label == "Continue").click().run()
-    next(button for button in app.button if button.label == "Continue").click().run()
     notes = next(box for box in app.selectbox if box.label == "Canonical field for Notes")
     notes.set_value("customer_name").run()
     assert calls["load"] == 1
@@ -324,7 +323,7 @@ def test_date_format_change_refreshes_validation_without_reloading(monkeypatch: 
         "orders.csv",
         b"Order Date,Sales\n11/8/2016,261.96\n",
     ).run()
-    for _ in range(3):
+    for _ in range(2):
         next(button for button in app.button if button.label == "Continue").click().run()
     _choose_date_format(app, "MM/DD/YYYY")
     assert calls["load"] == 1
@@ -335,7 +334,8 @@ def test_date_format_change_refreshes_validation_without_reloading(monkeypatch: 
     assert _preview_contains(app, "2016-08-11")
     _choose_date_format(app, "Automatic (unambiguous dates only)")
     assert calls["load"] == 1
-    assert any(item.value and "not guessed" in str(item.value) for item in app.warning)
+    messages = list(app.warning) + list(app.error)
+    assert any(item.value and "not guessed" in str(item.value) for item in messages)
     assert {metric.label: str(metric.value) for metric in app.metric}["Rows with errors"] == "1"
 
 

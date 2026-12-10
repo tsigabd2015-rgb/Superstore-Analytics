@@ -5,23 +5,48 @@ Superstore Analytics is a local Streamlit application. It shows descriptive, dia
 ## Application structure
 
 ```text
-dashboard/app.py                 Entry point. Sets the page and opens one section.
-dashboard/canonical_loader.py    Reads and validates the cleaned CSV.
+dashboard/app.py                 Entry point. Opens one section or the upload screen.
+dashboard/canonical_loader.py    Reads and validates the cleaned sample CSV.
 dashboard/layout.py              Theme and sidebar.
-dashboard/state.py               Session dataset and cache keys.
+dashboard/state.py               The one active dataset for this session, plus cache keys.
+dashboard/upload_page.py         Upload, mapping, validation, preview, and publication.
 dashboard/pages/                 Seven public sections. Only these files are routes.
-dashboard/components/            Shared widgets.
+dashboard/components/            Shared widgets. The sidebar lives in components/sidebar.py.
 dashboard/*_data.py              Turns analytics results into cards, charts, and notes.
-dashboard/legacy_pages/          Retained upload and settings modules. Not in the sidebar.
+dashboard/legacy_pages/          Retained screens, including a standalone upload entry. Not routes.
 src/analytics/                   Measures. They do not read files or draw charts.
-src/data/                        Schema, inspection, SQLite load, and cleaning.
+src/data/                        Schema, file reading, validation, cleaning, and the optional SQLite path.
 src/config.py                    Paths and logging. Does not create dataset files.
 tests/                           pytest modules for analytics, pages, and data scripts.
 ```
 
-Streamlit 1.68 treats every Python file under `dashboard/pages/`, other than `__init__.py`, as a route beside `app.py`. Upload, data-management, and settings modules stay in `dashboard/legacy_pages/` so they are not routes. The public shell does not import them. `.streamlit/config.toml` sets `showSidebarNavigation = false`, so the navy sidebar is the only navigation.
+Streamlit 1.68 treats every Python file under `dashboard/pages/`, other than `__init__.py`, as a route beside `app.py`. The upload screen stays in `dashboard/upload_page.py`. A standalone copy of that screen also lives in `dashboard/legacy_pages/data_upload.py`. Neither file is under `dashboard/pages/`, so neither becomes an eighth route. Data-management and settings stay in `dashboard/legacy_pages/` for the same reason. `.streamlit/config.toml` sets `showSidebarNavigation = false`, so the navy sidebar is the only navigation.
 
-`dashboard/app.py` imports the canonical loader, the layout, and `dashboard.pages`. It does not import a forecasting module.
+`dashboard/app.py` imports the canonical loader, the layout, and `dashboard.pages`. It imports `dashboard.upload_page` only after **Upload retailer data** is chosen. It does not import a forecasting module.
+
+## Active dataset and retailer upload
+
+A browser session holds one active table. A new session loads the cleaned Sample Superstore CSV through `publish_canonical_dataset()` and stores a copy on `st.session_state["active_dataset"]`. The sample file itself is cached for the process with `st.cache_data`. Each session receives its own copy. Retailer rows are not put in that cache.
+
+The sidebar radio lists the seven sections. Under the dataset indicator, **Upload retailer data** sets `show_retailer_upload`. The main area then renders `render_upload_page()` instead of the selected section. **Back to the seven sections**, or a change of section, clears that flag. The seven labels do not change.
+
+The upload screen runs five steps:
+
+1. **Upload.** `src/data/file_loader.py` reads CSV or `.xlsx` into text cells. The source bytes are not rewritten. `.xls` is implemented behind `xlrd` 2.0.1 or newer. That package is not installed in the current environment and is not a project dependency, so `.xls` is not available here. `.xlsx` needs `openpyxl`.
+2. **Map.** `src/data/schema.py` suggests a field from an exact alias after case and separator normalisation. Ambiguous headers and two columns that match one field stay unmapped until the user confirms a choice. `src/data/upload_workflow.py` rejects a second column aimed at a field that is already taken. Optional columns may stay unmapped. `order_date` and `sales` are required. `order_id` and `profit` are conditional. The other canonical fields, including `cost`, are optional.
+3. **Validate.** `validate_retail_quality()` returns errors, warnings, and informational notices. Errors block publication. Warnings block it until **I have reviewed the warnings and accept them** is ticked. Informational notices do not block it. The input frame is not mutated, and rows are not dropped. The findings can be downloaded as CSV text. Nothing in that export is written to disk.
+4. **Preview.** The screen shows the original columns and the canonical copy, including interpreted dates. The canonical table is a transformed copy.
+5. **Confirm.** **Publish for the next phase** calls `stage_pending_publication()` and then `activate_pending_publication()`. The second call copies the canonical frame into `active_dataset`, marks it as a retailer upload, and clears the analytics cache and saved filters. A later rerun of `publish_canonical_dataset()` leaves that retailer dataset in place. It does not write the sample CSV, the processed file, or SQLite.
+
+The sidebar indicator, from `describe_active_dataset()`, shows the dataset title, name, row count, column count, order-date range when `order_date` has values, and the type. It does not include source cells. When the active dataset is a retailer upload, **Restore Sample Superstore** calls `restore_sample_dataset()`. That reads the cleaned CSV again, copies it into the session, drops the staged upload, and clears the same cache and filters. The upload screen has the same button.
+
+`clear_dataset_view()` replaces `analytics_cache` and removes remembered filter keys, including keys kept for navigation and the page filter widgets. The date widget key also includes a hash of the dataset id, so a new dataset starts on its own earliest and latest order dates rather than the previous dataset's range.
+
+Each of the seven pages calls `get_active_dataset()` and passes `dataset.frame` to its builder. The builder calls `src/analytics/`. `src/analytics/capabilities.py` decides which analyses the columns support. A page whose capability is missing stays open and explains the missing fields. It does not fill those measures with zero.
+
+### Session limits
+
+Streamlit `session_state` is the boundary. It follows one browser session, not a user account. This app has no login on the public dashboard. Two people who share that session share its dataset. Two separate sessions do not. A new session starts on Sample Superstore. Closing the session drops the upload. Nothing here is a shared catalog, a saved workspace, or multi-tenant isolation.
 
 ## Dashboard pages
 
@@ -96,7 +121,7 @@ Those scripts are a preparation path. After the cleaned CSV exists, `streamlit r
 | `insight.py` | The short reading under the cards. |
 | `tables.py` | Data tables. |
 | `export.py` | CSV downloads. |
-| `sidebar.py` | `PUBLIC_NAVIGATION` and the sidebar. The seven labels match `PUBLIC_PAGES`. |
+| `sidebar.py` | `PUBLIC_NAVIGATION`, the seven-section radio, the active-dataset indicator, **Upload retailer data**, and **Restore Sample Superstore** when a retailer file is active. The seven labels match `PUBLIC_PAGES`. |
 
 `ChartSeries` is defined in `dashboard/overview_data.py`. The chart functions draw it. They do not aggregate the table.
 
@@ -111,7 +136,7 @@ Tests live in `tests/` and are collected by pytest (`pythonpath = ["."]` in `pyp
 | Shared behaviour | `test_shared_date_filter.py`, `test_empty_date_presentation.py`, `test_dashboard_integration.py` |
 | Measures | `test_sales_analytics.py`, `test_product_analytics.py`, `test_customer_analytics.py`, `test_regional_analytics.py`, `test_discount_analytics.py`, `test_shipping_analytics.py`, `test_partial_profit_margin.py`, `test_profit_contribution.py`, `test_customer_contribution.py`, `test_explanations.py` |
 | Data scripts | `test_schema.py`, `test_file_loader.py`, `test_clean_dataset.py`, `test_eda.py`, `test_feature_engineering.py` |
-| Retained upload modules | `test_upload_workflow.py`, `test_upload_acceptance.py` |
+| Upload, validation, and session switching | `test_upload_workflow.py`, `test_upload_acceptance.py`, `test_upload_preview.py`, `test_file_loader.py`, `test_schema.py`, `test_quality.py`, `test_active_dataset.py` |
 
 `test_dashboard_imports.py` starts a fresh Python process and imports `dashboard.overview_data` before any other dashboard module. It also imports `dashboard.pages` and `dashboard.app`.
 
@@ -135,15 +160,22 @@ data/superstore.db              raw_superstore table
         ▼
 data/processed/superstore_cleaned.csv
         │
-        │  dashboard/app.py at startup
+        │  new session, or Restore Sample Superstore
         ▼
-canonical frame in the Streamlit session
+active dataset in this Streamlit session
+        ▲
+        │  Publish for the next phase
         │
-        │  shared order-date slice
+retailer CSV or .xlsx  →  map  →  validate  →  preview
+        held in session memory; not written to the sample files
+
+active dataset
+        │
+        │  shared order-date slice for that dataset
         ▼
 src/analytics  →  dashboard/*_data.py  →  components  →  browser
 ```
 
-The two `python -m` commands are how the preparation scripts are started. They are not required on every dashboard launch. The app reads only the cleaned CSV.
+The two `python -m` commands are how the preparation scripts are started. They are not required on every dashboard launch. The app reads the cleaned CSV for the sample dataset. A published retailer table is the session copy produced by the upload screen. It is not saved beside the cleaned CSV.
 
-CSV downloads are built from the tables already on the page. They do not modify `superstore_cleaned.csv` or the SQLite file.
+CSV downloads are built from the tables already on the page. They do not modify `superstore_cleaned.csv`, an uploaded file, or the SQLite file.

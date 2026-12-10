@@ -47,11 +47,59 @@ The public app does not clean the file at startup. It reads `data/processed/supe
 - Trims product-name edges.
 - Keeps sales, profit, quantity, discount, and negative-profit rows as recorded. It does not impute profit and does not drop loss-making lines.
 
-The script can also write a features file with derived columns such as order year, a line-level shipping-day count, and a line-level margin. The seven dashboard pages do not read that features file. They call `src/analytics/` on the cleaned lines.
+The script can also write a features file with derived columns such as order year, a line-level shipping-day count, and a line-level margin. The seven dashboard pages do not read that features file. They call `src/analytics/` on the active order-line table.
 
-The cleaned frame loaded by the dashboard has these 20 columns: `category`, `city`, `country`, `customer_id`, `customer_name`, `discount`, `order_date`, `order_id`, `postal_code`, `product_id`, `product_name`, `profit`, `quantity`, `region`, `sales`, `segment`, `ship_date`, `ship_mode`, `state`, `sub_category`. Row ID is absent. The schema can accept a `cost` column, and this cleaned file does not have one. Profit is never calculated from cost.
+That preparation path is only for the Sample Superstore extract. A retailer upload does not go through SQLite, does not receive the northeastern postal-code padding, and does not use the cleaner's fixed month/day/year parse. The upload is read as text, mapped to the canonical fields, and kept in the browser session.
 
-At startup `dashboard/canonical_loader.py` maps headers through `src/data/schema.py` and validates the table. `order_date` and `sales` are required. Before a measure is calculated, `validate_analytics_frame` copies the table and blanks non-finite sales and profit to missing. A recorded zero stays zero. Rows are not deleted.
+The cleaned frame loaded for a new session has these 20 columns: `category`, `city`, `country`, `customer_id`, `customer_name`, `discount`, `order_date`, `order_id`, `postal_code`, `product_id`, `product_name`, `profit`, `quantity`, `region`, `sales`, `segment`, `ship_date`, `ship_mode`, `state`, `sub_category`. Row ID is absent. The schema can accept a `cost` column, and this cleaned file does not have one. Profit is never calculated from cost.
+
+At startup `dashboard/canonical_loader.py` maps the cleaned sample through `src/data/schema.py` and validates it. `order_date` and `sales` are required. Before a measure is calculated, `validate_analytics_frame` copies the table and blanks non-finite sales and profit to missing. A recorded zero stays zero. Rows are not deleted.
+
+## Retailer uploads and the canonical row
+
+A retailer file uses the same grain: one row is one order line, not necessarily one whole order. Several lines may share one order id. The original columns are not renamed in the uploaded table. The canonical table is a separate copy used by the seven sections.
+
+| Role | Canonical fields | Effect |
+| --- | --- | --- |
+| Required | `order_date`, `sales` | Missing either one blocks publication. |
+| Conditional | `order_id`, `profit` | The file can be published without them. Order counts need `order_id`. Margin and profit totals need `profit`. |
+| Optional | Ship, customer, place, product, quantity, discount, and `cost` | Absent fields leave the related measure unavailable. `cost` is never used to calculate profit. |
+
+Mapping accepts a known header after ignoring capitalisation and treating spaces, underscores, hyphens, and slashes alike. It does not guess a similar name. An ambiguous header, and two headers that match one field, stay unmapped until the user chooses. The user can also leave an optional column unmapped.
+
+### Dates
+
+The sample cleaner parses its own file as month/day/year. A retailer upload does not inherit that rule.
+
+The upload screen starts on **Automatic (unambiguous dates only)**. An unambiguous value, such as `2026-03-15`, can be read. A value such as `02/03/2016` is rejected as ambiguous until the user selects `MM/DD/YYYY`, `DD/MM/YYYY`, or `YYYY-MM-DD`. The original text is kept for review. The interpreted date is what the date filter and the analytics use. Lines whose order date still cannot be read stay in the file and fall outside the date range. They are not dropped, and the missing date is not filled in.
+
+### Validation and publication
+
+`validate_retail_quality()` checks the mapped table and does not change the input.
+
+| Severity | Publication |
+| --- | --- |
+| Error | The dataset cannot be published. Typical errors are a missing or unreadable order date, an ambiguous date with no selected format, and a missing or non-numeric sales value. |
+| Warning | Publication waits for an explicit acceptance. The warnings remain on the result after acceptance. They are not deleted. |
+| Informational | Publication is allowed. Zero sales, a discount recorded above 1, a missing profit, and a repeated order id are notices, not defects by themselves. |
+
+A recorded negative profit is kept. It is not an error and it is not rewritten. A missing profit stays missing. The app does not impute profit, sales, quantity, or discount, and it does not delete invalid rows. Blocking errors stop the whole dataset from becoming active. They do not silently remove the bad lines.
+
+Publication copies the canonical table into the session's active dataset. Informational notices do not need acceptance. Warnings do. Errors cannot be accepted away. **Restore Sample Superstore** discards that session copy and loads the cleaned sample again. Neither action writes the upload onto the sample CSV or into SQLite. The upload is not stored after the session ends, and there is no per-user account boundary around it.
+
+### Missing fields
+
+If a column is absent, the measure that needs it is unavailable. The page still opens.
+
+- No `profit`: profit and margin say that profit was not recorded and is not calculated from cost. They are not shown as zero.
+- No `order_id`: order counts are unavailable. Lines are not counted as orders.
+- No customer id: the customer page explains that it needs `customer_id`, `order_date`, and `sales`.
+- No product id, product name, or category: product analysis explains what is missing. A category without a product id can still show category sales. Distinct products stay unavailable.
+- No country, region, state, or city: regional analysis is unavailable.
+- No discount: discount analysis is unavailable.
+- No ship date and no ship mode: shipping analysis is unavailable. A ship date is not treated as a delivery date.
+
+An empty date selection inside the active dataset's own bounds uses the shared empty-date notice. It does not reuse the Sample Superstore date span for a retailer file.
 
 ## Sales, profit, and margin
 
@@ -78,7 +126,7 @@ On this cleaned file, missing profit is 0 and recorded profit covers all 9,994 l
 
 ## Date filtering
 
-Every public page calls the shared order-date control. The picker is limited to the earliest and latest recorded order dates, so an empty result is a gap inside that span, not a start date before the file begins.
+Every public page calls the shared order-date control. The picker is limited to the earliest and latest order dates in the active dataset, so an empty result is a gap inside that span, not a start date before that dataset begins. A retailer upload does not inherit the Sample Superstore span of 3 January 2014 through 30 December 2017.
 
 The filter keeps lines whose order date is on or between the two selected dates. Lines with no order date are excluded. The end date must not be earlier than the start date.
 

@@ -15,6 +15,9 @@ import streamlit as st
 from dashboard.state import (
     ACTIVE_DATASET_KEY,
     ANALYTICS_CACHE_KEY,
+    DATASET_KIND_KEY,
+    DATASET_KIND_RETAILER,
+    DATASET_KIND_SAMPLE,
     ActiveDataset,
     clear_remembered_filters,
     dataset_id,
@@ -100,6 +103,7 @@ def load_canonical_dataset(path: Path) -> ActiveDataset:
         columns=columns,
         frame=canonical.copy(),
         capabilities=detect_capabilities(canonical),
+        kind=DATASET_KIND_SAMPLE,
     )
 
 
@@ -123,9 +127,15 @@ def publish_canonical_dataset(path: Path | None = None) -> str | None:
     """
     selected = path if path is not None else default_cleaned_path()
     source_key = str(selected)
+    current = st.session_state.get(ACTIVE_DATASET_KEY)
+    if (
+        st.session_state.get(DATASET_KIND_KEY) == DATASET_KIND_RETAILER
+        and isinstance(current, ActiveDataset)
+    ):
+        return None
     if (
         st.session_state.get("_canonical_source") == source_key
-        and isinstance(st.session_state.get(ACTIVE_DATASET_KEY), ActiveDataset)
+        and isinstance(current, ActiveDataset)
     ):
         return None
     try:
@@ -146,8 +156,12 @@ def publish_canonical_dataset(path: Path | None = None) -> str | None:
             columns=loaded.columns,
             frame=loaded.frame.copy(),
             capabilities=loaded.capabilities,
+            kind=DATASET_KIND_SAMPLE,
         )
+        st.session_state[DATASET_KIND_KEY] = DATASET_KIND_SAMPLE
         st.session_state[ANALYTICS_CACHE_KEY] = {}
         clear_remembered_filters()
+    elif st.session_state.get(DATASET_KIND_KEY) != DATASET_KIND_RETAILER:
+        st.session_state[DATASET_KIND_KEY] = DATASET_KIND_SAMPLE
     st.session_state["_canonical_source"] = source_key
     return None

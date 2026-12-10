@@ -122,7 +122,6 @@ def test_replacing_upload_bytes_changes_the_validated_table() -> None:
     app.get("file_uploader")[0].upload("orders.csv", replacement).run()
     _click(app, "Continue")
     _click(app, "Continue")
-    _click(app, "Continue")
     _click(app, "Validate dataset")
     assert not app.exception
     second = _report(app)
@@ -142,7 +141,6 @@ def test_same_upload_bytes_keep_the_hash_and_removal_clears_it() -> None:
     assert _report(app).ready
     assert float(_report(app).canonical_frame["sales"].sum()) == 7.0
     app.get("file_uploader")[0].upload("orders.csv", payload).run()
-    _click(app, "Continue")
     _click(app, "Continue")
     _click(app, "Continue")
     _click(app, "Validate dataset")
@@ -179,13 +177,12 @@ def test_two_retailer_shapes_use_the_canonical_mapping() -> None:
     _click(app, "Validate dataset")
     assert not app.exception
     first = _report(app)
-    assert first.ready
+    assert first.quality.status != "blocked"
     assert {"order_id", "order_date", "sales", "customer_id", "category"} <= set(first.canonical_frame.columns)
     assert float(first.canonical_frame["sales"].sum()) == 50.0
     assert first.canonical_frame["customer_id"].nunique() == 1
 
     app.get("file_uploader")[0].upload("retailer-b.csv", RETAILER_B).run()
-    _click(app, "Continue")
     _click(app, "Continue")
     _map(app, "Order Ref", "order_id")
     _map(app, "Net Sales", "sales")
@@ -224,7 +221,6 @@ def test_edge_cases_show_messages_instead_of_exceptions() -> None:
     app.get("file_uploader")[0].upload("one-day.csv", b"Order Date,Sales,Profit\n2026-04-01,0,-3\n").run()
     _click(app, "Continue")
     _click(app, "Continue")
-    _click(app, "Continue")
     next(box for box in app.selectbox if box.label == "Date format").set_value(
         "Automatic (unambiguous dates only)"
     ).run()
@@ -236,12 +232,10 @@ def test_edge_cases_show_messages_instead_of_exceptions() -> None:
     app.get("file_uploader")[0].upload("bad-number.csv", b"Order Date,Sales\n2026-01-01,abc\n").run()
     _click(app, "Continue")
     _click(app, "Continue")
-    _click(app, "Continue")
     _click(app, "Validate dataset")
     assert not app.exception
     assert _report(app).ready is False
     app.get("file_uploader")[0].upload("no-sales.csv", b"Order Date\n2026-01-01\n").run()
-    _click(app, "Continue")
     _click(app, "Continue")
     _click(app, "Continue")
     _click(app, "Validate dataset")
@@ -298,7 +292,6 @@ def _install(app: AppTest, frame: pd.DataFrame) -> None:
 
 def _load(app: AppTest, name: str, payload: bytes) -> None:
     app.get("file_uploader")[0].upload(name, payload).run()
-    _click(app, "Continue")
     _click(app, "Continue")
     _click(app, "Continue")
 

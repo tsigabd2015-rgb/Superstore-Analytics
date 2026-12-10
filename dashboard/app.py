@@ -19,10 +19,15 @@ import streamlit as st
 from dashboard.canonical_loader import publish_canonical_dataset
 from dashboard.layout import inject_theme, render_sidebar
 from dashboard.pages import render_section
+from dashboard.state import get_active_dataset
 
 
 def main() -> None:
-    """Start the public dashboard on the canonical Sample Superstore table."""
+    """Open the seven sections on this session's one active dataset.
+
+    A new session starts on Sample Superstore. An accepted retailer upload
+    replaces that table in memory until the session restores the sample.
+    """
     st.set_page_config(
         page_title="Retail Analytics",
         page_icon="RA",
@@ -32,8 +37,16 @@ def main() -> None:
     inject_theme()
     problem = publish_canonical_dataset()
     section = render_sidebar()
-    if problem:
+    if problem and get_active_dataset() is None:
         st.error(problem)
+        return
+    if st.session_state.get("show_retailer_upload"):
+        if st.button("Back to the seven sections"):
+            st.session_state["show_retailer_upload"] = False
+            st.rerun()
+        from dashboard.upload_page import render_upload_page
+
+        render_upload_page()
         return
     render_section(section)
 

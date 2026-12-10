@@ -1,23 +1,40 @@
 """Session dataset for the dashboard.
 
-The active table is the canonical frame from the current validation report.
-It lives in ``st.session_state`` for this server session only. Nothing here
-writes an upload to disk. A future catalog can keep more than one dataset id
-in the same session; this stage holds the single active dataset.
+One browser session holds one active table: the Sample Superstore dataset or
+one accepted retailer upload. The table lives in ``st.session_state``. Nothing
+here writes an upload to disk or places it in a process-wide cache.
 """
 
 from __future__ import annotations
 
 import hashlib
 from dataclasses import dataclass
+from datetime import date
+from pathlib import Path
 
 import pandas as pd
 import streamlit as st
 
 from src.analytics.capabilities import Capability, detect_capabilities
+from src.data.quality import STATUS_BLOCKED, STATUS_READY, STATUS_REVIEW
 
 ACTIVE_DATASET_KEY = "active_dataset"
 ANALYTICS_CACHE_KEY = "analytics_cache"
+PENDING_PUBLICATION_KEY = "pending_retail_publication"
+DATASET_KIND_KEY = "dataset_kind"
+DATASET_KIND_SAMPLE = "sample"
+DATASET_KIND_RETAILER = "retailer"
+_VIEW_KEY_PREFIXES = (
+    "kept::",
+    "shared_order_dates_",
+    "overview_",
+    "sales_",
+    "products_",
+    "customers_",
+    "regions_",
+    "discounts_",
+    "shipping_",
+)
 
 
 @dataclass(frozen=True)
@@ -31,6 +48,7 @@ class ActiveDataset:
     columns: tuple[str, ...]
     frame: pd.DataFrame
     capabilities: tuple[Capability, ...]
+    kind: str = DATASET_KIND_SAMPLE
 
 
 def dataset_id(
@@ -88,8 +106,203 @@ def sync_active_dataset() -> None:
         columns=tuple(str(name) for name in frame.columns),
         frame=frame,
         capabilities=detect_capabilities(frame),
+        kind=DATASET_KIND_RETAILER,
     )
-    st.session_state[ANALYTICS_CACHE_KEY] = {}
+    st.session_state[DATASET_KIND_KEY] = DATASET_KIND_RETAILER
+    clear_dataset_view()
+
+
+@dataclass(frozen=True)
+class PendingPublication:
+    """Accepted upload staged in this session before it becomes active."""
+
+    source_name: str
+    row_count: int
+    frame: pd.DataFrame
+    warnings_accepted: bool
+    status: str
+
+
+def stage_pending_publication(
+    *,
+    source_name: str,
+    frame: pd.DataFrame,
+    warnings_accepted: bool,
+    status: str,
+) -> PendingPublication:
+    """Remember one accepted upload. Activation is a separate step."""
+    pending = PendingPublication(
+        source_name=source_name,
+        row_count=len(frame),
+        frame=frame.copy(),
+        warnings_accepted=warnings_accepted,
+        status=status,
+    )
+    st.session_state[PENDING_PUBLICATION_KEY] = pending
+    return pending
+
+
+def get_pending_publication() -> PendingPublication | None:
+    """Return the staged upload, if the user has confirmed one in this session."""
+    pending = st.session_state.get(PENDING_PUBLICATION_KEY)
+    if isinstance(pending, PendingPublication):
+        return pending
+    return None
+
+
+class DatasetActivationError(Exception):
+    """The staged upload cannot become the active dataset."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        self.message = message
+
+
+def activate_pending_publication() -> ActiveDataset:
+    """Make the accepted staged upload the only active dataset in this session.
+
+    Blocking errors and unaccepted warnings are refused. The canonical frame is
+    copied into session state. The Sample Superstore files are not opened for
+    writing, and the upload is not placed in a shared cache.
+
+    Raises:
+        DatasetActivationError: Nothing acceptable is staged.
+    """
+    pending = get_pending_publication()
+    if pending is None:
+        raise DatasetActivationError("Validate and accept a dataset before publishing it.")
+    if pending.status == STATUS_BLOCKED:
+        raise DatasetActivationError("Blocking errors prevent this dataset from becoming active.")
+    if pending.status == STATUS_REVIEW and not pending.warnings_accepted:
+        raise DatasetActivationError("Warnings must be accepted before this dataset can become active.")
+    if pending.status not in {STATUS_READY, STATUS_REVIEW}:
+        raise DatasetActivationError("This dataset is not ready to become active.")
+    frame = pending.frame.copy()
+    if "order_date" not in frame.columns or "sales" not in frame.columns:
+        raise DatasetActivationError("The dataset needs order date and sales before it can become active.")
+    digest = hashlib.sha256(frame.to_csv(index=False).encode("utf-8")).hexdigest()
+    dataset = ActiveDataset(
+        dataset_id=dataset_id(
+            digest,
+            None,
+            None,
+            tuple((str(name), str(name)) for name in frame.columns),
+            len(frame),
+        ),
+        source_name=_display_filename(pending.source_name),
+        row_count=len(frame),
+        column_count=int(frame.shape[1]),
+        columns=tuple(str(name) for name in frame.columns),
+        frame=frame,
+        capabilities=detect_capabilities(frame),
+        kind=DATASET_KIND_RETAILER,
+    )
+    st.session_state[ACTIVE_DATASET_KEY] = dataset
+    st.session_state[DATASET_KIND_KEY] = DATASET_KIND_RETAILER
+    clear_dataset_view()
+    return dataset
+
+
+def restore_sample_dataset(path: Path | None = None) -> str:
+    """Drop the staged upload and make Sample Superstore the active dataset.
+
+    The cleaned sample file is read and copied into this session. Uploaded
+    rows are not written back to that file.
+
+    Returns:
+        A message for the screen that requested the restore.
+    """
+    from dashboard.canonical_loader import (
+        CanonicalDatasetError,
+        default_cleaned_path,
+        load_canonical_dataset,
+    )
+
+    st.session_state[PENDING_PUBLICATION_KEY] = None
+    selected = path if path is not None else default_cleaned_path()
+    try:
+        loaded = load_canonical_dataset(selected)
+    except CanonicalDatasetError as exc:
+        st.session_state[ACTIVE_DATASET_KEY] = None
+        st.session_state[DATASET_KIND_KEY] = DATASET_KIND_SAMPLE
+        clear_dataset_view()
+        return exc.message
+    st.session_state[ACTIVE_DATASET_KEY] = ActiveDataset(
+        dataset_id=loaded.dataset_id,
+        source_name=loaded.source_name,
+        row_count=loaded.row_count,
+        column_count=loaded.column_count,
+        columns=loaded.columns,
+        frame=loaded.frame.copy(),
+        capabilities=loaded.capabilities,
+        kind=DATASET_KIND_SAMPLE,
+    )
+    st.session_state[DATASET_KIND_KEY] = DATASET_KIND_SAMPLE
+    st.session_state["_canonical_source"] = str(selected)
+    clear_dataset_view()
+    return (
+        "Sample Superstore is the active dataset again. "
+        "The upload was removed from this session and was not written to disk."
+    )
+
+
+def cancel_pending_publication() -> str:
+    """Drop the staged upload without changing the active dataset.
+
+    Returns:
+        A message for the upload screen. No file is written or deleted.
+    """
+    st.session_state[PENDING_PUBLICATION_KEY] = None
+    return "The staged upload was discarded. The active dataset for this session was left as it is."
+
+
+@dataclass(frozen=True)
+class DatasetSummary:
+    """Facts safe to show beside the seven sections. No source rows are included."""
+
+    title: str
+    dataset_name: str
+    row_count: int
+    column_count: int
+    date_range: str
+    dataset_type: str
+
+    def lines(self) -> tuple[str, ...]:
+        """Return the indicator lines in display order."""
+        return (
+            self.title,
+            f"Dataset name: {self.dataset_name}",
+            f"Rows: {self.row_count:,}",
+            f"Columns: {self.column_count:,}",
+            f"Date range: {self.date_range}",
+            f"Type: {self.dataset_type}",
+        )
+
+
+def describe_active_dataset(dataset: ActiveDataset) -> DatasetSummary:
+    """Describe the active dataset without copying source values into the label."""
+    if dataset.kind == DATASET_KIND_RETAILER:
+        name = _display_filename(dataset.source_name)
+        title = f"Active dataset: Retailer upload — {name}"
+        dataset_type = "Retailer upload"
+    else:
+        name = "Sample Superstore"
+        title = "Active dataset: Sample Superstore"
+        dataset_type = "Sample Superstore"
+    span = _order_span(dataset.frame)
+    if span is None:
+        date_range = "Not available"
+    else:
+        start, end = span
+        date_range = f"{start:%d %b %Y} – {end:%d %b %Y}"
+    return DatasetSummary(
+        title=title,
+        dataset_name=name,
+        row_count=dataset.row_count,
+        column_count=dataset.column_count,
+        date_range=date_range,
+        dataset_type=dataset_type,
+    )
 
 
 def get_active_dataset() -> ActiveDataset | None:
@@ -109,6 +322,14 @@ def clear_remembered_filters() -> None:
     """
     for key in list(st.session_state.keys()):
         if str(key).startswith("kept::"):
+            del st.session_state[key]
+
+
+def clear_dataset_view() -> None:
+    """Drop cached results and filters so the next dataset starts clean."""
+    st.session_state[ANALYTICS_CACHE_KEY] = {}
+    for key in list(st.session_state.keys()):
+        if str(key).startswith(_VIEW_KEY_PREFIXES):
             del st.session_state[key]
 
 
@@ -144,6 +365,26 @@ def _current_fingerprint() -> str | None:
         mapping,
         int(report.valid_count),
     )
+
+
+def _display_filename(name: str) -> str:
+    """Return a file name safe to show. Directory text is removed."""
+    base = Path(str(name)).name.strip()
+    if not base or base in {".", ".."}:
+        return "Retailer upload"
+    if len(base) > 80:
+        return base[:77] + "..."
+    return base
+
+
+def _order_span(frame: pd.DataFrame) -> tuple[date, date] | None:
+    """Return the earliest and latest order dates, when that column exists."""
+    if "order_date" not in frame.columns:
+        return None
+    observed = pd.to_datetime(frame["order_date"], errors="coerce").dropna()
+    if observed.empty:
+        return None
+    return observed.min().date(), observed.max().date()
 
 
 def _content_hash() -> str:
