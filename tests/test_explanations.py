@@ -298,6 +298,71 @@ def test_shipping_duration_is_not_described_as_delivery() -> None:
     assert "Standard Class" in text
 
 
+def test_concentration_explanation_follows_the_selected_share() -> None:
+    sales = (50, 20, 15, 10, 5)
+    rows = [
+        {"product_id": f"P{index}", "product_name": f"Product {index}", "sales": amount, "profit": 1}
+        for index, amount in enumerate(sales, start=1)
+    ]
+    frame = _frame(rows)
+    at_50 = explain_products(frame, thresholds=ExplanationThresholds(concentration_share=0.50))
+    at_80 = explain_products(frame, thresholds=ExplanationThresholds(concentration_share=0.80))
+    assert any("1 products account for at least 50% of selected sales." in item for item in at_50.facts)
+    assert any("3 products account for at least 80% of selected sales." in item for item in at_80.facts)
+    assert "50% of selected sales" not in _text(at_80)
+    assert any("80% of selected sales" in item for item in explain_products(frame).facts)
+    shown_50 = build_products(frame, None, None, None, None, 10, 0.50)
+    shown_80 = build_products(frame, None, None, None, None, 10, 0.80)
+    assert "1 products account for at least 50% of selected sales." in _text(shown_50.explanation)
+    assert shown_50.pareto_note is not None
+    assert shown_50.pareto_note.startswith("1 product account for at least 50% of sales.")
+    assert "3 products account for at least 80% of selected sales." in _text(shown_80.explanation)
+    assert shown_80.pareto_note is not None
+    assert shown_80.pareto_note.startswith("3 products account for at least 80% of sales.")
+
+
+def test_sample_concentration_and_loss_explanations_match_the_product_page() -> None:
+    from dashboard.canonical_loader import default_cleaned_path, load_canonical_dataset
+
+    frame = load_canonical_dataset(default_cleaned_path()).frame
+    full = build_products(frame, date(2014, 1, 3), date(2017, 12, 30), None, None, 10, 0.80)
+    quarter = build_products(frame, date(2017, 1, 1), date(2017, 3, 31), None, None, 10, 0.50)
+    assert "414 products account for at least 80% of selected sales." in _text(full.explanation)
+    assert full.pareto_note is not None
+    assert full.pareto_note.startswith("414 products account for at least 80% of sales.")
+    assert "22 products account for at least 50% of selected sales." in _text(quarter.explanation)
+    assert quarter.pareto_note is not None
+    assert quarter.pareto_note.startswith("22 products account for at least 50% of sales.")
+    assert "80% of selected sales" not in _text(quarter.explanation)
+    assert "301 product entries have negative recorded profit." in _text(full.explanation)
+    assert len(full.loss_table) == 301
+    assert {"TEC-MA-10001148", "OFF-BI-10004632"} <= set(full.loss_table["product_id"])
+
+
+def test_unnamed_loss_products_are_counted_and_labeled_by_product_id() -> None:
+    rows = _repeat(
+        {"product_id": "TEC-MA-10001148", "product_name": None, "sales": 10, "profit": -4},
+        6,
+    )
+    rows += _repeat(
+        {"product_id": "OFF-BI-10004632", "product_name": None, "sales": 8, "profit": -2},
+        6,
+    )
+    rows += _repeat(
+        {"product_id": "THIN-1", "product_name": "Thin Chair", "sales": 5, "profit": -1},
+        2,
+    )
+    rows += _repeat(
+        {"product_id": "GAIN", "product_name": "Gain Desk", "sales": 10, "profit": 4},
+        6,
+    )
+    text = _text(explain_products(_frame(rows)))
+    assert "3 product entries have negative recorded profit." in text
+    assert "TEC-MA-10001148" in text
+    assert "OFF-BI-10004632" in text
+    assert "each from fewer than 5 lines" not in text
+
+
 def test_existing_overview_sentence_remains_and_explanation_is_attached() -> None:
     frame = _frame(
         [

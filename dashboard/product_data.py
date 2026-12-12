@@ -7,7 +7,7 @@ import Streamlit or Plotly.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 
 import pandas as pd
@@ -21,7 +21,12 @@ from src.analytics.aggregates import (
     missing_profit_notice,
     summarise_lines,
 )
-from src.analytics.explanations import EMPTY_EXPLANATION, Explanation, explain_products
+from src.analytics.explanations import (
+    DEFAULT_THRESHOLDS,
+    EMPTY_EXPLANATION,
+    Explanation,
+    explain_products,
+)
 from src.analytics.products import (
     bottom_products_by_profit,
     category_performance,
@@ -216,7 +221,10 @@ def build_products(
         pareto_csv=None if pareto_result is None else pareto_table.to_csv(index=False),
         conflict_csv=None if conflicts is None else conflict_table.to_csv(index=False),
         insight=_insight(labeled_categories, labeled_subcategories),
-        explanation=explain_products(scoped),
+        explanation=explain_products(
+            scoped,
+            thresholds=replace(DEFAULT_THRESHOLDS, concentration_share=share_threshold),
+        ),
     )
 
 

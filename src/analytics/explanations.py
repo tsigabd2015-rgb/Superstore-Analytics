@@ -767,10 +767,24 @@ def _negative_products(
 ) -> None:
     if table is None or table.empty:
         return
-    label_column = "product_name" if "product_name" in table.columns else "product_id"
-    if label_column not in table.columns:
+    if "product_name" not in table.columns and "product_id" not in table.columns:
         return
-    _negative_groups(facts, investigations, table, label_column, "product", thresholds)
+    labeled = table.copy()
+    labeled["explanation_label"] = [
+        _loss_product_label(row) for row in labeled.to_dict(orient="records")
+    ]
+    _negative_groups(facts, investigations, labeled, "explanation_label", "product", thresholds)
+
+
+def _loss_product_label(row: dict[str, object]) -> str:
+    """Prefer the product name, then the product id, so unnamed losses stay in the count."""
+    name = row.get("product_name")
+    if name is not None and not _missing(name):
+        return str(name)
+    product_id = row.get("product_id")
+    if product_id is not None and not _missing(product_id):
+        return str(product_id)
+    return "Unlabelled product"
 
 
 def _concentration(facts: list[str], meanings: list[str], table: pd.DataFrame, thresholds: ExplanationThresholds) -> None:
