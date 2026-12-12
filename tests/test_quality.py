@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import csv
 import hashlib
 from datetime import date
+from io import StringIO
 
 import pandas as pd
 import pytest
@@ -15,6 +17,8 @@ from src.data.quality import (
     STATUS_BLOCKED,
     STATUS_READY,
     STATUS_REVIEW,
+    RetailValidation,
+    RowIssue,
     Severity,
     export_validation_report,
     validate_retail_quality,
@@ -315,6 +319,58 @@ def test_validation_report_export_uses_rule_ids(tmp_path) -> None:
     assert summary.loc[summary["key"] == "negative_sales", "value"].iloc[0] == "1"
 
 
+def test_issue_csv_neutralises_formula_text_and_keeps_negative_numbers() -> None:
+    source = pd.DataFrame(
+        {
+            "order_date": ["2026-01-02", "2026-01-03", "2026-01-04", "2026-01-05", "2026-01-06", "2026-01-07"],
+            "sales": ["=1+1", "+cmd", "-cmd", "@cmd", "-12.50", "-286397.02"],
+            "order_id": ["=SUM(A1)", "B", "C", "D", "E", "F"],
+        }
+    )
+    before = source.copy()
+    result = validate_retail_quality(source, {column: column for column in source.columns})
+    pd.testing.assert_frame_equal(source, before)
+    exported = list(csv.DictReader(StringIO(export_validation_report(result).issues_csv)))
+    originals = {row["original_value"] for row in exported}
+    assert "'=1+1" in originals
+    assert "'+cmd" in originals
+    assert "'-cmd" in originals
+    assert "'@cmd" in originals
+    assert "-12.50" in originals
+    assert "-286397.02" in originals
+    assert "'=SUM(A1)" in {row["order_id"] for row in exported}
+    assert source.loc[4, "sales"] == "-12.50"
+
+    crafted = RetailValidation(
+        status=STATUS_REVIEW,
+        input_row_count=4,
+        valid_row_count=1,
+        warning_row_count=1,
+        error_row_count=2,
+        issue_counts=(("invalid_sales", 3), ("negative_sales", 1)),
+        canonical_frame=source.copy(),
+        issues=(
+            RowIssue("negative_sales", Severity.WARNING, 0, "0", "A-1", "sales", "-1", "Sales is -1.", "Review it."),
+            RowIssue("invalid_sales", Severity.ERROR, 1, " =2", " =ORDER", "sales", " =HYPERLINK()", "ordinary text", "Review it."),
+            RowIssue("invalid_sales", Severity.ERROR, 2, "\t=2", "\r+id", "sales", "\t+1", "Chair", "Review it."),
+            RowIssue("missing_profit", Severity.INFO, 3, None, None, "profit", None, "Profit is blank.", "Leave it."),
+        ),
+    )
+    rows = list(csv.DictReader(StringIO(export_validation_report(crafted).issues_csv)))
+    by_position = {row["row_position"]: row for row in rows}
+    assert by_position["0"]["original_value"] == "-1"
+    assert by_position["0"]["row_position"] == "0"
+    assert by_position["1"]["original_value"] == "' =HYPERLINK()"
+    assert by_position["1"]["order_id"] == "' =ORDER"
+    assert by_position["1"]["source_index"] == "' =2"
+    assert by_position["2"]["original_value"] == "'\t+1"
+    assert by_position["2"]["order_id"] == "'\r+id"
+    assert by_position["2"]["source_index"] == "'\t=2"
+    assert by_position["3"]["original_value"] == ""
+    assert by_position["1"]["explanation"] == "ordinary text"
+    pd.testing.assert_frame_equal(source, before)
+
+
 def test_unmapped_required_field_blocks_without_dropping_rows() -> None:
     frame = pd.DataFrame({"Invoice Number": ["A-1", "A-2"]})
     before = frame.copy()
@@ -344,8 +400,13 @@ def test_sample_superstore_quality_keeps_the_published_totals() -> None:
     result = validate_retail_quality(raw, _mapping(tuple(raw.columns)))
     assert result.input_row_count == 9994
     assert result.error_row_count == 0
-    assert result.status == STATUS_READY
-    assert result.publishable
+    duplicate_index = result.canonical_frame.index[result.canonical_frame.duplicated(keep=False)]
+    assert list(raw.loc[duplicate_index, "Row ID"]) == ["3406", "3407"]
+    assert result.warning_row_count == 2
+    assert len(_one(result, "duplicate_line")) == 2
+    assert result.status == STATUS_REVIEW
+    assert not result.publishable
+    assert result.with_warning_acceptance(True).publishable
     assert "negative_profit" not in _rules(result)
     negative = result.canonical_frame["profit"] < 0
     assert int(negative.sum()) == 1871

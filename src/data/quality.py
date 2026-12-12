@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import csv
 import math
+import re
 from collections import Counter
 from dataclasses import dataclass, replace
 from io import StringIO
@@ -105,6 +106,8 @@ _CONSISTENCY_FIELDS = (
     ("ship_mode", "inconsistent_ship_mode", "ship mode"),
 )
 _VALUE_LIMIT = 200
+_FORMULA_STARTS = frozenset("=+-@")
+_PLAIN_NEGATIVE_NUMBER = re.compile(r"-\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\Z")
 
 
 @dataclass(frozen=True)
@@ -195,8 +198,37 @@ def validate_retail_quality(
 
 
 def export_validation_report(result: RetailValidation) -> ValidationReportExport:
-    """Build CSV text for the issue list and the validation summary."""
+    """Build CSV text for the issue list and the validation summary.
+
+    ``row_position`` stays 0-based. The upload screen shows that position plus
+    one. Text that a spreadsheet could treat as a formula is prefixed with one
+    apostrophe. The original characters remain, and a plain negative number is
+    left unchanged. The source table is not part of this export.
+    """
     return ValidationReportExport(issues_csv=_issues_csv(result), summary_csv=_summary_csv(result))
+
+
+def _neutralise_spreadsheet_text(value: str | None) -> str:
+    """Stop a CSV cell from being opened as a spreadsheet formula.
+
+    Quoting the field is not enough. Excel still evaluates a quoted cell that
+    begins with ``=``, ``+``, ``-``, or ``@``. One apostrophe is added at the
+    front and every original character stays after it. Leading whitespace and
+    characters with code points below 32 are ignored for that decision and
+    remain in the cell. A value whose significant text is only a negative
+    number is unchanged, so recorded negative sales and profit stay numeric.
+    """
+    if value is None:
+        return ""
+    index = 0
+    while index < len(value) and (value[index].isspace() or ord(value[index]) < 32):
+        index += 1
+    significant = value[index:].strip()
+    if not significant or significant[0] not in _FORMULA_STARTS:
+        return value
+    if _PLAIN_NEGATIVE_NUMBER.fullmatch(significant):
+        return value
+    return "'" + value
 
 
 def _mapping_issues(messages: tuple[object, ...]) -> list[RowIssue]:
@@ -251,7 +283,9 @@ def _row_issues(
                 "Profit is not in the mapping. It stays unrecorded and is not calculated from cost.",
             )
         )
-    issues.extend(_duplicate_issues(frame, order_ids))
+    # Compare the canonical fields that publication will keep. Unmapped source
+    # columns stay on the original frame and do not decide this warning.
+    issues.extend(_duplicate_issues(canonical, order_ids))
     issues.extend(_consistency_issues(frame, canonical, source_for, order_ids))
     issues.extend(_ship_before_order_issues(frame, canonical, source_for, order_ids))
     repeated = _repeated_order_count(order_ids)
@@ -621,7 +655,7 @@ def _duplicate_issues(frame: pd.DataFrame, order_ids: list[str | None]) -> list[
                 order_ids[position],
                 None,
                 None,
-                "Every column on this row matches another uploaded row. The row was kept. An identical line can be legitimate.",
+                "The canonical fields on this row match another row. The row was kept. An identical line can be legitimate.",
             )
         )
     return issues
@@ -838,12 +872,12 @@ def _issues_csv(result: RetailValidation) -> str:
                 "rule_id": issue.rule_id,
                 "severity": issue.severity,
                 "row_position": "" if issue.row_position is None else issue.row_position,
-                "source_index": issue.source_index or "",
-                "order_id": issue.order_id or "",
-                "field": issue.field or "",
-                "original_value": issue.original_value or "",
-                "explanation": issue.explanation,
-                "action": issue.action,
+                "source_index": _neutralise_spreadsheet_text(issue.source_index),
+                "order_id": _neutralise_spreadsheet_text(issue.order_id),
+                "field": _neutralise_spreadsheet_text(issue.field),
+                "original_value": _neutralise_spreadsheet_text(issue.original_value),
+                "explanation": _neutralise_spreadsheet_text(issue.explanation),
+                "action": _neutralise_spreadsheet_text(issue.action),
             }
         )
     return buffer.getvalue()

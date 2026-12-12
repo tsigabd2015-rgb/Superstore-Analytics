@@ -16,7 +16,7 @@ import pandas as pd
 import streamlit as st
 
 from src.analytics.capabilities import Capability, detect_capabilities
-from src.data.quality import STATUS_BLOCKED, STATUS_READY, STATUS_REVIEW
+from src.data.quality import STATUS_BLOCKED, validate_retail_quality
 
 ACTIVE_DATASET_KEY = "active_dataset"
 ANALYTICS_CACHE_KEY = "analytics_cache"
@@ -159,11 +159,15 @@ class DatasetActivationError(Exception):
 
 
 def activate_pending_publication() -> ActiveDataset:
-    """Make the accepted staged upload the only active dataset in this session.
+    """Make one staged upload the active dataset for this browser session.
 
-    Blocking errors and unaccepted warnings are refused. The canonical frame is
-    copied into session state. The Sample Superstore files are not opened for
-    writing, and the upload is not placed in a shared cache.
+    The canonical frame is checked again with ``validate_retail_quality``
+    before it replaces the session table. The stored status is not trusted on
+    its own. Blocking errors stop activation. Warnings still require
+    ``warnings_accepted``. Informational notices do not. Rows are not dropped.
+    This replaces the session's active dataset only. The Sample Superstore
+    files are not opened for writing, and the upload is not placed in a shared
+    cache.
 
     Raises:
         DatasetActivationError: Nothing acceptable is staged.
@@ -171,15 +175,15 @@ def activate_pending_publication() -> ActiveDataset:
     pending = get_pending_publication()
     if pending is None:
         raise DatasetActivationError("Validate and accept a dataset before publishing it.")
-    if pending.status == STATUS_BLOCKED:
-        raise DatasetActivationError("Blocking errors prevent this dataset from becoming active.")
-    if pending.status == STATUS_REVIEW and not pending.warnings_accepted:
-        raise DatasetActivationError("Warnings must be accepted before this dataset can become active.")
-    if pending.status not in {STATUS_READY, STATUS_REVIEW}:
-        raise DatasetActivationError("This dataset is not ready to become active.")
     frame = pending.frame.copy()
-    if "order_date" not in frame.columns or "sales" not in frame.columns:
-        raise DatasetActivationError("The dataset needs order date and sales before it can become active.")
+    checked = validate_retail_quality(frame, {str(name): str(name) for name in frame.columns})
+    if checked.status == STATUS_BLOCKED or checked.canonical_frame is None:
+        raise DatasetActivationError("Blocking errors prevent this dataset from becoming active.")
+    if len(checked.canonical_frame) != len(frame):
+        raise DatasetActivationError("Blocking errors prevent this dataset from becoming active.")
+    accepted = checked.with_warning_acceptance(pending.warnings_accepted)
+    if not accepted.publishable:
+        raise DatasetActivationError("Warnings must be accepted before this dataset can become active.")
     digest = hashlib.sha256(frame.to_csv(index=False).encode("utf-8")).hexdigest()
     dataset = ActiveDataset(
         dataset_id=dataset_id(

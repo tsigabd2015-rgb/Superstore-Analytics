@@ -85,7 +85,7 @@ The upload screen starts on **Automatic (unambiguous dates only)**. An unambiguo
 
 A recorded negative profit is kept. It is not an error and it is not rewritten. A missing profit stays missing. The app does not impute profit, sales, quantity, or discount, and it does not delete invalid rows. Blocking errors stop the whole dataset from becoming active. They do not silently remove the bad lines.
 
-Publication copies the canonical table into the session's active dataset. Informational notices do not need acceptance. Warnings do. Errors cannot be accepted away. **Restore Sample Superstore** discards that session copy and loads the cleaned sample again. Neither action writes the upload onto the sample CSV or into SQLite. The upload is not stored after the session ends, and there is no per-user account boundary around it.
+Publication copies the canonical table into the session's active dataset. Activation runs the same quality check on that canonical table again. Informational notices do not need acceptance. Warnings do. Errors cannot be accepted away. The downloaded findings CSV uses a zero-based `row_position`. The screen shows that position plus one. Formula-like text in the CSV is prefixed with an apostrophe, and a plain negative number is unchanged. **Restore Sample Superstore** discards that session copy and loads the cleaned sample again. Neither action writes the upload onto the sample CSV or into SQLite. The upload is not stored after the session ends, and there is no per-user account boundary around it.
 
 ### Missing fields
 

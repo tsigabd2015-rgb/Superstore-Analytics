@@ -79,7 +79,7 @@ The canonical fields are:
 | Warning | The dataset can be published only after you tick **I have reviewed the warnings and accept them**. Examples include negative sales, a bad quantity, an invalid discount, a duplicate line, and an order whose lines disagree. |
 | Informational | Does not block publication. Examples include zero sales, a discount above 1, a missing profit, and several lines that share one order id. |
 
-The screen lists the findings separately, with the row, the rule, an explanation, and a recommended action. It also shows how many rows are valid, how many have warnings, and how many have errors. You can download a CSV of the findings. No row is deleted. A recorded negative profit is kept and is not an error. Profit is not calculated from cost, and a missing profit stays missing.
+The screen lists the findings separately, with the row, the rule, an explanation, and a recommended action. It also shows how many rows are valid, how many have warnings, and how many have errors. You can download a CSV of the findings. In that file, `row_position` is zero-based; the screen shows the same position plus one. A text cell that would start a spreadsheet formula is prefixed with an apostrophe, and the original characters stay after it. A plain negative number is left unchanged. No row is deleted. A recorded negative profit is kept and is not an error. Profit is not calculated from cost, and a missing profit stays missing.
 
 Dates use **Automatic (unambiguous dates only)** unless you choose `MM/DD/YYYY`, `DD/MM/YYYY`, or `YYYY-MM-DD`. A value such as 02/03/2016 is not guessed. The original text remains visible next to the interpreted date.
 

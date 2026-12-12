@@ -63,6 +63,9 @@ def test_csv_and_xlsx_preview_keep_the_source_file(tmp_path: Path) -> None:
 
 def test_xls_and_unsupported_files_explain_the_problem(tmp_path: Path) -> None:
     app = _app()
+    assert _visible(app, "CSV is supported")
+    assert _visible(app, "Excel .xlsx is supported when openpyxl is installed")
+    assert _visible(app, "Excel .xls needs xlrd 2.0.1 or newer and is not available in this environment")
     app.get("file_uploader")[0].upload("legacy.xls", b"not-an-xls").run()
     assert not app.exception
     assert _visible(app, "xls") or _visible(app, "Excel")

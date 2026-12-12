@@ -141,27 +141,104 @@ def test_missing_optional_fields_stay_unavailable() -> None:
     assert _kpi(products, "Number of Categories").value == "1"
 
 
-def test_activation_accepts_notices_and_refuses_errors(tmp_path: Path) -> None:
+def test_canonical_duplicate_warning_matches_at_activation(tmp_path: Path) -> None:
+    source = pd.DataFrame(
+        {
+            "Order Date": ["2026-01-02", "2026-01-02"],
+            "Sales": ["10", "10.0"],
+            "Notes": ["alpha", "beta"],
+        }
+    )
+    before = source.copy()
+    reviewed = validate_retail_quality(source, {"Order Date": "order_date", "Sales": "sales"})
+    pd.testing.assert_frame_equal(source, before)
+    assert list(source["Notes"]) == ["alpha", "beta"]
+    assert reviewed.status == STATUS_REVIEW
+    assert [issue.rule_id for issue in reviewed.issues].count("duplicate_line") == 2
+    assert len(reviewed.canonical_frame) == 2
+    assert float(reviewed.canonical_frame.loc[0, "sales"]) == 10.0
+    assert float(reviewed.canonical_frame.loc[1, "sales"]) == 10.0
+
+    distinct = pd.DataFrame(
+        {
+            "Order Date": ["2026-01-02", "2026-01-03"],
+            "Sales": ["10", "12"],
+            "Notes": ["alpha", "alpha"],
+        }
+    )
+    distinct_result = validate_retail_quality(distinct, {"Order Date": "order_date", "Sales": "sales"})
+    assert "duplicate_line" not in {issue.rule_id for issue in distinct_result.issues}
+    assert distinct_result.status == STATUS_READY
+    assert len(distinct_result.canonical_frame) == 2
+
     harness = _harness(tmp_path)
-    blocked = _probe(harness, _pending("blocked.csv", STATUS_BLOCKED, False))
+    refused = _probe(
+        harness,
+        PendingPublication("notes.csv", 2, reviewed.canonical_frame, False, STATUS_READY),
+    )
+    assert "Warnings must be accepted" in refused["probe"]
+    published = _probe(
+        harness,
+        PendingPublication("notes.csv", 2, reviewed.canonical_frame.copy(), True, STATUS_REVIEW),
+    )
+    assert published["probe"] == "ok"
+    assert published["active_dataset"].row_count == 2
+    assert float(published["active_dataset"].frame.loc[0, "sales"]) == 10.0
+    assert float(published["active_dataset"].frame.loc[1, "sales"]) == 10.0
+    assert "Notes" not in published["active_dataset"].frame.columns
+
+
+def test_activation_revalidates_before_it_publishes(tmp_path: Path) -> None:
+    harness = _harness(tmp_path)
+    blocked_frame = pd.DataFrame({"order_date": [pd.NaT], "sales": [4.0], "profit": [-2.0]})
+    blocked_before = blocked_frame.copy()
+    blocked = _probe(harness, _pending("blocked.csv", blocked_frame, STATUS_READY, True))
     assert "Blocking errors" in blocked["probe"]
     assert blocked.get(PENDING_PUBLICATION_KEY) is not None
     assert "active_dataset" not in blocked or not isinstance(blocked.get("active_dataset"), ActiveDataset)
+    pd.testing.assert_frame_equal(blocked_frame, blocked_before)
 
-    review = _probe(harness, _pending("review.csv", STATUS_REVIEW, False))
+    warning_frame = pd.DataFrame(
+        {"order_date": pd.to_datetime(["2026-05-01"]), "sales": [-5.0], "profit": [-1.0]}
+    )
+    review = _probe(harness, _pending("review.csv", warning_frame, STATUS_READY, False))
     assert "Warnings must be accepted" in review["probe"]
+    assert float(review[PENDING_PUBLICATION_KEY].frame.loc[0, "profit"]) == -1.0
 
-    accepted = _probe(harness, _pending("review.csv", STATUS_REVIEW, True))
+    accepted = _probe(harness, _pending("review.csv", warning_frame, STATUS_REVIEW, True))
     assert accepted["probe"] == "ok"
     assert accepted["active_dataset"].kind == DATASET_KIND_RETAILER
     assert accepted["active_dataset"].row_count == 1
+    assert float(accepted["active_dataset"].frame.loc[0, "sales"]) == -5.0
+    assert float(accepted["active_dataset"].frame.loc[0, "profit"]) == -1.0
     assert accepted["analytics_cache"] == {}
     assert "kept::shared_order_dates_order_dates_old" not in accepted
 
-    notices = _probe(harness, _pending("info.csv", STATUS_READY, False))
+    notices = _probe(
+        harness,
+        _pending(
+            "info.csv",
+            pd.DataFrame({"order_date": pd.to_datetime(["2026-05-01"]), "sales": [0.0]}),
+            STATUS_BLOCKED,
+            False,
+        ),
+    )
     assert notices["probe"] == "ok"
     assert notices["active_dataset"].source_name == "info.csv"
-    assert float(notices["active_dataset"].frame.loc[0, "sales"]) == 1.0
+    assert float(notices["active_dataset"].frame.loc[0, "sales"]) == 0.0
+
+    ready = _probe(
+        harness,
+        _pending(
+            "ready.csv",
+            pd.DataFrame({"order_date": pd.to_datetime(["2026-05-01"]), "sales": [1.0], "profit": [-3.0]}),
+            STATUS_BLOCKED,
+            False,
+        ),
+    )
+    assert ready["probe"] == "ok"
+    assert float(ready["active_dataset"].frame.loc[0, "profit"]) == -3.0
+    assert ready["active_dataset"].row_count == 1
 
 
 def test_sessions_do_not_share_uploaded_frames() -> None:
@@ -285,9 +362,8 @@ def _active(frame: pd.DataFrame, source_name: str, kind: str) -> ActiveDataset:
     )
 
 
-def _pending(name: str, status: str, accepted: bool) -> PendingPublication:
-    frame = pd.DataFrame({"order_date": pd.to_datetime(["2026-05-01"]), "sales": [1.0], "customer_name": ["Secret Buyer"]})
-    return PendingPublication(name, 1, frame, accepted, status)
+def _pending(name: str, frame: pd.DataFrame, status: str, accepted: bool) -> PendingPublication:
+    return PendingPublication(name, len(frame), frame, accepted, status)
 
 
 def _harness(tmp_path: Path) -> Path:

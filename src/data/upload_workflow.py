@@ -131,9 +131,10 @@ _DATE_PREVIEW_COLUMNS = (
 class UploadSessionReport:
     """Quality result stored for the upload screen.
 
-    ``ready`` means the dataset can be staged for a later phase. Warnings are
-    ready only after explicit acceptance. This object does not replace the
-    public Sample Superstore dataset.
+    ``ready`` means this session may publish the canonical table as its active
+    dataset. Warnings are ready only after explicit acceptance. Publication
+    replaces that session dataset. It does not replace the Sample Superstore
+    files.
     """
 
     ready: bool

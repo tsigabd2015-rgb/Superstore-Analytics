@@ -114,7 +114,10 @@ def _render_stepper(step: int) -> None:
 def _render_source_card() -> None:
     with st.container(border=True):
         st.markdown("**Source file**")
-        st.write("CSV, Excel .xlsx, and Excel .xls. Drag a file into the area or browse for one.")
+        st.write(
+            "CSV is supported. Excel .xlsx is supported when openpyxl is installed. "
+            "Excel .xls needs xlrd 2.0.1 or newer and is not available in this environment."
+        )
         uploaded = st.file_uploader(
             "Retail export",
             type=["csv", "xlsx", "xls"],
