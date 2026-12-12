@@ -21,6 +21,7 @@ from src.analytics.aggregates import (
     aggregate_by_order_date,
     format_currency,
     missing_profit_notice,
+    paired_profit_margin,
     summarise_lines,
 )
 from src.analytics.explanations import EMPTY_EXPLANATION, Explanation, explain_sales
@@ -57,6 +58,11 @@ GROWTH_CHOICES: tuple[tuple[str, str], ...] = (
 )
 DEFAULT_TREND = "month"
 DEFAULT_GROWTH = "month"
+MISSING_GROUP_LABEL = "Unlabelled (missing)"
+PAIRED_MARGIN_EXPLANATION = (
+    "Profit margin is calculated using only lines with both recorded profit and recorded sales. "
+    "Lines missing either value remain included in sales totals but are excluded from the margin calculation."
+)
 
 _ORDERS_ABSENT = "Unique orders need order_id. Order lines were not counted as orders."
 _TREND_TITLES = {
@@ -657,8 +663,15 @@ def _comparison(
         noun = "country"
         axis = "Country"
         empty_message = "No recorded country is in the selected dates."
-    labeled = _labeled_rows(getattr(result, "table", pd.DataFrame()), keys)
+    grain = keys[-1] if keys else ""
+    recorded = _recorded_group_names(frame, grain)
+    missing_label = _missing_group_label(recorded)
+    labeled = _labeled_rows(getattr(result, "table", pd.DataFrame()), keys, missing_label)
+    labeled = _include_unlabelled_lines(frame, labeled, keys, missing_label)
     note = getattr(result, "note", None)
+    reconciliation = _missing_sales_note(frame, labeled, noun, missing_label)
+    if reconciliation:
+        note = reconciliation if note is None else f"{note} {reconciliation}"
     return ComparisonView(
         title=title,
         note=None if note is None else str(note),
@@ -678,7 +691,7 @@ def _comparison(
             f"{axis} profit margin",
             "Profit margin",
             axis,
-            "Margin is total recorded profit divided by total sales. A group is omitted when its sales are zero or profit was not recorded.",
+            f"{PAIRED_MARGIN_EXPLANATION} A group is omitted when its sales are zero or profit was not recorded.",
         ),
         extra_chart=(
             _measure_chart(
@@ -701,26 +714,118 @@ def _comparison(
     )
 
 
-def _labeled_rows(table: pd.DataFrame, keys: tuple[str, ...]) -> pd.DataFrame:
+def _missing_group_label(recorded: set[str]) -> str:
+    """Return the display name for a missing group without merging a real name."""
+    if MISSING_GROUP_LABEL not in recorded:
+        return MISSING_GROUP_LABEL
+    return "Unlabelled (missing) — not a recorded name"
+
+
+def _recorded_group_names(frame: pd.DataFrame, grain: str) -> set[str]:
+    if not grain or grain not in frame.columns:
+        return set()
+    return {str(value) for value in frame[grain].dropna().unique()}
+
+
+def _labeled_rows(table: pd.DataFrame, keys: tuple[str, ...], missing_label: str) -> pd.DataFrame:
     if table.empty or not keys:
         return pd.DataFrame()
     rows: list[dict[str, object]] = []
     for record in table.to_dict(orient="records"):
         parts: list[str] = []
-        missing = False
         for key in keys:
             value = record.get(key)
-            if value is None or pd.isna(value):
-                missing = True
-                break
-            parts.append(str(value))
-        if missing or not parts:
+            parts.append(missing_label if value is None or pd.isna(value) else str(value))
+        if not parts:
             continue
-        record["label"] = " · ".join(parts)
+        record["label"] = missing_label if all(part == missing_label for part in parts) else " · ".join(parts)
         rows.append(record)
     if not rows:
         return pd.DataFrame()
     return pd.DataFrame(rows)
+
+
+def _include_unlabelled_lines(
+    frame: pd.DataFrame,
+    labeled: pd.DataFrame,
+    keys: tuple[str, ...],
+    missing_label: str,
+) -> pd.DataFrame:
+    """Add one display row for lines the engine left out of the grouping table.
+
+    The source frame is not changed. A group the table already labels is not added again.
+    """
+    grain = keys[-1] if keys else ""
+    if not grain or grain not in frame.columns:
+        return labeled
+    omitted = frame.loc[frame[grain].isna()]
+    if omitted.empty:
+        return labeled
+    if not labeled.empty and missing_label in set(labeled["label"].astype(str)):
+        return labeled
+    sales = _observed_amount(omitted, "sales")
+    profit = _observed_amount(omitted, "profit")
+    margin = None
+    if "profit" in omitted.columns and "sales" in omitted.columns:
+        margin, _margin_note = paired_profit_margin(omitted)
+    totals = summarise_lines(frame)
+    share = None
+    if sales is not None and totals.sales_total not in (None, 0):
+        share = float(sales) / float(totals.sales_total)
+    orders = int(omitted["order_id"].nunique(dropna=True)) if "order_id" in omitted.columns else None
+    average = float(sales) / orders if sales is not None and orders else None
+    row: dict[str, object] = {key: pd.NA for key in keys}
+    row.update(
+        {
+            "label": missing_label,
+            "sales": sales,
+            "profit": profit,
+            "profit_margin": margin,
+            "sales_share": share,
+            "line_count": len(omitted),
+            "order_count": orders,
+            "average_order_value": average,
+        }
+    )
+    addition = pd.DataFrame([row])
+    if labeled.empty:
+        return addition
+    return pd.concat([labeled, addition], ignore_index=True)
+
+
+def _observed_amount(frame: pd.DataFrame, column: str) -> float | None:
+    if column not in frame.columns or not frame[column].notna().any():
+        return None
+    return float(frame[column].sum(min_count=1))
+
+
+def _missing_sales_note(frame: pd.DataFrame, labeled: pd.DataFrame, noun: str, missing_label: str) -> str | None:
+    if labeled.empty or "label" not in labeled.columns or "sales" not in labeled.columns:
+        return None
+    missing = labeled.loc[labeled["label"].astype(str).eq(missing_label)]
+    sentences: list[str] = []
+    if not missing.empty:
+        amount = _observed_amount(missing, "sales")
+        if amount is None:
+            sentences.append(
+                f"Lines with no recorded {noun} are shown as {missing_label}. "
+                "Those lines remain included in the headline totals."
+            )
+        else:
+            sentences.append(
+                f"{_money(amount)} of selected sales has no recorded {noun} and is shown as {missing_label}. "
+                "Those lines remain included in the headline totals."
+            )
+    grouped = _observed_amount(labeled, "sales")
+    selected = summarise_lines(frame).sales_total
+    if grouped is not None and selected is not None and abs(float(selected) - float(grouped)) > 0.005:
+        sentences.append(
+            f"This breakdown accounts for {_money(float(grouped))} of {_money(float(selected))} selected sales. "
+            "The remainder stays in the headline totals."
+        )
+    if not sentences:
+        return None
+    return " ".join(sentences)
 
 
 def _group_sales_chart(table: pd.DataFrame, axis: str, noun: str) -> ChartSeries | None:
@@ -839,7 +944,7 @@ def _highlights(table: pd.DataFrame, noun: str, *, include_orders: bool) -> tupl
             lines.append(
                 f"{strongest.label} has the highest recorded {noun} margin at {float(strongest.profit_margin):.1%}. "
                 f"{weakest.label} has the lowest at {float(weakest.profit_margin):.1%}. "
-                "Margin is total recorded profit divided by total sales."
+                + PAIRED_MARGIN_EXPLANATION
             )
     if include_orders:
         averages = [

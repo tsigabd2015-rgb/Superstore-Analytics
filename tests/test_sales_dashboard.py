@@ -9,7 +9,7 @@ import pandas as pd
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from dashboard.sales_data import build_sales, load_sales
+from dashboard.sales_data import PAIRED_MARGIN_EXPLANATION, build_sales, load_sales
 from dashboard.state import ActiveDataset
 from src.analytics.capabilities import detect_capabilities
 
@@ -279,12 +279,66 @@ def test_comparisons_follow_the_selected_dates_and_withhold_zero_sales_margins()
     unlabeled["category"] = pd.NA
     unlabeled["segment"] = pd.NA
     blank = build_sales(unlabeled, date(2026, 1, 1), date(2026, 1, 31), "month")
-    assert _comparison(blank, "Sales by region").sales_chart is None
-    assert _comparison(blank, "Sales by category").display_table.empty
-    assert _comparison(blank, "Sales by customer segment").extra_chart is None
+    for title in ("Sales by region", "Sales by category", "Sales by customer segment"):
+        missing = _comparison(blank, title)
+        assert missing.sales_chart is not None
+        assert missing.sales_chart.x == ("Unlabelled (missing)",)
+        assert missing.sales_chart.y == pytest.approx((20.0,))
+        assert "Unlabelled (missing)" in missing.csv_text
+        assert "headline totals" in (missing.note or "")
+        assert PAIRED_MARGIN_EXPLANATION in (missing.margin_chart.note if missing.margin_chart is not None else "")
+    assert _comparison(blank, "Sales by category").display_table["Name"].tolist() == ["Unlabelled (missing)"]
+    assert _comparison(blank, "Sales by customer segment").extra_chart is not None
     small = build_sales(frame.iloc[0:1], date(2026, 1, 1), date(2026, 1, 31), "month")
     assert "not compared" in " ".join(_comparison(small, "Sales by region").highlights)
     assert small.explanation.investigations == ()
+    assert PAIRED_MARGIN_EXPLANATION in " ".join(_comparison(january, "Sales by category").highlights)
+
+
+def test_missing_group_labels_stay_visible_and_are_not_double_counted() -> None:
+    mixed = pd.DataFrame(
+        {
+            "order_id": ["A", "B", "C", "D"],
+            "order_date": pd.to_datetime(["2026-01-05", "2026-01-06", "2026-01-07", "2026-01-08"]),
+            "region": ["West", "West", None, None],
+            "category": ["Furniture", None, "Furniture", None],
+            "segment": ["Consumer", None, "Consumer", None],
+            "sales": [10.0, 5.0, 20.0, 7.0],
+            "profit": [2.0, 1.0, None, 3.0],
+        }
+    )
+    model = build_sales(mixed, date(2026, 1, 1), date(2026, 1, 31), "month")
+    selected = 42.0
+    for title, named in (
+        ("Sales by region", {"West"}),
+        ("Sales by category", {"Furniture"}),
+        ("Sales by customer segment", {"Consumer"}),
+    ):
+        comparison = _comparison(model, title)
+        assert comparison.sales_chart is not None
+        labels = comparison.sales_chart.x
+        assert "Unlabelled (missing)" in labels
+        assert set(named).issubset(set(labels))
+        assert labels.count("Unlabelled (missing)") == 1
+        assert sum(comparison.sales_chart.y) == pytest.approx(selected)
+        assert "Unlabelled (missing)" in comparison.csv_text
+        assert comparison.csv_text.count("Unlabelled (missing)") == 1
+        assert "headline totals" in (comparison.note or "")
+        assert "remainder stays" not in (comparison.note or "")
+    regions = _comparison(model, "Sales by region")
+    assert dict(zip(regions.sales_chart.x, regions.sales_chart.y, strict=True))["West"] == pytest.approx(15.0)
+    assert dict(zip(regions.sales_chart.x, regions.sales_chart.y, strict=True))["Unlabelled (missing)"] == pytest.approx(27.0)
+    categories = _comparison(model, "Sales by category")
+    category_sales = dict(zip(categories.sales_chart.x, categories.sales_chart.y, strict=True))
+    assert category_sales["Furniture"] == pytest.approx(30.0)
+    assert category_sales["Unlabelled (missing)"] == pytest.approx(12.0)
+    collided = mixed.copy()
+    collided["category"] = ["Unlabelled (missing)", "Unlabelled (missing)", None, "Office"]
+    collision = build_sales(collided, date(2026, 1, 1), date(2026, 1, 31), "month")
+    category_labels = _comparison(collision, "Sales by category").sales_chart.x
+    assert "Unlabelled (missing)" in category_labels
+    assert "Unlabelled (missing) — not a recorded name" in category_labels
+    assert sum(_comparison(collision, "Sales by category").sales_chart.y) == pytest.approx(selected)
 
 
 def test_empty_date_range_has_no_trends_growth_or_comparisons() -> None:

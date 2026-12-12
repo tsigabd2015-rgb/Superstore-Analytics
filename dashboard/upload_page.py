@@ -358,9 +358,14 @@ def _render_navigation() -> None:
 def _render_quality(quality) -> None:
     first, second, third, fourth = st.columns(4)
     first.metric("Uploaded rows", f"{quality.input_row_count:,}")
-    second.metric("Valid rows", f"{quality.valid_row_count:,}")
+    second.metric("Rows without warnings or errors", f"{quality.valid_row_count:,}")
     third.metric("Rows with warnings", f"{quality.warning_row_count:,}")
     fourth.metric("Rows with errors", f"{quality.error_row_count:,}")
+    st.caption(
+        "Warning rows remain in the canonical dataset. "
+        "Error rows also remain in the uploaded data but block publication. "
+        "No rows are silently removed."
+    )
     if quality.issue_counts:
         counts = pd.DataFrame(quality.issue_counts, columns=["Rule", "Issues"])
         st.dataframe(counts, width="stretch", hide_index=True)
