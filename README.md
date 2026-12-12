@@ -7,13 +7,13 @@
 
 A local retail business-intelligence dashboard for the Sample Superstore order book. The application is descriptive, diagnostic, and explanatory. It reads recorded order lines, compares them, and states what those figures show.
 
-It does not forecast demand, train a model, score future customers, or recommend a price. It does not sign a user in, accept an upload in the public shell, or publish the dashboard to a host.
+It does not forecast demand, train a model, score future customers, or recommend a price. It does not sign a user in, and it does not publish the dashboard to a host.
 
-The in-app title is **Retail Analytics**. The dataset label in the sidebar is **Sample Superstore**.
+A new browser session opens the Sample Superstore table. From the sidebar, that same session can instead use a retailer's CSV or `.xlsx` file. The file stays in memory for the session. It is not written over the sample files, and it is not kept for the next session. The in-app title is **Retail Analytics**. The sidebar names the dataset in use, for example **Active dataset: Sample Superstore** or **Active dataset: Retailer upload — sales_2026.xlsx**.
 
 ## Overview
 
-One row in the cleaned table is one order line. Several lines can share one order. The public shell loads `data/processed/superstore_cleaned.csv`, validates it, and opens one of seven sections. Every section uses the same order-date range.
+One row is one order line. Several lines can share one order. A new session loads `data/processed/superstore_cleaned.csv`, validates it, and opens one of seven sections. Every section uses the same order-date range for whichever dataset is active in that session.
 
 On the full recorded range the headline figures are:
 
@@ -53,6 +53,44 @@ The sidebar lists only these seven sections. `.streamlit/config.toml` hides Stre
 
 Each section has KPI cards, a short reading, Plotly charts, and a CSV download. Downloads do not write the source file. A date range with no order lines keeps the page title and filters, shows a shared empty-date notice, and hides charts and rankings that would otherwise show zeros.
 
+The sidebar lists those seven sections and no eighth page. **Upload retailer data** opens the upload screen in the same session. **Back to the seven sections** returns to the selected page. Choosing another section does the same. The upload screen is not a file under `dashboard/pages/`, so Streamlit does not add it as a public route.
+
+## Uploading a retailer file
+
+The upload screen has five steps: Upload, Map, Validate, Preview, and Confirm.
+
+**Upload.** The screen accepts CSV and Excel `.xlsx`. It shows the file name, format, size, row count, column count, the original column names, and the first rows. An empty file, a missing header, or an unsupported name stops with a short explanation. The uploaded bytes are not rewritten. Legacy Excel `.xls` is not available in the current environment: the reader asks for `xlrd` 2.0.1 or newer, and that package is not installed and is not a project dependency. `.xlsx` needs `openpyxl`, which is in `requirements.txt` and not in the smaller `requirements-dashboard.txt`. A dashboard-only install can still open the sample CSV.
+
+**Map.** The app suggests a canonical field when the header matches a known name. Matching ignores capitalisation and treats spaces, underscores, hyphens, and slashes as the same character. It does not guess a near miss. A header that could mean more than one field, such as Date or Amount, stays unmapped until you confirm it. If two columns match the same field, neither is used until you choose one. You can change any suggestion, or leave an optional column unmapped. Two columns cannot share one canonical field.
+
+The canonical fields are:
+
+| Role | Fields | What it means |
+| --- | --- | --- |
+| Required | Order date, sales | The file cannot be published without both. |
+| Conditional | Order id, profit | Publication does not require them. Orders, margin, and some other measures do. |
+| Optional | Ship date, ship mode, customer, place, product, quantity, discount, and cost | Use them when the file has them. Cost is stored only. It is never turned into profit. |
+
+**Validate.** Each finding is an error, a warning, or an informational notice.
+
+| Severity | What happens |
+| --- | --- |
+| Error | Blocks publication. Examples include a missing order date or sales value, a date that is not a date, an ambiguous date that was not given a format, and a sales value that is not a number. |
+| Warning | The dataset can be published only after you tick **I have reviewed the warnings and accept them**. Examples include negative sales, a bad quantity, an invalid discount, a duplicate line, and an order whose lines disagree. |
+| Informational | Does not block publication. Examples include zero sales, a discount above 1, a missing profit, and several lines that share one order id. |
+
+The screen lists the findings separately, with the row, the rule, an explanation, and a recommended action. It also shows how many rows are valid, how many have warnings, and how many have errors. You can download a CSV of the findings. In that file, `row_position` is zero-based; the screen shows the same position plus one. A text cell that would start a spreadsheet formula is prefixed with an apostrophe, and the original characters stay after it. A plain negative number is left unchanged. No row is deleted. A recorded negative profit is kept and is not an error. Profit is not calculated from cost, and a missing profit stays missing.
+
+Dates use **Automatic (unambiguous dates only)** unless you choose `MM/DD/YYYY`, `DD/MM/YYYY`, or `YYYY-MM-DD`. A value such as 02/03/2016 is not guessed. The original text remains visible next to the interpreted date.
+
+**Preview.** One view is the original upload. The other is the canonical table after mapping, dates, and numbers have been read. The canonical view is a transformed copy. The source values remain available for review.
+
+**Confirm.** **Publish for the next phase** makes that canonical table the active dataset for the seven sections in this browser session. Errors hide that button. Warnings require the acceptance tick. Informational notices do not. The sample CSV, the processed file, and the SQLite database are not changed.
+
+The sidebar then shows the active dataset name, row count, column count, order-date range when dates exist, and whether the dataset is Sample Superstore or a retailer upload. It does not show customer names or source cells. While a retailer file is active, **Restore Sample Superstore** loads the cleaned sample again and drops the upload from the session. The upload screen has the same restore action. Switching datasets clears cached results and saved filters, and the date control uses the new dataset's own earliest and latest order dates.
+
+A section whose columns are missing stays open. Measures that can be calculated are shown. Measures that cannot say they are unavailable, or the page explains which fields are missing. Those measures are not shown as zero. Sales needs an order date and sales. Products need sales and a product id, product name, or category. Customers need a customer id, an order date, and sales. Regions need sales and a country, region, state, or city. Discounts need discount and sales. Shipping needs an order date and a ship date or ship mode. Profit needs recorded sales and profit.
+
 ## Analytical capabilities
 
 - Order-line grain, with orders counted as distinct `order_id` values.
@@ -82,7 +120,11 @@ Each section has KPI cards, a short reading, Plotly charts, and a CSV download. 
 data/processed/superstore_cleaned.csv
         │
         ▼
-dashboard/canonical_loader.py     validate columns and types
+dashboard/canonical_loader.py     sample table for a new session
+        │
+        ├──────── retailer CSV or .xlsx, in memory only
+        ▼
+session active dataset            one table for this browser session
         │
         ▼
 dashboard/pages/                  one of seven sections
@@ -108,7 +150,7 @@ This repository does not contain the CSV. Redistribution rights have not been es
 | File | Role |
 | --- | --- |
 | `data/raw/superstore.csv` | Original file you supply. The dashboard does not read it. |
-| `data/processed/superstore_cleaned.csv` | The only table the dashboard reads. |
+| `data/processed/superstore_cleaned.csv` | Sample table loaded for a new session, and again when you restore it. A retailer upload does not replace this file. |
 | `data/superstore.db` | Optional SQLite copy used by the preparation scripts. The dashboard does not open it. |
 
 The cleaned table used by the app has 20 analysis columns. Row ID is not carried forward. Preparation and metric rules are in [docs/DATA_AND_METHODOLOGY.md](docs/DATA_AND_METHODOLOGY.md).
@@ -158,7 +200,7 @@ $env:PYTHONDONTWRITEBYTECODE = "1"
 
 Local validation on 10 December 2026, commit `dfe5aed`, reported **334 passed, 0 failed, and 1 skipped**. The skip is a PostgreSQL security test that runs only when a database URL is configured. That test belongs to separate, uncommitted identity work sitting in this working tree. A checkout of the release commit alone does not include those files, so its count can differ. Run the command above and read the result for the tree you have.
 
-Upload tests exercise retained modules under `dashboard/legacy_pages/`. The public sidebar does not offer upload.
+Upload tests cover the upload screen, column mapping, validation, and switching the session between the sample and a retailer file. The sidebar offers **Upload retailer data**. That screen is not one of the seven section routes.
 
 ## Screenshots
 
@@ -196,6 +238,9 @@ Capture settings and the figures a new shot should show are in [docs/screenshots
 - Shipping duration is not transit time to the customer, and it is not a late-delivery flag.
 - Geography is the text on the line. It is not geocoded.
 - There is no login, no hosted database for the public app, and no deployment.
+- A retailer upload lasts only for the current browser session. It is not saved to disk, and a new session starts again on Sample Superstore.
+- There is no user account and no separate data store per person. Two people who share one Streamlit session see the same active dataset. Separate browser sessions do not. This is not multi-user or multi-tenant isolation.
+- Excel `.xls` is not available here. `.xlsx` needs `openpyxl` from the full local requirements, not from `requirements-dashboard.txt` alone.
 
 ## Roadmap
 

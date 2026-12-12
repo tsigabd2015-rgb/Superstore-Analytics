@@ -170,7 +170,9 @@ def test_optional_fields_and_unused_columns_can_stay_unmapped() -> None:
     assert report.canonical_frame is not None
     assert "Internal Notes" not in report.canonical_frame.columns
     assert "profit" not in report.canonical_frame.columns
-    assert any(message.level == "warning" for message in report.messages)
+    assert any(message.level == "info" and message.code == "optional_unmapped" for message in report.messages)
+    assert any(message.level == "info" and message.code == "conditional_unmapped" for message in report.messages)
+    assert any(message.code == "unknown_columns" and "Internal Notes" in message.message for message in report.messages)
     assert all(message.level != "error" for message in report.messages)
 
 

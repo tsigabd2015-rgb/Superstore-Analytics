@@ -2,7 +2,12 @@
 
 One row is one order line, not necessarily a whole order. The original uploaded
 columns are never renamed or overwritten. Profit is not calculated from sales
-and cost in this version.
+and cost. ``order_date`` and ``sales`` block a dataset. ``order_id`` and
+``profit`` are conditional. Every other canonical field is optional.
+
+Date text is accepted only when it is unambiguous or the caller supplies
+``MM/DD/YYYY``, ``DD/MM/YYYY``, or ``YYYY-MM-DD``. The Sample Superstore
+cleaning script keeps its own month/day/year rule.
 """
 
 from __future__ import annotations
@@ -15,7 +20,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from enum import Enum
-from typing import Mapping
+from typing import Mapping, Sequence
 
 import pandas as pd
 
@@ -27,8 +32,14 @@ GRAIN_DESCRIPTION = (
     "Datasets that contain one row per order are not assumed."
 )
 REQUIRED_FIELDS = ("order_date", "sales")
+CONDITIONAL_FIELDS = ("order_id", "profit")
 IDENTIFIER_FIELDS = ("order_id", "customer_id", "product_id", "postal_code")
 DETAIL_LIMIT = 20
+EXPLICIT_DATE_FORMATS = (
+    ("MM/DD/YYYY", "%m/%d/%Y"),
+    ("DD/MM/YYYY", "%d/%m/%Y"),
+    ("YYYY-MM-DD", "%Y-%m-%d"),
+)
 
 # Generic names that retailers use for more than one canonical field.
 # They are never selected automatically.
@@ -46,6 +57,14 @@ class FieldType(str, Enum):
     DECIMAL = "decimal"
 
 
+class FieldRole(str, Enum):
+    """How a missing canonical field affects a mapped dataset."""
+
+    REQUIRED = "required"
+    CONDITIONAL = "conditional"
+    OPTIONAL = "optional"
+
+
 @dataclass(frozen=True)
 class FieldSpec:
     """Metadata for one canonical retail field."""
@@ -56,6 +75,15 @@ class FieldSpec:
     description: str
     analytics: tuple[str, ...]
     aliases: tuple[str, ...]
+
+    @property
+    def role(self) -> FieldRole:
+        """Return whether the field blocks a dataset or only some measures."""
+        if self.required:
+            return FieldRole.REQUIRED
+        if self.name in CONDITIONAL_FIELDS:
+            return FieldRole.CONDITIONAL
+        return FieldRole.OPTIONAL
 
 
 @dataclass(frozen=True)
@@ -112,7 +140,7 @@ CANONICAL_FIELDS: tuple[FieldSpec, ...] = (
         "order_id",
         FieldType.STRING,
         False,
-        "Identifier of the order or transaction. Several lines may share one value.",
+        "Conditional order identifier. Several lines may share one value. Order counts need it.",
         ("order counts", "average order value", "order-level shipping"),
         ("Order ID", "Invoice Number", "Transaction ID", "Order Number"),
     ),
@@ -120,7 +148,7 @@ CANONICAL_FIELDS: tuple[FieldSpec, ...] = (
         "order_date",
         FieldType.DATE,
         True,
-        "Date of the order line. Required for sales analysis.",
+        "Required date of the order line. Sales analysis needs it.",
         ("sales trends", "seasonality", "year-over-year comparison"),
         ("Order Date", "Transaction Date", "Purchase Date", "Invoice Date"),
     ),
@@ -218,7 +246,7 @@ CANONICAL_FIELDS: tuple[FieldSpec, ...] = (
         False,
         "Product description.",
         ("product rankings",),
-        ("Product Name", "Item Name"),
+        ("Product Name", "Item Name", "Item Description"),
     ),
     FieldSpec(
         "category",
@@ -240,9 +268,9 @@ CANONICAL_FIELDS: tuple[FieldSpec, ...] = (
         "sales",
         FieldType.DECIMAL,
         True,
-        "Line sales amount. Required for sales analysis and not derived from other fields.",
+        "Required line sales amount. It is not derived from quantity, cost, or profit.",
         ("sales totals", "average order value", "profit margin when profit is present"),
-        ("Sales", "Revenue", "Sales Amount", "Total Sales"),
+        ("Sales", "Revenue", "Net Revenue", "Sales Amount", "Total Sales"),
     ),
     FieldSpec(
         "quantity",
@@ -264,9 +292,9 @@ CANONICAL_FIELDS: tuple[FieldSpec, ...] = (
         "profit",
         FieldType.DECIMAL,
         False,
-        "Recorded line profit. It is not calculated from sales and cost.",
+        "Conditional recorded line profit. It is not calculated from sales or cost.",
         ("profit", "aggregate margin"),
-        ("Profit", "Net Income"),
+        ("Profit", "Gross Profit", "Net Income"),
     ),
     FieldSpec(
         "cost",
@@ -281,9 +309,84 @@ CANONICAL_FIELDS: tuple[FieldSpec, ...] = (
 _FIELDS_BY_NAME = {field.name: field for field in CANONICAL_FIELDS}
 
 
+@dataclass(frozen=True)
+class SectionRequirement:
+    """Fields one dashboard section uses.
+
+    ``all_of`` must be mapped before that section can calculate. ``any_of``
+    means at least one listed field is enough. ``conditional_fields`` add
+    measures and do not block the section when they are absent. This catalog
+    documents the existing analytics. It does not calculate them.
+    """
+
+    section: str
+    all_of: tuple[str, ...]
+    any_of: tuple[str, ...]
+    conditional_fields: tuple[str, ...]
+    note: str
+
+
+SECTION_REQUIREMENTS: tuple[SectionRequirement, ...] = (
+    SectionRequirement(
+        "Overview",
+        ("order_date", "sales"),
+        (),
+        ("profit", "order_id", "customer_id", "segment", "discount", "category", "region"),
+        "The date filter and sales total need order_date and sales. Profit, margin, order counts, customers, and mix charts appear when their fields are mapped.",
+    ),
+    SectionRequirement(
+        "Sales",
+        ("order_date", "sales"),
+        (),
+        ("profit", "order_id", "segment", "quantity"),
+        "Sales trends need order_date and sales. Average order value needs order_id. Profit trend and margin need profit.",
+    ),
+    SectionRequirement(
+        "Products",
+        ("sales",),
+        ("product_id", "product_name", "category"),
+        ("profit", "sub_category", "order_id"),
+        "Category mix can use category. Product rankings need product_id or product_name. Loss lists need profit.",
+    ),
+    SectionRequirement(
+        "Customers",
+        ("customer_id", "order_date", "sales"),
+        (),
+        ("order_id", "profit", "customer_name"),
+        "Customer rankings need customer_id. Repeat purchase and RFM also need order_id. Profit contribution needs profit.",
+    ),
+    SectionRequirement(
+        "Regions",
+        ("sales",),
+        ("country", "region", "state", "city"),
+        ("profit", "order_id", "postal_code"),
+        "Whichever place fields are mapped can be ranked. Margin needs profit. Postal code stays text and is not a place name by itself.",
+    ),
+    SectionRequirement(
+        "Discounts",
+        ("discount", "sales"),
+        (),
+        ("profit", "order_id"),
+        "Discount bands need discount and sales. Rates are not rescaled. Profit-by-band needs profit.",
+    ),
+    SectionRequirement(
+        "Shipping",
+        ("order_date",),
+        ("ship_date", "ship_mode"),
+        ("order_id",),
+        "Ship-mode mix needs ship_mode. Duration needs ship_date, order_date, and one consistent order_id. Ship date is not a delivery date.",
+    ),
+)
+
+
 def field_metadata() -> tuple[FieldSpec, ...]:
     """Return the canonical field definitions in schema order."""
     return CANONICAL_FIELDS
+
+
+def section_requirements() -> tuple[SectionRequirement, ...]:
+    """Return the seven dashboard sections and the fields each one uses."""
+    return SECTION_REQUIREMENTS
 
 
 def suggest_column_mapping(columns: list[str] | tuple[str, ...]) -> MappingSuggestion:
@@ -400,6 +503,130 @@ def validate_mapping(
                     f"{field} is required for sales analysis and is not mapped.",
                 )
             )
+    return tuple(messages)
+
+
+def validate_assignment_pairs(
+    pairs: Sequence[tuple[str, str]],
+    columns: list[str] | tuple[str, ...],
+) -> tuple[ValidationMessage, ...]:
+    """Validate source-to-field pairs, including one source sent to two fields.
+
+    A mapping dictionary cannot represent that conflict. Callers that still
+    hold the pairs use this check. Rows are not inspected or removed.
+
+    Args:
+        pairs: Source column and canonical field, in the order the caller confirmed them.
+        columns: Headers available in the upload.
+
+    Returns:
+        Blocking mapping errors.
+    """
+    messages: list[ValidationMessage] = []
+    by_source: dict[str, list[str]] = defaultdict(list)
+    for source, field in pairs:
+        by_source[source].append(field)
+    usable: dict[str, str] = {}
+    for source, fields in by_source.items():
+        distinct = tuple(dict.fromkeys(fields))
+        if len(distinct) > 1:
+            quoted = ", ".join(distinct)
+            messages.append(
+                ValidationMessage(
+                    "error",
+                    "source_multiple_fields",
+                    None,
+                    f"'{source}' is mapped to more than one field: {quoted}. Choose one.",
+                )
+            )
+            continue
+        usable[source] = distinct[0]
+    messages.extend(validate_mapping(usable, columns))
+    return tuple(messages)
+
+
+def mapping_feedback(
+    columns: list[str] | tuple[str, ...],
+    mapping: Mapping[str, str],
+) -> tuple[ValidationMessage, ...]:
+    """Describe mapping warnings and notices without reading cell values.
+
+    Blocking errors stay in ``validate_mapping``. Ambiguous headers and
+    competing source columns are warnings. Missing conditional fields,
+    missing optional fields, and unmatched source columns are notices.
+    Nothing is deleted or filled in.
+
+    Args:
+        columns: Headers available in the upload.
+        mapping: Confirmed source column to canonical field.
+
+    Returns:
+        Warning and informational messages.
+    """
+    messages: list[ValidationMessage] = []
+    suggestion = suggest_column_mapping(columns)
+    mapped_sources = set(mapping)
+    for item in suggestion.ambiguous:
+        unused = tuple(source for source in item.source_columns if source not in mapped_sources)
+        if not unused:
+            continue
+        if len(unused) == len(item.source_columns):
+            text = item.message
+        else:
+            quoted = ", ".join(f"'{source}'" for source in unused)
+            text = f"{quoted} remained unmapped. {item.message}"
+        field = item.canonical_fields[0] if len(item.canonical_fields) == 1 else None
+        messages.append(ValidationMessage("warning", "ambiguous_left_unmapped", field, text))
+
+    mapped_fields = set(mapping.values())
+    conditional_missing = [name for name in CONDITIONAL_FIELDS if name not in mapped_fields]
+    if conditional_missing:
+        messages.append(
+            ValidationMessage(
+                "info",
+                "conditional_unmapped",
+                None,
+                (
+                    "Conditional fields without a column: "
+                    + ", ".join(conditional_missing)
+                    + ". Order counts and average order value need order_id. "
+                    "Profit and margin need a recorded profit column. "
+                    "Profit is not calculated from cost."
+                ),
+            )
+        )
+    optional_missing = [
+        field.name
+        for field in CANONICAL_FIELDS
+        if field.role is FieldRole.OPTIONAL and field.name not in mapped_fields
+    ]
+    if optional_missing:
+        messages.append(
+            ValidationMessage(
+                "info",
+                "optional_unmapped",
+                None,
+                (
+                    "Optional fields without a column: "
+                    + ", ".join(optional_missing)
+                    + ". Dashboard sections that depend on them stay limited to the mapped fields."
+                ),
+            )
+        )
+    unknown = [column for column in suggestion.unmapped if column not in mapped_sources]
+    if unknown:
+        quoted = ", ".join(f"'{column}'" for column in unknown)
+        messages.append(
+            ValidationMessage(
+                "info",
+                "unknown_columns",
+                None,
+                (
+                    f"Columns left unmapped: {quoted}. "
+                    "They stay in the upload and are not copied into the canonical table."
+                ),
+            )
+        )
     return tuple(messages)
 
 

@@ -14,27 +14,41 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
+from dashboard.state import (
+    DATASET_KIND_RETAILER,
+    DatasetActivationError,
+    activate_pending_publication,
+    cancel_pending_publication,
+    get_active_dataset,
+    get_pending_publication,
+    restore_sample_dataset,
+    stage_pending_publication,
+)
 from src.data.file_loader import FileLoadError, list_worksheets, load_table
-from src.data.schema import field_metadata
+from src.data.quality import STATUS_BLOCKED, STATUS_REVIEW, Severity, export_validation_report
+from src.data.schema import FieldRole, field_metadata
 from src.data.upload_workflow import (
     DATE_FORMAT_OPTIONS,
     UNMAPPED_LABEL,
     ColumnAssignment,
+    accepted_mapping,
     apply_assignment,
     canonical_field_names,
+    interpreted_date_preview,
     prepare_upload,
-    review_upload,
+    session_report_for,
     strptime_for_date_label,
 )
 
 STEPS = (
-    "Upload file",
-    "Preview data",
-    "Column mapping",
-    "Data validation",
-    "Validation summary",
+    "Upload",
+    "Map",
+    "Validate",
+    "Preview",
+    "Confirm",
 )
-_FIELD_DETAILS = {field.name: field.description for field in field_metadata()}
+VALIDATE_STEP = 3
+_FIELD_DETAILS = {field.name: field for field in field_metadata()}
 _ROW_DISPLAY_LIMIT = 100
 
 
@@ -46,7 +60,7 @@ def render_upload_page() -> None:
     render_heading(
         "Data",
         "Data Upload",
-        "Load a transaction export, review it, map columns, and validate the dataset for analytics.",
+        "Upload a sales export, match its columns, review data-quality notes, and preview the result. The public dashboard is unchanged until a later phase.",
     )
     _render_stepper(int(st.session_state["upload_step"]))
     _render_source_card()
@@ -58,13 +72,13 @@ def render_upload_page() -> None:
     elif st.session_state.get("loaded") is None:
         st.warning("Upload a CSV or Excel file before continuing.")
     elif step == 2:
-        _render_preview()
-    elif step == 3:
         _render_mapping()
-    elif step == 4:
+    elif step == 3:
         _render_validation()
+    elif step == 4:
+        _render_preview()
     else:
-        _render_summary()
+        _render_confirm()
     _render_navigation()
 
 
@@ -80,6 +94,7 @@ def _init_state() -> None:
         "assignments": (),
         "loaded_token": None,
         "validation_report": None,
+        "quality_result": None,
         "load_error": None,
         "mapping_notice": None,
         "step_notice": None,
@@ -99,10 +114,13 @@ def _render_stepper(step: int) -> None:
 def _render_source_card() -> None:
     with st.container(border=True):
         st.markdown("**Source file**")
-        st.write("CSV and Excel xlsx files. Drag a file into the area or browse for one.")
+        st.write(
+            "CSV is supported. Excel .xlsx is supported when openpyxl is installed. "
+            "Excel .xls needs xlrd 2.0.1 or newer and is not available in this environment."
+        )
         uploaded = st.file_uploader(
             "Retail export",
-            type=["csv", "xlsx"],
+            type=["csv", "xlsx", "xls"],
             key="customer_file",
             label_visibility="collapsed",
         )
@@ -127,45 +145,68 @@ def _render_source_card() -> None:
         if loaded is not None:
             prepared = prepare_upload(loaded)
             preview = prepared.preview
-            metric_columns = st.columns(5)
+            metric_columns = st.columns(6)
             metric_columns[0].metric("File", preview.source_name)
             metric_columns[1].metric("Format", preview.file_format.upper())
-            metric_columns[2].metric("Rows", f"{preview.row_count:,}")
-            metric_columns[3].metric("Columns", preview.column_count)
-            metric_columns[4].metric("Worksheet", preview.sheet_name or "—")
+            metric_columns[2].metric("File size", _format_size(len(st.session_state.get("file_bytes") or b"")))
+            metric_columns[3].metric("Rows", f"{preview.row_count:,}")
+            metric_columns[4].metric("Columns", preview.column_count)
+            metric_columns[5].metric("Worksheet", preview.sheet_name or "—")
 
 
 def _render_upload_guidance() -> None:
     with st.container(border=True):
         st.markdown("**Accepted exports**")
         st.write(
-            "Use a transaction or order-line file. The first row supplies the column names. "
-            "After the file loads, continue to the preview. The upload is kept in this session only."
+            "Use one row per product line. The first row must name every column. "
+            "The file stays in this browser session and is not written over the Sample Superstore data."
         )
+    loaded = st.session_state.get("loaded")
+    if loaded is None:
+        return
+    preview = prepare_upload(loaded).preview
+    with st.container(border=True):
+        st.markdown("**Original columns**")
+        st.write(", ".join(item.name for item in preview.columns))
+        st.caption(
+            f"First {len(preview.sample)} of {preview.row_count:,} rows, using the file's own column names. "
+            "Nothing has been renamed or removed."
+        )
+        st.dataframe(preview.sample, width="stretch")
 
 
 def _render_preview() -> None:
     loaded = st.session_state["loaded"]
+    quality = st.session_state.get("quality_result")
     preview = prepare_upload(loaded).preview
+    st.caption(
+        "The original table is the uploaded file. The canonical table is a transformed copy used for review. "
+        "Original cell text is still available in the validation report."
+    )
     with st.container(border=True):
-        st.markdown("**Column profile**")
-        st.write("Types are detected for review. Identifier text is left as stored, including leading zeros.")
-        profile = pd.DataFrame(
-            {
-                "Column": [item.name for item in preview.columns],
-                "Stored type": [item.stored_type for item in preview.columns],
-                "Detected type": [item.detected_type for item in preview.columns],
-                "Missing values": [item.missing_count for item in preview.columns],
-            }
-        )
-        st.dataframe(profile, width="stretch", hide_index=True)
+        st.markdown("**Original uploaded data**")
+        st.dataframe(loaded.frame.head(_ROW_DISPLAY_LIMIT), width="stretch")
+    mapping = pd.DataFrame(
+        {
+            "Source column": [item.source_column for item in st.session_state["assignments"]],
+            "Canonical field": [item.accepted_field or "Unmapped" for item in st.session_state["assignments"]],
+            "Match status": [_assignment_status(item) for item in st.session_state["assignments"]],
+        }
+    )
     with st.container(border=True):
-        st.markdown("**First rows**")
+        st.markdown("**Column mapping**")
+        st.dataframe(mapping, width="stretch", hide_index=True)
+    with st.container(border=True):
+        st.markdown("**Canonical preview**")
+        if quality is None or quality.canonical_frame is None:
+            st.info("Validate a complete mapping to see the canonical columns, parsed dates, and numbers.")
+            return
+        canonical = quality.canonical_frame
         st.caption(
-            f"Showing {len(preview.sample)} of {preview.row_count} rows with the original column names. "
-            "No rows were removed."
+            f"Showing {min(len(canonical), _ROW_DISPLAY_LIMIT)} of {len(canonical):,} transformed rows. "
+            f"Missing values stay missing. {preview.row_count:,} source rows are still in the upload."
         )
-        st.dataframe(preview.sample, width="stretch")
+        st.dataframe(canonical.head(_ROW_DISPLAY_LIMIT), width="stretch")
 
 
 def _render_mapping() -> None:
@@ -182,6 +223,7 @@ def _render_mapping() -> None:
             source, control, confirm = st.columns([1.15, 1.3, 0.9])
             source.markdown(f"**{item.source_column}**")
             source.caption(_assignment_status(item))
+            role = _role_label(item.canonical_field or item.suggested_field)
             if item.ambiguous_message:
                 source.caption(item.ambiguous_message)
             elif item.suggested_field and item.canonical_field is None:
@@ -196,8 +238,10 @@ def _render_mapping() -> None:
                 on_change=_mapping_changed,
                 args=(item.source_column,),
             )
+            if role:
+                control.caption(role)
             if item.canonical_field and item.canonical_field in _FIELD_DETAILS:
-                control.caption(_FIELD_DETAILS[item.canonical_field])
+                control.caption(_FIELD_DETAILS[item.canonical_field].description)
             if item.is_ambiguous and item.canonical_field:
                 confirm_key = _confirm_key(token, item.source_column)
                 if confirm_key not in st.session_state:
@@ -231,59 +275,65 @@ def _render_validation() -> None:
             on_change=_refresh_validation_for_date_format,
         )
         st.write(
-            "Validation uses the current mapping. Invalid rows stay in the upload and are listed separately."
+            "Choose the date format used in the file. Ambiguous dates such as 02/03/2016 are not guessed. "
+            "Every uploaded row stays in the result."
         )
+        _render_date_examples()
         if st.button("Validate dataset", type="primary"):
             _run_validation()
-    report = st.session_state.get("validation_report")
-    if report is None:
-        st.info("Validate the dataset to see errors, warnings, and row results.")
+    quality = st.session_state.get("quality_result")
+    if quality is None:
+        st.info("Validate the dataset to see blocking errors, warnings, and notices.")
         return
-    if report.date_warning:
-        st.warning(report.date_warning)
-    if not report.date_preview.empty:
-        st.markdown("**Interpreted dates**")
-        st.caption(
-            "Sample of the original date text and the date used for validation. "
-            "The uploaded file was not changed."
+    loaded = st.session_state.get("loaded")
+    if loaded is not None:
+        dates = interpreted_date_preview(
+            loaded.frame,
+            accepted_mapping(tuple(st.session_state["assignments"])),
+            quality.canonical_frame,
         )
-        st.dataframe(report.date_preview, width="stretch", hide_index=True)
-    _render_messages(report.messages)
-    first, second, third = st.columns(3)
-    first.metric("Uploaded rows", report.row_count)
-    second.metric("Valid rows", report.valid_count)
-    third.metric("Rows with errors", report.error_count)
-    with st.container(border=True):
-        st.markdown("**Valid rows**")
-        _show_rows(report.valid_rows, "No valid rows are available for this mapping yet.")
-    with st.container(border=True):
-        st.markdown("**Rows with errors**")
-        _show_rows(report.error_rows, "No rows with invalid values were found.")
+        if not dates.empty:
+            st.markdown("**Interpreted dates**")
+            st.caption("Original date text is unchanged. A blank interpreted date was not guessed.")
+            st.dataframe(dates, width="stretch", hide_index=True)
+    _render_quality(quality)
 
 
-def _render_summary() -> None:
-    report = st.session_state.get("validation_report")
-    if report is None:
-        st.info("Run validation before reading the summary.")
+def _render_confirm() -> None:
+    quality = st.session_state.get("quality_result")
+    if quality is None:
+        st.info("Validate the dataset before confirming it.")
         return
     with st.container(border=True):
-        if report.ready:
-            st.success("Ready for analytics")
+        st.markdown("**Publication**")
+        st.write(
+            "Publishing makes this the active dataset for the seven sections in this browser session. "
+            "The Sample Superstore file is not changed, and the upload is not saved to disk."
+        )
+        if quality.status == STATUS_BLOCKED or quality.canonical_frame is None:
+            st.error("Fix the blocking errors before publication. No rows were deleted.")
+        elif quality.status == STATUS_REVIEW:
+            st.warning("Warnings need an explicit acceptance before this upload can be prepared.")
+            st.checkbox("I have reviewed the warnings and accept them", key="accept_upload_warnings")
+            if st.button("Publish for the next phase", type="primary"):
+                _publish(require_acceptance=True)
         else:
-            st.warning("Action required before analytics")
-        st.write(report.guidance)
-        if report.mandatory_gaps:
-            st.write("Mandatory fields still needed: " + ", ".join(report.mandatory_gaps))
-    _render_messages(report.messages)
-    with st.container(border=True):
-        st.markdown("**Next step**")
-        if report.ready:
-            st.write(
-                "This validated table is the active dataset for the other pages in this session. "
-                "It stays in memory and is not written to disk."
-            )
-        else:
-            st.write("Return to column mapping or replace the source file, then validate again.")
+            st.success("Only informational notices remain. This upload can be prepared.")
+            if st.button("Publish for the next phase", type="primary"):
+                _publish(require_acceptance=False)
+        if st.button("Restore Sample Superstore", key="restore_sample_from_upload"):
+            st.session_state["step_notice"] = restore_sample_dataset()
+            st.rerun()
+    pending = get_pending_publication()
+    active = get_active_dataset()
+    if pending is not None and active is not None and active.kind == DATASET_KIND_RETAILER:
+        st.success(
+            f"Active dataset: Retailer upload — {pending.source_name}. "
+            f"{pending.row_count:,} rows are now used by the seven sections in this session. "
+            "The Sample Superstore file was not changed."
+        )
+    elif active is not None and active.kind != DATASET_KIND_RETAILER:
+        st.caption("The active dataset is Sample Superstore.")
 
 
 def _render_navigation() -> None:
@@ -297,20 +347,136 @@ def _render_navigation() -> None:
         loaded = st.session_state.get("loaded")
         if step == 1 and loaded is None:
             st.session_state["step_notice"] = "Upload a CSV or Excel file to continue."
-        elif step == 4 and st.session_state.get("validation_report") is None:
-            st.session_state["step_notice"] = "Validate the dataset to open the summary."
+        elif step == VALIDATE_STEP and st.session_state.get("quality_result") is None:
+            st.session_state["step_notice"] = "Validate the dataset before previewing it."
         else:
             st.session_state["upload_step"] = step + 1
             st.session_state["step_notice"] = None
         st.rerun()
 
 
-def _render_messages(messages: tuple) -> None:
-    for message in messages:
-        if message.level == "warning":
-            st.warning(message.message)
-        else:
-            st.error(message.message)
+def _render_quality(quality) -> None:
+    first, second, third, fourth = st.columns(4)
+    first.metric("Uploaded rows", f"{quality.input_row_count:,}")
+    second.metric("Valid rows", f"{quality.valid_row_count:,}")
+    third.metric("Rows with warnings", f"{quality.warning_row_count:,}")
+    fourth.metric("Rows with errors", f"{quality.error_row_count:,}")
+    if quality.issue_counts:
+        counts = pd.DataFrame(quality.issue_counts, columns=["Rule", "Issues"])
+        st.dataframe(counts, width="stretch", hide_index=True)
+    exported = export_validation_report(quality)
+    download_issues, download_summary = st.columns(2)
+    download_issues.download_button(
+        "Download validation issues",
+        data=exported.issues_csv,
+        file_name="validation-issues.csv",
+        mime="text/csv",
+    )
+    download_summary.download_button(
+        "Download validation summary",
+        data=exported.summary_csv,
+        file_name="validation-summary.csv",
+        mime="text/csv",
+    )
+    _render_issue_group(quality, Severity.ERROR, "Blocking errors", "No blocking errors.")
+    _render_issue_group(quality, Severity.WARNING, "Warnings", "No warnings.")
+    _render_issue_group(quality, Severity.INFO, "Informational notices", "No informational notices.")
+
+
+def _render_issue_group(quality, severity: str, title: str, empty: str) -> None:
+    issues = [issue for issue in quality.issues if issue.severity == severity]
+    with st.container(border=True):
+        st.markdown(f"**{title}**")
+        if not issues:
+            st.info(empty)
+            return
+        st.caption(f"{len(issues)} finding(s). Rows were not removed.")
+        for issue in issues[:_ROW_DISPLAY_LIMIT]:
+            location = "Dataset" if issue.row_position is None else f"Row {issue.row_position + 1}"
+            text = f"{location} · {issue.rule_id}: {issue.explanation} {issue.action}"
+            if severity == Severity.ERROR:
+                st.error(text)
+            elif severity == Severity.WARNING:
+                st.warning(text)
+            else:
+                st.info(text)
+
+
+def _render_date_examples() -> None:
+    loaded = st.session_state.get("loaded")
+    if loaded is None:
+        return
+    mapping = accepted_mapping(tuple(st.session_state.get("assignments") or ()))
+    date_sources = [
+        source
+        for source, field in mapping.items()
+        if _FIELD_DETAILS[field].data_type.value == "date"
+    ]
+    if not date_sources:
+        st.caption("Map a date column to see examples from the file.")
+        return
+    rows = []
+    for source in date_sources:
+        values = [str(value) for value in loaded.frame[source].head(5).tolist()]
+        rows.append({"Source column": source, "Examples from the file": ", ".join(values)})
+    st.markdown("**Date examples from the file**")
+    st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
+
+
+def _publish(*, require_acceptance: bool) -> None:
+    quality = st.session_state.get("quality_result")
+    loaded = st.session_state.get("loaded")
+    if quality is None or loaded is None or quality.canonical_frame is None:
+        st.session_state["step_notice"] = "Validate the dataset before publishing it."
+        return
+    if require_acceptance and not st.session_state.get("accept_upload_warnings"):
+        st.session_state["step_notice"] = "Tick the warning acceptance box before publishing."
+        st.rerun()
+        return
+    accepted = quality.with_warning_acceptance(require_acceptance)
+    if not accepted.publishable:
+        st.session_state["step_notice"] = "Blocking errors still prevent publication."
+        st.rerun()
+        return
+    stage_pending_publication(
+        source_name=str(st.session_state.get("file_name") or loaded.source_name),
+        frame=accepted.canonical_frame,
+        warnings_accepted=accepted.warnings_accepted,
+        status=accepted.status,
+    )
+    try:
+        activate_pending_publication()
+    except DatasetActivationError as exc:
+        st.session_state["step_notice"] = exc.message
+        st.rerun()
+        return
+    st.session_state["quality_result"] = accepted
+    st.session_state["validation_report"] = session_report_for(
+        loaded.frame,
+        tuple(st.session_state["assignments"]),
+        date_format=_selected_date_format(),
+        accept_warnings=require_acceptance,
+    )
+    st.session_state["step_notice"] = None
+
+
+def _role_label(field_name: str | None) -> str:
+    spec = _FIELD_DETAILS.get(field_name or "")
+    if spec is None:
+        return ""
+    if spec.role is FieldRole.REQUIRED:
+        return "Required for publication"
+    if spec.role is FieldRole.CONDITIONAL:
+        return "Optional for publication. Needed for some measures."
+    return "Optional"
+
+
+def _format_size(size: int) -> str:
+    if size < 1024:
+        return f"{size} B"
+    if size < 1024 * 1024:
+        return f"{size / 1024:.1f} KB"
+    return f"{size / (1024 * 1024):.1f} MB"
 
 
 def _show_rows(frame: pd.DataFrame, empty_message: str) -> None:
@@ -342,8 +508,10 @@ def _sync_file(uploaded: object) -> None:
     st.session_state["loaded_token"] = None
     st.session_state["assignments"] = ()
     st.session_state["validation_report"] = None
+    st.session_state["quality_result"] = None
     st.session_state["mapping_notice"] = None
     st.session_state["upload_step"] = 1
+    cancel_pending_publication()
 
 
 def _ensure_loaded() -> None:
@@ -365,6 +533,7 @@ def _ensure_loaded() -> None:
         st.session_state["assignments"] = ()
         st.session_state["loaded_token"] = token
         st.session_state["validation_report"] = None
+        st.session_state["quality_result"] = None
         return
     prepared = prepare_upload(loaded)
     _clear_mapping_widgets()
@@ -373,6 +542,7 @@ def _ensure_loaded() -> None:
     st.session_state["assignments"] = prepared.assignments
     st.session_state["loaded_token"] = token
     st.session_state["validation_report"] = None
+    st.session_state["quality_result"] = None
     st.session_state["step_notice"] = None
 
 
@@ -401,6 +571,7 @@ def _clear_file_state() -> None:
         "loaded",
         "loaded_token",
         "validation_report",
+        "quality_result",
         "load_error",
         "mapping_notice",
     ):
@@ -408,6 +579,7 @@ def _clear_file_state() -> None:
     st.session_state["sheet_names"] = ()
     st.session_state["assignments"] = ()
     st.session_state["upload_step"] = 1
+    cancel_pending_publication()
 
 
 def _clear_mapping_widgets() -> None:
@@ -416,16 +588,22 @@ def _clear_mapping_widgets() -> None:
             del st.session_state[key]
 
 
+def _selected_date_format() -> str | None:
+    label = str(st.session_state.get("date_format_choice") or DATE_FORMAT_OPTIONS[0].label)
+    return strptime_for_date_label(label)
+
+
 def _run_validation() -> None:
     loaded = st.session_state.get("loaded")
     if loaded is None:
         return
-    label = str(st.session_state.get("date_format_choice") or DATE_FORMAT_OPTIONS[0].label)
-    st.session_state["validation_report"] = review_upload(
+    report = session_report_for(
         loaded.frame,
         tuple(st.session_state["assignments"]),
-        date_format=strptime_for_date_label(label),
+        date_format=_selected_date_format(),
     )
+    st.session_state["validation_report"] = report
+    st.session_state["quality_result"] = report.quality
 
 
 def _refresh_validation_for_date_format() -> None:
@@ -456,7 +634,9 @@ def _mapping_changed(source_column: str) -> None:
         return
     st.session_state["assignments"] = result.assignments
     st.session_state["validation_report"] = None
+    st.session_state["quality_result"] = None
     st.session_state["mapping_notice"] = None
+    cancel_pending_publication()
 
 
 def _assignment_status(item: ColumnAssignment) -> str:
@@ -487,4 +667,4 @@ def _confirm_key(token: str, source_column: str) -> str:
 
 
 def _is_excel(name: str) -> bool:
-    return Path(name).suffix.casefold() == ".xlsx"
+    return Path(name).suffix.casefold() in {".xlsx", ".xls"}

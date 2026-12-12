@@ -2,9 +2,16 @@
 
 from __future__ import annotations
 
+import html
+
 import streamlit as st
 
-from dashboard.state import get_active_dataset
+from dashboard.state import (
+    DATASET_KIND_RETAILER,
+    describe_active_dataset,
+    get_active_dataset,
+    restore_sample_dataset,
+)
 
 PUBLIC_NAVIGATION = (
     "Overview",
@@ -25,7 +32,7 @@ def render_sidebar() -> str:
           <div class="brand-mark">RA</div>
           <div>
             <div class="brand-name">Retail Analytics</div>
-            <div class="brand-tag">Sample Superstore</div>
+            <div class="brand-tag">One dataset per session</div>
           </div>
         </div>
         """,
@@ -35,13 +42,32 @@ def render_sidebar() -> str:
     selected = st.sidebar.radio("Sections", pages, key="nav", label_visibility="collapsed")
     if selected not in pages:
         selected = pages[0]
+    previous = st.session_state.get("_nav_seen")
+    if previous is not None and previous != selected:
+        st.session_state["show_retailer_upload"] = False
+    st.session_state["_nav_seen"] = selected
+    _render_dataset_indicator()
+    if st.sidebar.button("Upload retailer data"):
+        st.session_state["show_retailer_upload"] = True
+        st.rerun()
+    dataset = get_active_dataset()
+    if dataset is not None and dataset.kind == DATASET_KIND_RETAILER:
+        if st.sidebar.button("Restore Sample Superstore"):
+            st.session_state["step_notice"] = restore_sample_dataset()
+            st.session_state["show_retailer_upload"] = False
+            st.rerun()
+    return str(selected)
+
+
+def _render_dataset_indicator() -> None:
+    """Show which dataset this session is using, without source rows."""
     dataset = get_active_dataset()
     if dataset is None:
-        status = "Sample Superstore dataset is unavailable"
+        lines = ("Active dataset: unavailable",)
     else:
-        status = f"Sample Superstore · {dataset.row_count:,} order lines"
+        lines = describe_active_dataset(dataset).lines()
+    body = "<br>".join(html.escape(line) for line in lines)
     st.sidebar.markdown(
-        f'<p class="sidebar-note">{status}</p>',
+        f'<p class="sidebar-note">{body}</p>',
         unsafe_allow_html=True,
     )
-    return str(selected)

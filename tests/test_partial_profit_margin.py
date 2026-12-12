@@ -140,6 +140,8 @@ def test_nonfinite_profit_is_coverage_not_zero() -> None:
 def test_sample_superstore_has_no_missing_profit() -> None:
     frame = load_canonical_dataset(default_cleaned_path()).frame
     totals = summarise_lines(frame)
+    assert totals.line_count == 9994
+    assert totals.order_count == 5009
     assert totals.profit_missing_count == 0
     assert totals.profit_recorded_count == totals.line_count
     assert totals.profit_missing_share == 0
