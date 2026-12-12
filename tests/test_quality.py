@@ -194,6 +194,9 @@ def test_full_duplicate_lines_are_warnings_and_repeated_orders_are_not() -> None
     )
     duplicate_result = validate_retail_quality(duplicated, _mapping(duplicated.columns))
     assert duplicate_result.warning_row_count == 2
+    assert duplicate_result.input_row_count == 2
+    assert duplicate_result.valid_row_count == 0
+    assert "valid_rows" in export_validation_report(duplicate_result).summary_csv
     assert len(_one(duplicate_result, "duplicate_line")) == 2
     assert "legitimate" in _one(duplicate_result, "duplicate_line")[0].explanation
     assert len(duplicate_result.canonical_frame) == 2

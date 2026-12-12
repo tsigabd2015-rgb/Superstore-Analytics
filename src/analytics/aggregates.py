@@ -23,8 +23,11 @@ PROFIT_MARGIN_DEFINITION = (
 )
 AVERAGE_ORDER_VALUE_DEFINITION = "Average order value = Total sales / Distinct orders."
 AVERAGE_DISCOUNT_DEFINITION = (
-    "Average discount = Unweighted arithmetic mean of line-level discount rates, "
-    "including zero-discount lines."
+    "Average discount = Unweighted arithmetic mean of the recorded discount values, "
+    "including zero-discount lines. "
+    "The average is shown on the original recorded scale. "
+    "A recorded 0.15 stays 0.15, and a recorded 15 stays 15. "
+    "Values are not multiplied by 100."
 )
 
 _PERIODS = {"day", "month", "quarter", "year"}

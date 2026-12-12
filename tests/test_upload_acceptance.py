@@ -294,13 +294,13 @@ def test_mapping_changes_do_not_reload_and_validation_follows_the_mapping(monkey
     assert notes.value == "customer_name"
     next(button for button in app.button if button.label == "Continue").click().run()
     next(button for button in app.button if button.label == "Validate dataset").click().run()
-    assert {metric.label: str(metric.value) for metric in app.metric}["Valid rows"] == "1"
+    assert {metric.label: str(metric.value) for metric in app.metric}["Rows without warnings or errors"] == "1"
     next(button for button in app.button if button.label == "Back").click().run()
     sales = next(box for box in app.selectbox if box.label == "Canonical field for Sales")
     sales.set_value("Leave unmapped").run()
     assert calls["load"] == 1
     next(button for button in app.button if button.label == "Continue").click().run()
-    assert "Valid rows" not in {metric.label for metric in app.metric}
+    assert "Rows without warnings or errors" not in {metric.label for metric in app.metric}
     next(button for button in app.button if button.label == "Validate dataset").click().run()
     assert any(message.value and "sales" in str(message.value) for message in app.error)
     assert {metric.label: str(metric.value) for metric in app.metric}["Uploaded rows"] == "1"
@@ -328,7 +328,7 @@ def test_date_format_change_refreshes_validation_without_reloading(monkeypatch: 
     _choose_date_format(app, "MM/DD/YYYY")
     assert calls["load"] == 1
     assert _preview_contains(app, "2016-11-08")
-    assert {metric.label: str(metric.value) for metric in app.metric}["Valid rows"] == "1"
+    assert {metric.label: str(metric.value) for metric in app.metric}["Rows without warnings or errors"] == "1"
     _choose_date_format(app, "DD/MM/YYYY")
     assert calls["load"] == 1
     assert _preview_contains(app, "2016-08-11")

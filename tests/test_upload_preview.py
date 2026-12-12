@@ -115,6 +115,14 @@ def test_blocking_errors_warnings_notices_and_restore() -> None:
     _click(app, "Validate dataset")
     assert "negative_sales" in _rules(app)
     assert _report(app).ready is False
+    quality = app.session_state["quality_result"]
+    assert quality.valid_row_count == 0
+    assert len(quality.canonical_frame) == 1
+    assert _metrics(app)["Rows without warnings or errors"] == "0"
+    assert _visible(app, "Warning rows remain in the canonical dataset.")
+    assert _visible(app, "Error rows also remain in the uploaded data but block publication.")
+    assert _visible(app, "No rows are silently removed.")
+    assert "valid_rows" in export_validation_report(quality).summary_csv
     exported = export_validation_report(app.session_state["quality_result"])
     assert "negative_sales" in exported.issues_csv
     assert "WARNING" in exported.issues_csv

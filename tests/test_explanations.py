@@ -60,6 +60,20 @@ def test_missing_profit_omits_margin_and_loss() -> None:
     assert explanation.investigations == ()
 
 
+def test_margin_explanation_uses_only_paired_profit_and_sales() -> None:
+    rows = _repeat(
+        {"order_date": "2024-01-01", "sales": 10, "profit": 2, "category": "Furniture", "region": "West"},
+        6,
+    )
+    frame = _frame(rows)
+    expected = (
+        "Profit margin is calculated using only lines with both recorded profit and recorded sales. "
+        "Lines missing either value remain included in sales totals but are excluded from the margin calculation."
+    )
+    assert expected in _text(explain_overview(frame))
+    assert expected in _text(explain_sales(frame))
+
+
 def test_zero_sales_do_not_divide_margin() -> None:
     rows = _repeat(
         {"order_date": "2024-01-01", "sales": 0, "profit": 5, "category": "Furniture"},

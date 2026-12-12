@@ -281,6 +281,13 @@ def explain_sales(
                 f"at least {thresholds.large_change:.0%} and at least {thresholds.min_group_lines} lines in both periods, "
                 "with previous sales above zero."
             )
+    totals = summarise_lines(frame)
+    if totals.profit_total is not None and totals.profit_margin is not None:
+        meanings.append(
+            "Profit margin is calculated using only lines with both recorded profit and recorded sales. "
+            "Lines missing either value remain included in sales totals but are excluded from the margin calculation. "
+            "It is not an average of line margins."
+        )
     _append_group_reading(facts, meanings, investigations, frame, regional_performance, "region", thresholds)
     _append_group_reading(facts, meanings, investigations, frame, category_performance, "category", thresholds)
     _append_group_reading(facts, meanings, investigations, frame, sales_by_segment, "segment", thresholds)
@@ -627,7 +634,11 @@ def _append_totals(facts: list[str], meanings: list[str], totals: object, line_c
         facts.append(f"Selected sales are {format_currency(sales)} across {line_count:,} order lines.")
     if profit is not None and totals.profit_margin is not None:
         facts.append(f"Selected profit is {format_currency(profit)}, a margin of {totals.profit_margin:.1%}.")
-        meanings.append("Margin is total recorded profit divided by total sales. It is not an average of line margins.")
+        meanings.append(
+            "Profit margin is calculated using only lines with both recorded profit and recorded sales. "
+            "Lines missing either value remain included in sales totals but are excluded from the margin calculation. "
+            "It is not an average of line margins."
+        )
     elif profit is None and sales is not None:
         meanings.append("Profit was not recorded, so margin and loss are omitted. Profit is not calculated from cost.")
     elif totals.margin_note:

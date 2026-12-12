@@ -195,7 +195,48 @@ def test_average_discount_uses_the_existing_discount_overview() -> None:
     shown = f"{expected:.6f}".rstrip("0").rstrip(".")
     assert _kpi(model, "Average Discount").value == shown
     assert _kpi(model, "Average Discount").note.startswith("Average discount = Unweighted arithmetic mean")
+    assert "original recorded scale" in _kpi(model, "Average Discount").note
+    assert "not multiplied by 100" in _kpi(model, "Average Discount").note
     pd.testing.assert_frame_equal(frame, before)
+
+
+def test_average_discount_keeps_fractional_and_whole_number_scales() -> None:
+    from src.analytics.discounts import discount_overview
+
+    from dashboard.discount_data import build_discounts
+
+    fractional = pd.DataFrame(
+        {
+            "order_date": pd.to_datetime(["2026-01-05", "2026-01-06"]),
+            "sales": [10.0, 10.0],
+            "discount": [0.15, None],
+        }
+    )
+    whole = fractional.copy()
+    whole["discount"] = [15, None]
+    assert discount_overview(fractional).average_discount == pytest.approx(0.15)
+    assert discount_overview(whole).average_discount == pytest.approx(15)
+    fraction_overview = build_overview(fractional, date(2026, 1, 5), date(2026, 1, 6), "month")
+    whole_overview = build_overview(whole, date(2026, 1, 5), date(2026, 1, 6), "month")
+    fraction_discounts = build_discounts(fractional, date(2026, 1, 5), date(2026, 1, 6))
+    whole_discounts = build_discounts(whole, date(2026, 1, 5), date(2026, 1, 6))
+    def shown(model):
+        return next(item for item in model.kpis if item.label == "Average Discount")
+
+    assert _kpi(fraction_overview, "Average Discount").value == "0.15"
+    assert _kpi(whole_overview, "Average Discount").value == "15"
+    assert shown(fraction_discounts).value == "0.15"
+    assert shown(whole_discounts).value == "15"
+    for model in (fraction_overview, whole_overview):
+        note = _kpi(model, "Average Discount").note
+        assert "original recorded scale" in note
+        assert "A recorded 0.15 stays 0.15" in note
+        assert "a recorded 15 stays 15" in note
+    for model in (fraction_discounts, whole_discounts):
+        note = shown(model).note
+        assert "original recorded scale" in note
+        assert "A recorded 0.15 stays 0.15" in note
+        assert "a recorded 15 stays 15" in note
 
 
 def test_overview_page_loads_superstore_and_filters_a_session_dataset() -> None:
