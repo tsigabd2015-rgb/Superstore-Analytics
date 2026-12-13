@@ -234,8 +234,8 @@ def _unavailable(reason: str) -> None:
 
 
 def _open_data_upload() -> None:
-    """Select Data Upload before the sidebar control is drawn again."""
-    st.session_state["nav"] = "Data Upload"
+    """Open the session upload screen. No dataset is invented."""
+    st.session_state["show_retailer_upload"] = True
 
 
 if __name__ == "__main__":

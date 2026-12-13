@@ -25,8 +25,9 @@ from dashboard.state import get_active_dataset
 def main() -> None:
     """Open the seven sections on this session's one active dataset.
 
-    A new session starts on Sample Superstore. An accepted retailer upload
-    replaces that table in memory until the session restores the sample.
+    A new session starts on Sample Superstore when that file loads. If it does
+    not, the session starts with no dataset and the upload screen stays
+    available. An accepted retailer upload replaces the active table in memory.
     """
     st.set_page_config(
         page_title="Retail Analytics",
@@ -38,8 +39,7 @@ def main() -> None:
     problem = publish_canonical_dataset()
     section = render_sidebar()
     if problem and get_active_dataset() is None:
-        st.error(problem)
-        return
+        _show_missing_sample(problem)
     if st.session_state.get("show_retailer_upload"):
         if st.button("Back to the seven sections"):
             st.session_state["show_retailer_upload"] = False
@@ -49,6 +49,18 @@ def main() -> None:
         render_upload_page()
         return
     render_section(section)
+
+
+def _show_missing_sample(problem: str) -> None:
+    """Explain a missing sample without blocking the upload screen.
+
+    The message is the loader's own text. No other file is put in its place.
+    """
+    st.error(problem)
+    st.info(
+        "No substitute dataset was loaded. "
+        "Use Upload retailer data to open a CSV or Excel file for this session."
+    )
 
 
 if __name__ == "__main__":

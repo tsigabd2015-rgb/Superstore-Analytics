@@ -53,7 +53,7 @@ That preparation path is only for the Sample Superstore extract. A retailer uplo
 
 The cleaned frame loaded for a new session has these 20 columns: `category`, `city`, `country`, `customer_id`, `customer_name`, `discount`, `order_date`, `order_id`, `postal_code`, `product_id`, `product_name`, `profit`, `quantity`, `region`, `sales`, `segment`, `ship_date`, `ship_mode`, `state`, `sub_category`. Row ID is absent. The schema can accept a `cost` column, and this cleaned file does not have one. Profit is never calculated from cost.
 
-At startup `dashboard/canonical_loader.py` maps the cleaned sample through `src/data/schema.py` and validates it. `order_date` and `sales` are required. Before a measure is calculated, `validate_analytics_frame` copies the table and blanks non-finite sales and profit to missing. A recorded zero stays zero. Rows are not deleted.
+At startup `dashboard/canonical_loader.py` maps the cleaned sample through `src/data/schema.py` and validates it when `data/processed/superstore_cleaned.csv` is present. `order_date` and `sales` are required. If that file is missing or fails validation, the session has no dataset, the page says so, and no other file is loaded in its place. The upload screen remains available. Before a measure is calculated, `validate_analytics_frame` copies the table and blanks non-finite sales and profit to missing. A recorded zero stays zero. Rows are not deleted.
 
 ## Retailer uploads and the canonical row
 
@@ -85,7 +85,7 @@ The upload screen starts on **Automatic (unambiguous dates only)**. An unambiguo
 
 A recorded negative profit is kept. It is not an error and it is not rewritten. A missing profit stays missing. The app does not impute profit, sales, quantity, or discount, and it does not delete invalid rows. Blocking errors stop the whole dataset from becoming active. They do not silently remove the bad lines.
 
-Publication copies the canonical table into the session's active dataset. Activation runs the same quality check on that canonical table again. Informational notices do not need acceptance. Warnings do. Errors cannot be accepted away. The downloaded findings CSV uses a zero-based `row_position`. The screen shows that position plus one. Formula-like text in the CSV is prefixed with an apostrophe, and a plain negative number is unchanged. **Restore Sample Superstore** discards that session copy and loads the cleaned sample again. Neither action writes the upload onto the sample CSV or into SQLite. The upload is not stored after the session ends, and there is no per-user account boundary around it.
+Publication copies the canonical table into the session's active dataset. Activation runs the same quality check on that canonical table again. Informational notices do not need acceptance. Warnings do. Errors cannot be accepted away. The downloaded findings CSV uses a zero-based `row_position`. The screen shows that position plus one. Formula-like text in the CSV is prefixed with an apostrophe, and a plain negative number is unchanged. **Restore Sample Superstore** discards that session copy and loads the cleaned sample again when that file can be read. If it cannot, the session is left without a dataset and the upload is still not written to disk. Neither action writes the upload onto the sample CSV or into SQLite. The upload is not stored after the session ends, and there is no per-user account boundary around it.
 
 ### Missing fields
 

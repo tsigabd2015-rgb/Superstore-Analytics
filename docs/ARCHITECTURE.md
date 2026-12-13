@@ -26,13 +26,13 @@ Streamlit 1.68 treats every Python file under `dashboard/pages/`, other than `__
 
 ## Active dataset and retailer upload
 
-A browser session holds one active table. A new session loads the cleaned Sample Superstore CSV through `publish_canonical_dataset()` and stores a copy on `st.session_state["active_dataset"]`. The sample file itself is cached for the process with `st.cache_data`. Each session receives its own copy. Retailer rows are not put in that cache.
+A browser session holds one active table. A new session loads the cleaned Sample Superstore CSV through `publish_canonical_dataset()` when `data/processed/superstore_cleaned.csv` is present, and stores a copy on `st.session_state["active_dataset"]`. The sample file itself is cached for the process with `st.cache_data`. Each session receives its own copy. Retailer rows are not put in that cache. If that file is missing or cannot be validated, the session starts with no dataset. The page shows the loader message and says that no substitute dataset was loaded. **Upload retailer data** stays available. The app does not open another file in the sample's place.
 
 The sidebar radio lists the seven sections. Under the dataset indicator, **Upload retailer data** sets `show_retailer_upload`. The main area then renders `render_upload_page()` instead of the selected section. **Back to the seven sections**, or a change of section, clears that flag. The seven labels do not change.
 
 The upload screen runs five steps:
 
-1. **Upload.** `src/data/file_loader.py` reads CSV or `.xlsx` into text cells. The source bytes are not rewritten. `.xls` is implemented behind `xlrd` 2.0.1 or newer. That package is not installed in the current environment and is not a project dependency, so `.xls` is not available here. `.xlsx` needs `openpyxl`.
+1. **Upload.** `src/data/file_loader.py` reads CSV or `.xlsx` into text cells. The source bytes are not rewritten. `.xls` is implemented behind `xlrd` 2.0.1 or newer. That package is not installed and is not a project dependency, so `.xls` is not available. `.xlsx` needs `openpyxl`, which is pinned in `requirements-dashboard.txt`.
 2. **Map.** `src/data/schema.py` suggests a field from an exact alias after case and separator normalisation. Ambiguous headers and two columns that match one field stay unmapped until the user confirms a choice. `src/data/upload_workflow.py` rejects a second column aimed at a field that is already taken. Optional columns may stay unmapped. `order_date` and `sales` are required. `order_id` and `profit` are conditional. The other canonical fields, including `cost`, are optional.
 3. **Validate.** `validate_retail_quality()` returns errors, warnings, and informational notices. Errors block publication. Warnings block it until **I have reviewed the warnings and accept them** is ticked. Informational notices do not block it. The input frame is not mutated, and rows are not dropped. The findings can be downloaded as CSV text. `row_position` in that CSV is zero-based. Text that would start a spreadsheet formula is prefixed with an apostrophe; a plain negative number is not. Nothing in that export is written to disk.
 4. **Preview.** The screen shows the original columns and the canonical copy, including interpreted dates. The canonical table is a transformed copy.
@@ -46,7 +46,7 @@ Each of the seven pages calls `get_active_dataset()` and passes `dataset.frame` 
 
 ### Session limits
 
-Streamlit `session_state` is the boundary. It follows one browser session, not a user account. This app has no login on the public dashboard. Two people who share that session share its dataset. Two separate sessions do not. A new session starts on Sample Superstore. Closing the session drops the upload. Nothing here is a shared catalog, a saved workspace, or multi-tenant isolation.
+Streamlit `session_state` is the boundary. It follows one browser session, not a user account. This app has no login on the public dashboard. Two people who share that session share its dataset. Two separate sessions do not. A new session starts on Sample Superstore when that file loads, and starts empty when it does not. Closing the session drops the upload. Nothing here is a shared catalog, a saved workspace, or multi-tenant isolation.
 
 ## Dashboard pages
 

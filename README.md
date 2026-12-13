@@ -59,7 +59,7 @@ The sidebar lists those seven sections and no eighth page. **Upload retailer dat
 
 The upload screen has five steps: Upload, Map, Validate, Preview, and Confirm.
 
-**Upload.** The screen accepts CSV and Excel `.xlsx`. It shows the file name, format, size, row count, column count, the original column names, and the first rows. An empty file, a missing header, or an unsupported name stops with a short explanation. The uploaded bytes are not rewritten. Legacy Excel `.xls` is not available in the current environment: the reader asks for `xlrd` 2.0.1 or newer, and that package is not installed and is not a project dependency. `.xlsx` needs `openpyxl`, which is in `requirements.txt` and not in the smaller `requirements-dashboard.txt`. A dashboard-only install can still open the sample CSV.
+**Upload.** The screen accepts CSV and Excel `.xlsx`. It shows the file name, format, size, row count, column count, the original column names, and the first rows. An empty file, a missing header, or an unsupported name stops with a short explanation. The uploaded bytes are not rewritten. Legacy Excel `.xls` is not available: the reader asks for `xlrd` 2.0.1 or newer, and that package is not installed and is not a project dependency. `.xlsx` needs `openpyxl`, which is pinned in `requirements-dashboard.txt`.
 
 **Map.** The app suggests a canonical field when the header matches a known name. Matching ignores capitalisation and treats spaces, underscores, hyphens, and slashes as the same character. It does not guess a near miss. A header that could mean more than one field, such as Date or Amount, stays unmapped until you confirm it. If two columns match the same field, neither is used until you choose one. You can change any suggestion, or leave an optional column unmapped. Two columns cannot share one canonical field.
 
@@ -112,7 +112,7 @@ A section whose columns are missing stays open. Measures that can be calculated 
 | Charts | Plotly 7.2.0 |
 | Tests | pytest 8 or newer |
 
-`requirements-dashboard.txt` pins the four runtime packages. That file is enough to start the dashboard. `pyproject.toml` also lists libraries used by retained data and local tooling. The public entry point, `dashboard/app.py`, does not import them.
+`requirements-dashboard.txt` pins the packages that run the dashboard: Streamlit, pandas, NumPy, Plotly, and openpyxl. openpyxl is what reads an Excel `.xlsx` upload. Legacy `.xls` is not in that file. `pyproject.toml` also lists libraries used by retained data and local tooling. The public entry point, `dashboard/app.py`, does not import them.
 
 ## Architecture
 
@@ -150,7 +150,7 @@ This repository does not contain the CSV. Redistribution rights have not been es
 | File | Role |
 | --- | --- |
 | `data/raw/superstore.csv` | Original file you supply. The dashboard does not read it. |
-| `data/processed/superstore_cleaned.csv` | Sample table loaded for a new session, and again when you restore it. A retailer upload does not replace this file. |
+| `data/processed/superstore_cleaned.csv` | Optional sample table. A new session loads it when the file is present, and Restore Sample Superstore reads it again. A retailer upload does not replace this file. If the file is missing, the dashboard still opens and no other dataset is substituted. |
 | `data/superstore.db` | Optional SQLite copy used by the preparation scripts. The dashboard does not open it. |
 
 The cleaned table used by the app has 20 analysis columns. Row ID is not carried forward. Preparation and metric rules are in [docs/DATA_AND_METHODOLOGY.md](docs/DATA_AND_METHODOLOGY.md).
@@ -173,9 +173,38 @@ Tests need pytest. This install also brings in the packages declared in `pyproje
 python -m pip install -e ".[dev]"
 ```
 
-Place the cleaned table at `data/processed/superstore_cleaned.csv` before starting the app. The loader does not download it and does not overwrite it. A missing, empty, or invalid file stops the page with a short message and does not invent rows.
+Place the cleaned table at `data/processed/superstore_cleaned.csv` when you want the Sample Superstore session. The loader does not download it and does not overwrite it. If the file is missing, empty, or invalid, the page says so, loads no substitute table, and still offers **Upload retailer data**.
 
 ## Run the dashboard
+
+On Windows, double-click `Start_Superstore_Analytics.bat` in the project root. The script changes to the folder that contains the `.bat` file, so it still finds the project when it is started from another directory. Leave that window open. It prints the local address and Streamlit’s log.
+
+The local dashboard URL is:
+
+<http://localhost:8501>
+
+Streamlit opens that address in the browser. This stays on your machine. The script does not deploy the dashboard, and there is no public URL.
+
+Press Ctrl+C in the startup window to stop the application. The window then says that the dashboard has stopped. If Windows asks `Terminate batch job (Y/N)?`, press Y.
+
+### First-time setup
+
+The script does not install Python or packages. From the project root:
+
+```powershell
+py -3.14 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-dashboard.txt
+```
+
+`requirements-dashboard.txt` is the dashboard set: Streamlit, pandas, NumPy, Plotly, and openpyxl. openpyxl is what reads an Excel `.xlsx` upload. The upload screen accepts CSV and `.xlsx`. Legacy `.xls` is not supported.
+
+If `py -3.14` is not available, create the virtual environment with an installed Python that meets the project requirement, Python 3.14 or newer. The requirements file cannot install Python itself.
+
+The Sample Superstore file is optional. When `data/processed/superstore_cleaned.csv` is present and valid, a new session loads it. When it is missing or invalid, the dashboard still starts, says that no substitute dataset was loaded, and offers **Upload retailer data**. The script does not require the CSV in order to start.
+
+### Start from PowerShell
+
+From the project root, this is the same application:
 
 ```powershell
 .\.venv\Scripts\python.exe -m streamlit run dashboard/app.py
@@ -187,7 +216,20 @@ Place the cleaned table at `data/processed/superstore_cleaned.csv` before starti
 streamlit run dashboard/app.py
 ```
 
-Streamlit serves the app on your machine, normally at <http://localhost:8501>. This command does not deploy it. There is no public URL.
+### Troubleshooting
+
+- **The virtual environment was not found.** Run the two setup commands above. Keep `Start_Superstore_Analytics.bat` in the project root. A copy of the script in another folder looks for `.venv` beside that copy.
+- **requirements-dashboard.txt was not found.** Start the script from the project copy. The script does not install packages.
+- **Streamlit is not available.** Run `.\.venv\Scripts\python.exe -m pip install -r requirements-dashboard.txt` in this project. The script will not install it for you.
+- **Port 8501 is already in use.** The script leaves the other program running and does not start a second dashboard. Free port 8501 and double-click the script again, or choose another port yourself:
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run dashboard/app.py --server.port 8502
+```
+
+  Then open <http://localhost:8502>.
+- **The browser does not open.** Open <http://localhost:8501> from the startup window.
+- **The page says the Sample Superstore dataset is not available.** The cleaned CSV is not in this folder. Use **Upload retailer data**, or place the file at `data/processed/superstore_cleaned.csv` and start again. The app does not load a different file in its place. CSV and `.xlsx` uploads are accepted. `.xls` is not.
 
 ## Tests
 
@@ -238,9 +280,9 @@ Capture settings and the figures a new shot should show are in [docs/screenshots
 - Shipping duration is not transit time to the customer, and it is not a late-delivery flag.
 - Geography is the text on the line. It is not geocoded.
 - There is no login, no hosted database for the public app, and no deployment.
-- A retailer upload lasts only for the current browser session. It is not saved to disk, and a new session starts again on Sample Superstore.
+- A retailer upload lasts only for the current browser session. It is not saved to disk. A new session loads Sample Superstore when that file is present. When it is not, the new session has no dataset until you publish an upload.
 - There is no user account and no separate data store per person. Two people who share one Streamlit session see the same active dataset. Separate browser sessions do not. This is not multi-user or multi-tenant isolation.
-- Excel `.xls` is not available here. `.xlsx` needs `openpyxl` from the full local requirements, not from `requirements-dashboard.txt` alone.
+- Excel `.xls` is not available. `.xlsx` needs `openpyxl` from `requirements-dashboard.txt`.
 
 ## Roadmap
 

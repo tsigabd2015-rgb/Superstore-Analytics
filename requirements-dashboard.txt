@@ -6,7 +6,11 @@
 # requirements.txt remains the full local set, including retained
 # identity, API, and database packages.
 # Streamlit Community Cloud reads requirements.txt, not this file.
+#
+# openpyxl reads .xlsx uploads. Legacy .xls is not included; that format
+# needs xlrd, which this dashboard does not install.
 streamlit==1.68.0
 pandas==2.3.3
 numpy==2.5.5
 plotly==7.2.0
+openpyxl==3.1.5
