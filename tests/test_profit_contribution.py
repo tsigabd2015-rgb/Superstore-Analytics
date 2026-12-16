@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from tests.optional_sample import optional_cleaned_sample
 import io
 from datetime import date
 
@@ -84,6 +85,7 @@ def test_missing_profit_is_not_given_a_zero_share() -> None:
     assert "profit_share" not in product_performance(absent).table.columns
 
 
+@optional_cleaned_sample
 def test_dashboard_exports_and_loss_months_omit_profit_contribution() -> None:
     loss = _frame(profit=(10.0, -30.0), sales=(100.0, 80.0))
     regions = build_regions(loss, None, None, level="region")

@@ -1,0 +1,751 @@
+Order ID,Order Date,Ship Date,Ship Mode,Customer ID,Customer Name,Segment,Country,City,State,Postal Code,Region,Product ID,Category,Sub-Category,Product Name,Sales,Quantity,Discount,Profit
+HR-2024-00001,2024-12-07,2024-12-10,Second Class,HR-C-0019,Oliver Quay,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,88.00,4,0.00,-7.04
+HR-2024-00001,2024-12-07,2024-12-10,Second Class,HR-C-0019,Oliver Quay,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-F-1001,Furniture,Chairs,Cedar Task Chair,850.50,5,0.10,157.34
+HR-2024-00002,2024-07-05,2024-07-10,Standard Class,HR-C-0008,Hunter Chen,Corporate,New Zealand,Auckland,Auckland,1010,North,HR-F-1102,Furniture,Tables,Harbour Console,957.00,3,0.00,76.56
+HR-2024-00002,2024-07-05,2024-07-10,Standard Class,HR-C-0008,Hunter Chen,Corporate,New Zealand,Auckland,Auckland,1010,North,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,57.60,4,0.10,15.26
+HR-2024-00003,2024-02-19,2024-02-19,Same Day,HR-C-0067,Isla Walsh,Home Office,New Zealand,Auckland,Auckland,1010,North,HR-F-1101,Furniture,Tables,Kauri Side Table,1120.50,5,0.10,-95.24
+HR-2024-00004,2024-01-25,2024-01-30,Standard Class,HR-C-0031,Noah Fern,Home Office,Australia,Perth,Western Australia,6000,West,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,28.80,2,0.10,7.63
+HR-2024-00005,2024-08-21,2024-08-26,Standard Class,HR-C-0033,Jack Chen,Corporate,New Zealand,Nelson,Nelson,7010,South,HR-F-1101,Furniture,Tables,Kauri Side Table,1245.00,5,0.00,-62.25
+HR-2024-00006,2024-03-30,2024-04-04,Standard Class,HR-C-0062,Sophie Shaw,Corporate,New Zealand,Wellington,Wellington,6011,Central,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,9.60,1,0.20,1.25
+HR-2024-00006,2024-03-30,2024-04-04,Standard Class,HR-C-0062,Sophie Shaw,Corporate,New Zealand,Wellington,Wellington,6011,Central,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,22.00,1,0.00,-1.76
+HR-2024-00007,2024-09-21,2024-09-21,Same Day,HR-C-0011,Mason Moss,Home Office,New Zealand,Palmerston North,Manawatu,4410,Central,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,76.00,5,0.05,21.47
+HR-2024-00008,2024-08-16,2024-08-17,First Class,HR-C-0026,Leo Blake,Corporate,New Zealand,Christchurch,Canterbury,8011,South,HR-T-3301,Technology,Copiers,Compact Scan Pad,1640.00,5,0.20,82.00
+HR-2024-00008,2024-08-16,2024-08-17,First Class,HR-C-0026,Leo Blake,Corporate,New Zealand,Christchurch,Canterbury,8011,South,HR-F-1002,Furniture,Chairs,Rivermouth Stool,225.15,3,0.05,36.59
+HR-2024-00009,2024-06-28,2024-06-29,First Class,HR-C-0030,Ava Nguyen,Home Office,Australia,Perth,Western Australia,6000,West,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,12.00,1,0.00,2.40
+HR-2024-00009,2024-06-28,2024-06-29,First Class,HR-C-0030,Ava Nguyen,Home Office,Australia,Perth,Western Australia,6000,West,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,80.00,5,0.00,24.00
+HR-2024-00009,2024-06-28,2024-06-29,First Class,HR-C-0030,Ava Nguyen,Home Office,Australia,Perth,Western Australia,6000,West,HR-T-3201,Technology,Machines,Label Printer Go,825.00,3,0.00,-49.50
+HR-2024-00010,2025-06-05,2025-06-08,Second Class,HR-C-0002,Lucas Nguyen,Home Office,New Zealand,Auckland,Auckland,1010,North,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,56.10,3,0.15,-7.43
+HR-2024-00010,2025-06-05,2025-06-08,Second Class,HR-C-0002,Lucas Nguyen,Home Office,New Zealand,Auckland,Auckland,1010,North,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,840.00,5,0.20,-159.60
+HR-2024-00011,2024-05-28,2024-05-29,First Class,HR-C-0064,Grace Ridge,Consumer,New Zealand,Christchurch,Canterbury,8011,South,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,37.40,2,0.15,-4.96
+HR-2024-00011,2024-05-28,2024-05-29,First Class,HR-C-0064,Grace Ridge,Consumer,New Zealand,Christchurch,Canterbury,8011,South,HR-F-1001,Furniture,Chairs,Cedar Task Chair,529.20,4,0.30,60.86
+HR-2024-00012,2024-09-23,2024-09-24,First Class,HR-C-0053,Oliver Patel,Home Office,Australia,Perth,Western Australia,6000,West,HR-F-1101,Furniture,Tables,Kauri Side Table,498.00,2,0.00,-24.90
+HR-2024-00013,2025-04-01,2025-04-06,Standard Class,HR-C-0014,Jack Kaur,Consumer,Australia,Perth,Western Australia,6000,West,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,46.20,3,0.30,-8.55
+HR-2024-00013,2025-04-01,2025-04-06,Standard Class,HR-C-0014,Jack Kaur,Consumer,Australia,Perth,Western Australia,6000,West,HR-T-3301,Technology,Copiers,Compact Scan Pad,2050.00,5,0.00,246.00
+HR-2024-00014,2024-11-30,2024-12-01,First Class,HR-C-0022,Zoe Patel,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-T-3002,Technology,Phones,Quay Cordless Set,564.30,3,0.05,91.70
+HR-2024-00015,2024-08-09,2024-08-09,Same Day,HR-C-0026,Leo Blake,Corporate,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-O-2201,Office Supplies,Storage,Archive Box Set,168.00,4,0.00,25.20
+HR-2024-00016,2025-02-08,2025-02-09,First Class,HR-C-0076,Lily Brook,Corporate,New Zealand,Nelson,Nelson,7010,South,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,21.60,2,0.10,3.56
+HR-2024-00016,2025-02-08,2025-02-09,First Class,HR-C-0076,Lily Brook,Corporate,New Zealand,Nelson,Nelson,7010,South,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,1050.00,5,0.00,-126.00
+HR-2024-00017,2025-05-26,2025-05-26,Same Day,HR-C-0075,Amelia Walsh,Corporate,Australia,Perth,Western Australia,6000,West,HR-F-1002,Furniture,Chairs,Rivermouth Stool,189.60,3,0.20,20.86
+HR-2024-00017,2025-05-26,2025-05-26,Same Day,HR-C-0075,Amelia Walsh,Corporate,Australia,Perth,Western Australia,6000,West,HR-O-2001,Office Supplies,Paper,Harbour Notebook Pack,62.90,4,0.15,18.71
+HR-2024-00017,2025-05-26,2025-05-26,Same Day,HR-C-0075,Amelia Walsh,Corporate,Australia,Perth,Western Australia,6000,West,HR-O-2001,Office Supplies,Paper,Harbour Notebook Pack,74.00,4,0.00,25.90
+HR-2024-00018,2025-05-30,2025-05-30,Same Day,HR-C-0045,Chloe Patel,Consumer,Australia,Sydney,New South Wales,2000,East,HR-O-2201,Office Supplies,Storage,Archive Box Set,84.00,2,0.00,12.60
+HR-2024-00018,2025-05-30,2025-05-30,Same Day,HR-C-0045,Chloe Patel,Consumer,Australia,Sydney,New South Wales,2000,East,HR-F-1102,Furniture,Tables,Harbour Console,1355.75,5,0.15,37.28
+HR-2024-00018,2025-05-30,2025-05-30,Same Day,HR-C-0045,Chloe Patel,Consumer,Australia,Sydney,New South Wales,2000,East,HR-F-1002,Furniture,Chairs,Rivermouth Stool,158.00,2,0.00,28.44
+HR-2024-00019,2025-01-16,2025-01-17,First Class,HR-C-0066,Ava Walsh,Consumer,Australia,Melbourne,Victoria,3000,South,HR-F-1102,Furniture,Tables,Harbour Console,1276.00,4,0.00,102.08
+HR-2024-00019,2025-01-16,2025-01-17,First Class,HR-C-0066,Ava Walsh,Consumer,Australia,Melbourne,Victoria,3000,South,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,168.00,1,0.20,-31.92
+HR-2024-00019,2025-01-16,2025-01-17,First Class,HR-C-0066,Ava Walsh,Consumer,Australia,Melbourne,Victoria,3000,South,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,43.20,4,0.10,7.13
+HR-2024-00020,2024-01-24,2024-01-29,Standard Class,HR-C-0052,Zoe Bennett,Consumer,Australia,Perth,Western Australia,6000,West,HR-F-1001,Furniture,Chairs,Cedar Task Chair,170.10,1,0.10,31.47
+HR-2024-00020,2024-01-24,2024-01-29,Standard Class,HR-C-0052,Zoe Bennett,Consumer,Australia,Perth,Western Australia,6000,West,HR-T-3001,Technology,Phones,Signal Desk Handset,145.00,1,0.00,36.25
+HR-2024-00021,2024-04-15,2024-04-18,Second Class,HR-C-0078,Zoe Harbour,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-T-3001,Technology,Phones,Signal Desk Handset,369.75,3,0.15,73.03
+HR-2024-00022,2025-04-23,2025-04-28,Standard Class,HR-C-0063,Noah Kaur,Consumer,New Zealand,Dunedin,Otago,9016,South,HR-O-2201,Office Supplies,Storage,Archive Box Set,42.00,1,0.00,6.30
+HR-2024-00022,2025-04-23,2025-04-28,Standard Class,HR-C-0063,Noah Kaur,Consumer,New Zealand,Dunedin,Otago,9016,South,HR-T-3301,Technology,Copiers,Compact Scan Pad,861.00,3,0.30,12.91
+HR-2024-00023,2025-04-18,2025-04-19,First Class,HR-C-0026,Leo Blake,Corporate,New Zealand,Christchurch,Canterbury,8011,South,HR-F-1002,Furniture,Chairs,Rivermouth Stool,134.30,2,0.15,17.12
+HR-2024-00023,2025-04-18,2025-04-19,First Class,HR-C-0026,Leo Blake,Corporate,New Zealand,Christchurch,Canterbury,8011,South,HR-T-3201,Technology,Machines,Label Printer Go,1045.00,4,0.05,-80.99
+HR-2024-00024,2024-07-31,2024-08-05,Standard Class,HR-C-0069,Mason Holloway,Consumer,Australia,Brisbane,Queensland,4000,North,HR-F-1002,Furniture,Chairs,Rivermouth Stool,237.00,3,0.00,42.66
+HR-2024-00025,2024-12-07,2024-12-10,Second Class,HR-C-0042,Grace Harbour,Home Office,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,26.60,4,0.30,7.85
+HR-2024-00026,2025-03-13,2025-03-18,Standard Class,HR-C-0067,Isla Walsh,Home Office,Australia,Sydney,New South Wales,2000,East,HR-O-2001,Office Supplies,Paper,Harbour Notebook Pack,15.72,1,0.15,4.68
+HR-2024-00026,2025-03-13,2025-03-18,Standard Class,HR-C-0067,Isla Walsh,Home Office,Australia,Sydney,New South Wales,2000,East,HR-F-1001,Furniture,Chairs,Cedar Task Chair,803.25,5,0.15,134.54
+HR-2024-00026,2025-03-13,2025-03-18,Standard Class,HR-C-0067,Isla Walsh,Home Office,Australia,Sydney,New South Wales,2000,East,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,102.00,3,0.00,28.56
+HR-2024-00027,2024-03-30,2024-04-02,Second Class,HR-C-0023,Grace Singh,Consumer,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,38.00,4,0.00,15.20
+HR-2024-00028,2024-03-30,2024-04-04,Standard Class,HR-C-0060,Mason Quay,Home Office,New Zealand,Christchurch,Canterbury,8011,South,HR-T-3301,Technology,Copiers,Compact Scan Pad,1168.50,3,0.05,119.77
+HR-2024-00029,2025-06-15,2025-06-16,First Class,HR-C-0079,Noah Patel,Consumer,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,44.00,2,0.00,-3.52
+HR-2024-00030,2024-04-27,2024-04-28,First Class,HR-C-0052,Zoe Bennett,Consumer,New Zealand,Auckland,Auckland,1010,North,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,68.00,2,0.00,19.04
+HR-2024-00030,2024-04-27,2024-04-28,First Class,HR-C-0052,Zoe Bennett,Consumer,New Zealand,Auckland,Auckland,1010,North,HR-T-3002,Technology,Phones,Quay Cordless Set,316.80,2,0.20,34.85
+HR-2024-00031,2024-11-24,2024-11-29,Standard Class,HR-C-0034,Mason Harbour,Corporate,New Zealand,Nelson,Nelson,7010,South,HR-O-2201,Office Supplies,Storage,Archive Box Set,168.00,4,0.00,25.20
+HR-2024-00032,2025-02-04,2025-02-05,First Class,HR-C-0055,Lucas Reed,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,22.80,2,0.05,4.16
+HR-2024-00032,2025-02-04,2025-02-05,First Class,HR-C-0055,Lucas Reed,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,99.00,5,0.10,-11.38
+HR-2024-00032,2025-02-04,2025-02-05,First Class,HR-C-0055,Lucas Reed,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,64.00,4,0.00,19.20
+HR-2024-00033,2025-02-07,2025-02-12,Standard Class,HR-C-0065,Sophie North,Consumer,New Zealand,Auckland,Auckland,1010,North,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,91.80,3,0.10,22.49
+HR-2024-00033,2025-02-07,2025-02-12,Standard Class,HR-C-0065,Sophie North,Consumer,New Zealand,Auckland,Auckland,1010,North,HR-T-3002,Technology,Phones,Quay Cordless Set,633.60,4,0.20,69.70
+HR-2024-00034,2024-04-10,2024-04-13,Second Class,HR-C-0013,Noah Ridge,Corporate,New Zealand,Auckland,Auckland,1010,North,HR-T-3002,Technology,Phones,Quay Cordless Set,356.40,2,0.10,51.68
+HR-2024-00034,2024-04-10,2024-04-13,Second Class,HR-C-0013,Noah Ridge,Corporate,New Zealand,Auckland,Auckland,1010,North,HR-F-1101,Furniture,Tables,Kauri Side Table,249.00,1,0.00,-12.45
+HR-2024-00035,2024-02-14,2024-02-19,Standard Class,HR-C-0058,Chloe Walsh,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,102.00,3,0.00,28.56
+HR-2024-00036,2024-03-02,2024-03-05,Second Class,HR-C-0012,Ella Bennett,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-O-2201,Office Supplies,Storage,Archive Box Set,178.50,5,0.15,17.40
+HR-2024-00036,2024-03-02,2024-03-05,Second Class,HR-C-0012,Ella Bennett,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-F-1001,Furniture,Chairs,Cedar Task Chair,340.20,2,0.10,62.94
+HR-2024-00036,2024-03-02,2024-03-05,Second Class,HR-C-0012,Ella Bennett,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,892.50,5,0.15,-153.96
+HR-2024-00037,2024-03-28,2024-03-29,First Class,HR-C-0009,Isla Kaur,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-T-3201,Technology,Machines,Label Printer Go,935.00,4,0.15,-105.19
+HR-2024-00037,2024-03-28,2024-03-29,First Class,HR-C-0009,Isla Kaur,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,119.00,5,0.30,20.83
+HR-2024-00038,2024-10-09,2024-10-09,Same Day,HR-C-0031,Noah Fern,Home Office,New Zealand,Christchurch,Canterbury,8011,South,HR-F-1101,Furniture,Tables,Kauri Side Table,249.00,1,0.00,-12.45
+HR-2024-00039,2025-04-30,2025-05-03,Second Class,HR-C-0067,Isla Walsh,Home Office,New Zealand,Palmerston North,Manawatu,4410,Central,HR-T-3301,Technology,Copiers,Compact Scan Pad,779.00,2,0.05,79.85
+HR-2024-00040,2024-08-05,2024-08-06,First Class,HR-C-0007,Hunter Walsh,Consumer,New Zealand,Nelson,Nelson,7010,South,HR-F-1101,Furniture,Tables,Kauri Side Table,747.00,3,0.00,-37.35
+HR-2024-00041,2025-01-18,2025-01-21,Second Class,HR-C-0064,Grace Ridge,Consumer,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-T-3201,Technology,Machines,Label Printer Go,880.00,4,0.20,-114.40
+HR-2024-00042,2025-04-15,2025-04-15,Same Day,HR-C-0079,Noah Patel,Consumer,New Zealand,Hamilton,Waikato,3200,North,HR-O-2201,Office Supplies,Storage,Archive Box Set,88.20,3,0.30,3.97
+HR-2024-00042,2025-04-15,2025-04-15,Same Day,HR-C-0079,Noah Patel,Consumer,New Zealand,Hamilton,Waikato,3200,North,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,945.00,5,0.10,-146.47
+HR-2024-00043,2024-08-03,2024-08-04,First Class,HR-C-0074,Liam Moss,Consumer,New Zealand,Auckland,Auckland,1010,North,HR-F-1101,Furniture,Tables,Kauri Side Table,747.00,3,0.00,-37.35
+HR-2024-00044,2024-06-06,2024-06-07,First Class,HR-C-0034,Mason Harbour,Corporate,New Zealand,Christchurch,Canterbury,8011,South,HR-T-3002,Technology,Phones,Quay Cordless Set,594.00,3,0.00,106.92
+HR-2024-00044,2024-06-06,2024-06-07,First Class,HR-C-0034,Mason Harbour,Corporate,New Zealand,Christchurch,Canterbury,8011,South,HR-F-1002,Furniture,Chairs,Rivermouth Stool,316.00,4,0.00,56.88
+HR-2024-00044,2024-06-06,2024-06-07,First Class,HR-C-0034,Mason Harbour,Corporate,New Zealand,Christchurch,Canterbury,8011,South,HR-T-3002,Technology,Phones,Quay Cordless Set,990.00,5,0.00,178.20
+HR-2024-00045,2025-06-04,2025-06-09,Standard Class,HR-C-0023,Grace Singh,Consumer,Australia,Melbourne,Victoria,3000,South,HR-F-1001,Furniture,Chairs,Cedar Task Chair,529.20,4,0.30,60.86
+HR-2024-00045,2025-06-04,2025-06-09,Standard Class,HR-C-0023,Grace Singh,Consumer,Australia,Melbourne,Victoria,3000,South,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,44.00,2,0.00,-3.52
+HR-2024-00046,2025-02-01,2025-02-02,First Class,HR-C-0073,Sophie Nguyen,Consumer,Australia,Sydney,New South Wales,2000,East,HR-T-3101,Technology,Accessories,Cable Dock Mini,132.60,4,0.15,35.47
+HR-2024-00047,2025-02-12,2025-02-15,Second Class,HR-C-0074,Liam Moss,Consumer,Australia,Perth,Western Australia,6000,West,HR-T-3102,Technology,Accessories,USB Hub Four-Port,100.80,4,0.10,23.69
+HR-2024-00048,2025-05-18,2025-05-19,First Class,HR-C-0038,Ella Ridge,Consumer,New Zealand,Christchurch,Canterbury,8011,South,HR-O-2001,Office Supplies,Paper,Harbour Notebook Pack,18.50,1,0.00,6.47
+HR-2024-00049,2024-04-03,2024-04-04,First Class,HR-C-0003,Mason Patel,Consumer,Australia,Brisbane,Queensland,4000,North,HR-T-3002,Technology,Phones,Quay Cordless Set,188.10,1,0.05,30.57
+HR-2024-00049,2024-04-03,2024-04-04,First Class,HR-C-0003,Mason Patel,Consumer,Australia,Brisbane,Queensland,4000,North,HR-T-3201,Technology,Machines,Label Printer Go,825.00,3,0.00,-49.50
+HR-2024-00050,2025-06-18,2025-06-18,Same Day,HR-C-0076,Lily Brook,Corporate,New Zealand,Wellington,Wellington,6011,Central,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,72.00,5,0.10,19.08
+HR-2024-00050,2025-06-18,2025-06-18,Same Day,HR-C-0076,Lily Brook,Corporate,New Zealand,Wellington,Wellington,6011,Central,HR-F-1102,Furniture,Tables,Harbour Console,1212.20,4,0.05,75.76
+HR-2024-00051,2024-02-09,2024-02-10,First Class,HR-C-0069,Mason Holloway,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,56.10,3,0.15,-7.43
+HR-2024-00051,2024-02-09,2024-02-10,First Class,HR-C-0069,Mason Holloway,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,1050.00,5,0.00,-126.00
+HR-2024-00052,2025-06-25,2025-06-25,Same Day,HR-C-0004,Ryan Reed,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-F-1002,Furniture,Chairs,Rivermouth Stool,165.90,3,0.30,12.44
+HR-2024-00053,2025-02-25,2025-02-26,First Class,HR-C-0026,Leo Blake,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-T-3002,Technology,Phones,Quay Cordless Set,594.00,3,0.00,106.92
+HR-2024-00053,2025-02-25,2025-02-26,First Class,HR-C-0026,Leo Blake,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-T-3301,Technology,Copiers,Compact Scan Pad,820.00,2,0.00,98.40
+HR-2024-00053,2025-02-25,2025-02-26,First Class,HR-C-0026,Leo Blake,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,43.20,4,0.10,7.13
+HR-2024-00054,2024-05-05,2024-05-08,Second Class,HR-C-0050,Isla Fraser,Consumer,Australia,Melbourne,Victoria,3000,South,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,60.00,5,0.00,12.00
+HR-2024-00054,2024-05-05,2024-05-08,Second Class,HR-C-0050,Isla Fraser,Consumer,Australia,Melbourne,Victoria,3000,South,HR-T-3102,Technology,Accessories,USB Hub Four-Port,79.80,3,0.05,20.15
+HR-2024-00055,2025-03-06,2025-03-11,Standard Class,HR-C-0006,Lily Shaw,Home Office,New Zealand,Hamilton,Waikato,3200,North,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,378.00,2,0.10,-58.59
+HR-2024-00055,2025-03-06,2025-03-11,Standard Class,HR-C-0006,Lily Shaw,Home Office,New Zealand,Hamilton,Waikato,3200,North,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,27.20,1,0.20,5.71
+HR-2024-00056,2024-02-20,2024-02-23,Second Class,HR-C-0018,Ryan Fern,Corporate,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-T-3102,Technology,Accessories,USB Hub Four-Port,140.00,5,0.00,37.80
+HR-2024-00056,2024-02-20,2024-02-23,Second Class,HR-C-0018,Ryan Fern,Corporate,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-O-2001,Office Supplies,Paper,Harbour Notebook Pack,74.00,5,0.20,20.72
+HR-2024-00057,2025-02-13,2025-02-18,Standard Class,HR-C-0009,Isla Kaur,Corporate,Australia,Melbourne,Victoria,3000,South,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,170.00,5,0.00,47.60
+HR-2024-00057,2025-02-13,2025-02-18,Standard Class,HR-C-0009,Isla Kaur,Corporate,Australia,Melbourne,Victoria,3000,South,HR-F-1002,Furniture,Chairs,Rivermouth Stool,79.00,1,0.00,14.22
+HR-2024-00058,2024-01-21,2024-01-24,Second Class,HR-C-0005,Ryan Brook,Corporate,Australia,Melbourne,Victoria,3000,South,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,83.60,4,0.05,-8.15
+HR-2024-00059,2024-11-06,2024-11-06,Same Day,HR-C-0062,Sophie Shaw,Corporate,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-T-3102,Technology,Accessories,USB Hub Four-Port,100.80,4,0.10,23.69
+HR-2024-00060,2024-08-25,2024-08-28,Second Class,HR-C-0054,Ethan North,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-O-2201,Office Supplies,Storage,Archive Box Set,88.20,3,0.30,3.97
+HR-2024-00060,2024-08-25,2024-08-28,Second Class,HR-C-0054,Ethan North,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-T-3002,Technology,Phones,Quay Cordless Set,564.30,3,0.05,91.70
+HR-2024-00060,2024-08-25,2024-08-28,Second Class,HR-C-0054,Ethan North,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,153.00,5,0.10,37.49
+HR-2024-00061,2025-02-18,2025-02-21,Second Class,HR-C-0061,Grace Chen,Corporate,Australia,Brisbane,Queensland,4000,North,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,28.90,1,0.15,6.57
+HR-2024-00061,2025-02-18,2025-02-21,Second Class,HR-C-0061,Grace Chen,Corporate,Australia,Brisbane,Queensland,4000,North,HR-T-3001,Technology,Phones,Signal Desk Handset,493.00,4,0.15,97.37
+HR-2024-00061,2025-02-18,2025-02-21,Second Class,HR-C-0061,Grace Chen,Corporate,Australia,Brisbane,Queensland,4000,North,HR-T-3001,Technology,Phones,Signal Desk Handset,145.00,1,0.00,36.25
+HR-2024-00062,2024-04-26,2024-05-01,Standard Class,HR-C-0007,Hunter Walsh,Consumer,Australia,Perth,Western Australia,6000,West,HR-T-3201,Technology,Machines,Label Printer Go,880.00,4,0.20,-114.40
+HR-2024-00063,2024-05-20,2024-05-23,Second Class,HR-C-0019,Oliver Quay,Consumer,New Zealand,Dunedin,Otago,9016,South,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,34.00,1,0.00,9.52
+HR-2024-00063,2024-05-20,2024-05-23,Second Class,HR-C-0019,Oliver Quay,Consumer,New Zealand,Dunedin,Otago,9016,South,HR-T-3101,Technology,Accessories,Cable Dock Mini,70.20,2,0.10,20.01
+HR-2024-00064,2025-02-01,2025-02-04,Second Class,HR-C-0048,Ella Reed,Home Office,New Zealand,Wellington,Wellington,6011,Central,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,51.20,4,0.20,11.78
+HR-2024-00064,2025-02-01,2025-02-04,Second Class,HR-C-0048,Ella Reed,Home Office,New Zealand,Wellington,Wellington,6011,Central,HR-F-1101,Furniture,Tables,Kauri Side Table,672.30,3,0.10,-57.15
+HR-2024-00064,2025-02-01,2025-02-04,Second Class,HR-C-0048,Ella Reed,Home Office,New Zealand,Wellington,Wellington,6011,Central,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,79.20,4,0.10,-9.11
+HR-2024-00065,2025-04-15,2025-04-20,Standard Class,HR-C-0023,Grace Singh,Consumer,New Zealand,Dunedin,Otago,9016,South,HR-O-2001,Office Supplies,Paper,Harbour Notebook Pack,47.17,3,0.15,14.03
+HR-2024-00066,2025-05-08,2025-05-11,Second Class,HR-C-0016,Oliver Brook,Consumer,New Zealand,Palmerston North,Manawatu,4410,Central,HR-F-1101,Furniture,Tables,Kauri Side Table,871.50,5,0.30,-135.08
+HR-2024-00067,2025-06-07,2025-06-10,Second Class,HR-C-0031,Noah Fern,Home Office,Australia,Perth,Western Australia,6000,West,HR-T-3301,Technology,Copiers,Compact Scan Pad,1312.00,4,0.20,65.60
+HR-2024-00068,2025-01-14,2025-01-15,First Class,HR-C-0025,Mia Holloway,Consumer,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-F-1001,Furniture,Chairs,Cedar Task Chair,151.20,1,0.20,22.68
+HR-2024-00069,2025-03-01,2025-03-06,Standard Class,HR-C-0023,Grace Singh,Consumer,Australia,Sydney,New South Wales,2000,East,HR-T-3201,Technology,Machines,Label Printer Go,192.50,1,0.30,-31.76
+HR-2024-00069,2025-03-01,2025-03-06,Standard Class,HR-C-0023,Grace Singh,Consumer,Australia,Sydney,New South Wales,2000,East,HR-F-1102,Furniture,Tables,Harbour Console,1084.60,4,0.15,29.83
+HR-2024-00069,2025-03-01,2025-03-06,Standard Class,HR-C-0023,Grace Singh,Consumer,Australia,Sydney,New South Wales,2000,East,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,30.60,3,0.15,4.51
+HR-2024-00070,2024-04-22,2024-04-22,Same Day,HR-C-0025,Mia Holloway,Consumer,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-F-1002,Furniture,Chairs,Rivermouth Stool,268.60,4,0.15,34.25
+HR-2024-00071,2024-10-05,2024-10-08,Second Class,HR-C-0050,Isla Fraser,Consumer,Australia,Sydney,New South Wales,2000,East,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,441.00,3,0.30,-99.22
+HR-2024-00071,2024-10-05,2024-10-08,Second Class,HR-C-0050,Isla Fraser,Consumer,Australia,Sydney,New South Wales,2000,East,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,1050.00,5,0.00,-126.00
+HR-2024-00072,2024-12-24,2024-12-29,Standard Class,HR-C-0062,Sophie Shaw,Corporate,New Zealand,Hamilton,Waikato,3200,North,HR-F-1001,Furniture,Chairs,Cedar Task Chair,756.00,5,0.20,113.40
+HR-2024-00073,2024-09-27,2024-09-27,Same Day,HR-C-0071,Leo Holloway,Corporate,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-F-1101,Furniture,Tables,Kauri Side Table,747.00,3,0.00,-37.35
+HR-2024-00074,2025-04-04,2025-04-04,Same Day,HR-C-0016,Oliver Brook,Consumer,New Zealand,Auckland,Auckland,1010,North,HR-T-3102,Technology,Accessories,USB Hub Four-Port,19.60,1,0.30,3.23
+HR-2024-00075,2025-04-04,2025-04-09,Standard Class,HR-C-0027,Zoe Quay,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-O-2001,Office Supplies,Paper,Harbour Notebook Pack,37.00,2,0.00,12.95
+HR-2024-00075,2025-04-04,2025-04-09,Standard Class,HR-C-0027,Zoe Quay,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,61.60,4,0.30,-11.40
+HR-2024-00075,2025-04-04,2025-04-09,Standard Class,HR-C-0027,Zoe Quay,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,756.00,4,0.10,-117.18
+HR-2024-00076,2024-04-02,2024-04-03,First Class,HR-C-0035,Isla Moss,Corporate,New Zealand,Palmerston North,Manawatu,4410,Central,HR-F-1101,Furniture,Tables,Kauri Side Table,709.65,3,0.05,-47.90
+HR-2024-00076,2024-04-02,2024-04-03,First Class,HR-C-0035,Isla Moss,Corporate,New Zealand,Palmerston North,Manawatu,4410,Central,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,64.60,2,0.05,16.96
+HR-2024-00077,2024-04-04,2024-04-04,Same Day,HR-C-0002,Lucas Nguyen,Home Office,Australia,Perth,Western Australia,6000,West,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,88.00,4,0.00,-7.04
+HR-2024-00077,2024-04-04,2024-04-04,Same Day,HR-C-0002,Lucas Nguyen,Home Office,Australia,Perth,Western Australia,6000,West,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,44.80,4,0.30,8.74
+HR-2024-00077,2024-04-04,2024-04-04,Same Day,HR-C-0002,Lucas Nguyen,Home Office,Australia,Perth,Western Australia,6000,West,HR-F-1101,Furniture,Tables,Kauri Side Table,398.40,2,0.20,-47.81
+HR-2024-00078,2025-02-19,2025-02-22,Second Class,HR-C-0075,Amelia Walsh,Corporate,Australia,Melbourne,Victoria,3000,South,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,64.00,4,0.00,19.20
+HR-2024-00079,2025-06-07,2025-06-07,Same Day,HR-C-0017,Ella Brook,Corporate,New Zealand,Auckland,Auckland,1010,North,HR-F-1102,Furniture,Tables,Harbour Console,1020.80,4,0.20,10.21
+HR-2024-00080,2024-02-07,2024-02-07,Same Day,HR-C-0069,Mason Holloway,Consumer,New Zealand,Christchurch,Canterbury,8011,South,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,102.00,3,0.00,28.56
+HR-2024-00081,2024-02-15,2024-02-20,Standard Class,HR-C-0022,Zoe Patel,Corporate,New Zealand,Auckland,Auckland,1010,North,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,535.50,3,0.15,-92.37
+HR-2024-00081,2024-02-15,2024-02-20,Standard Class,HR-C-0022,Zoe Patel,Corporate,New Zealand,Auckland,Auckland,1010,North,HR-O-2001,Office Supplies,Paper,Harbour Notebook Pack,92.50,5,0.00,32.38
+HR-2024-00082,2024-06-15,2024-06-16,First Class,HR-C-0028,Chloe Kaur,Home Office,Australia,Perth,Western Australia,6000,West,HR-T-3001,Technology,Phones,Signal Desk Handset,391.50,3,0.10,84.17
+HR-2024-00083,2024-08-24,2024-08-25,First Class,HR-C-0055,Lucas Reed,Corporate,New Zealand,Auckland,Auckland,1010,North,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,9.50,1,0.00,3.80
+HR-2024-00083,2024-08-24,2024-08-25,First Class,HR-C-0055,Lucas Reed,Corporate,New Zealand,Auckland,Auckland,1010,North,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,12.00,1,0.00,2.40
+HR-2024-00084,2025-04-08,2025-04-08,Same Day,HR-C-0028,Chloe Kaur,Home Office,Australia,Sydney,New South Wales,2000,East,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,48.00,3,0.00,14.40
+HR-2024-00085,2024-07-05,2024-07-10,Standard Class,HR-C-0060,Mason Quay,Home Office,New Zealand,Palmerston North,Manawatu,4410,Central,HR-T-3101,Technology,Accessories,Cable Dock Mini,78.00,2,0.00,24.96
+HR-2024-00085,2024-07-05,2024-07-10,Standard Class,HR-C-0060,Mason Quay,Home Office,New Zealand,Palmerston North,Manawatu,4410,Central,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,210.00,1,0.00,-25.20
+HR-2024-00085,2024-07-05,2024-07-10,Standard Class,HR-C-0060,Mason Quay,Home Office,New Zealand,Palmerston North,Manawatu,4410,Central,HR-F-1001,Furniture,Chairs,Cedar Task Chair,510.30,3,0.10,94.41
+HR-2024-00086,2025-03-23,2025-03-23,Same Day,HR-C-0019,Oliver Quay,Consumer,New Zealand,Hamilton,Waikato,3200,North,HR-T-3001,Technology,Phones,Signal Desk Handset,137.75,1,0.05,32.03
+HR-2024-00086,2025-03-23,2025-03-23,Same Day,HR-C-0019,Oliver Quay,Consumer,New Zealand,Hamilton,Waikato,3200,North,HR-T-3101,Technology,Accessories,Cable Dock Mini,175.50,5,0.10,50.02
+HR-2024-00087,2024-08-30,2024-09-04,Standard Class,HR-C-0060,Mason Quay,Home Office,New Zealand,Auckland,Auckland,1010,North,HR-T-3102,Technology,Accessories,USB Hub Four-Port,23.80,1,0.15,5.18
+HR-2024-00088,2024-09-30,2024-09-30,Same Day,HR-C-0047,Leo Harbour,Home Office,Australia,Perth,Western Australia,6000,West,HR-O-2001,Office Supplies,Paper,Harbour Notebook Pack,17.57,1,0.05,5.84
+HR-2024-00089,2024-06-24,2024-06-29,Standard Class,HR-C-0072,Jack Bennett,Consumer,New Zealand,Nelson,Nelson,7010,South,HR-T-3101,Technology,Accessories,Cable Dock Mini,37.05,1,0.05,11.21
+HR-2024-00089,2024-06-24,2024-06-29,Standard Class,HR-C-0072,Jack Bennett,Consumer,New Zealand,Nelson,Nelson,7010,South,HR-O-2201,Office Supplies,Storage,Archive Box Set,210.00,5,0.00,31.50
+HR-2024-00090,2025-06-09,2025-06-12,Second Class,HR-C-0024,Lucas Chen,Consumer,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-F-1101,Furniture,Tables,Kauri Side Table,1182.75,5,0.05,-79.84
+HR-2024-00090,2025-06-09,2025-06-12,Second Class,HR-C-0024,Lucas Chen,Consumer,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,48.00,5,0.20,6.24
+HR-2024-00091,2024-05-01,2024-05-04,Second Class,HR-C-0041,Ella Moss,Corporate,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-O-2201,Office Supplies,Storage,Archive Box Set,168.00,4,0.00,25.20
+HR-2024-00091,2024-05-01,2024-05-04,Second Class,HR-C-0041,Ella Moss,Corporate,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-F-1102,Furniture,Tables,Harbour Console,1276.00,4,0.00,102.08
+HR-2024-00091,2024-05-01,2024-05-04,Second Class,HR-C-0041,Ella Moss,Corporate,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-F-1102,Furniture,Tables,Harbour Console,638.00,2,0.00,51.04
+HR-2024-00092,2024-08-24,2024-08-24,Same Day,HR-C-0068,Hunter Reed,Home Office,Australia,Sydney,New South Wales,2000,East,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,8.55,1,0.10,3.12
+HR-2024-00093,2025-03-21,2025-03-26,Standard Class,HR-C-0015,Lily Holloway,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-T-3002,Technology,Phones,Quay Cordless Set,752.40,4,0.05,122.27
+HR-2024-00093,2025-03-21,2025-03-26,Standard Class,HR-C-0015,Lily Holloway,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,504.00,3,0.20,-95.76
+HR-2024-00094,2025-01-19,2025-01-20,First Class,HR-C-0076,Lily Brook,Corporate,Australia,Perth,Western Australia,6000,West,HR-F-1101,Furniture,Tables,Kauri Side Table,996.00,4,0.00,-49.80
+HR-2024-00094,2025-01-19,2025-01-20,First Class,HR-C-0076,Lily Brook,Corporate,Australia,Perth,Western Australia,6000,West,HR-O-2001,Office Supplies,Paper,Harbour Notebook Pack,37.00,2,0.00,12.95
+HR-2024-00094,2025-01-19,2025-01-20,First Class,HR-C-0076,Lily Brook,Corporate,Australia,Perth,Western Australia,6000,West,HR-T-3101,Technology,Accessories,Cable Dock Mini,81.90,3,0.30,17.61
+HR-2024-00095,2025-06-14,2025-06-15,First Class,HR-C-0030,Ava Nguyen,Home Office,New Zealand,Nelson,Nelson,7010,South,HR-T-3102,Technology,Accessories,USB Hub Four-Port,56.00,2,0.00,15.12
+HR-2024-00096,2024-01-23,2024-01-28,Standard Class,HR-C-0050,Isla Fraser,Consumer,Australia,Brisbane,Queensland,4000,North,HR-F-1001,Furniture,Chairs,Cedar Task Chair,850.50,5,0.10,157.34
+HR-2024-00096,2024-01-23,2024-01-28,Standard Class,HR-C-0050,Isla Fraser,Consumer,Australia,Brisbane,Queensland,4000,North,HR-F-1102,Furniture,Tables,Harbour Console,1595.00,5,0.00,127.60
+HR-2024-00097,2024-12-20,2024-12-25,Standard Class,HR-C-0041,Ella Moss,Corporate,New Zealand,Hamilton,Waikato,3200,North,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,64.00,4,0.00,19.20
+HR-2024-00097,2024-12-20,2024-12-25,Standard Class,HR-C-0041,Ella Moss,Corporate,New Zealand,Hamilton,Waikato,3200,North,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,110.00,5,0.00,-8.80
+HR-2024-00097,2024-12-20,2024-12-25,Standard Class,HR-C-0041,Ella Moss,Corporate,New Zealand,Hamilton,Waikato,3200,North,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,44.80,4,0.30,8.74
+HR-2024-00098,2025-05-10,2025-05-11,First Class,HR-C-0059,Leo Bennett,Home Office,New Zealand,Hamilton,Waikato,3200,North,HR-O-2001,Office Supplies,Paper,Harbour Notebook Pack,49.95,3,0.10,15.73
+HR-2024-00098,2025-05-10,2025-05-11,First Class,HR-C-0059,Leo Bennett,Home Office,New Zealand,Hamilton,Waikato,3200,North,HR-T-3002,Technology,Phones,Quay Cordless Set,198.00,1,0.00,35.64
+HR-2024-00098,2025-05-10,2025-05-11,First Class,HR-C-0059,Leo Bennett,Home Office,New Zealand,Hamilton,Waikato,3200,North,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,129.20,4,0.05,33.91
+HR-2024-00099,2024-04-07,2024-04-10,Second Class,HR-C-0027,Zoe Quay,Corporate,Australia,Melbourne,Victoria,3000,South,HR-T-3101,Technology,Accessories,Cable Dock Mini,109.20,4,0.30,23.48
+HR-2024-00100,2025-03-06,2025-03-11,Standard Class,HR-C-0038,Ella Ridge,Consumer,New Zealand,Hamilton,Waikato,3200,North,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,13.30,2,0.30,3.92
+HR-2024-00101,2025-01-31,2025-01-31,Same Day,HR-C-0043,Mia Bennett,Consumer,Australia,Melbourne,Victoria,3000,South,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,24.22,3,0.15,8.42
+HR-2024-00101,2025-01-31,2025-01-31,Same Day,HR-C-0043,Mia Bennett,Consumer,Australia,Melbourne,Victoria,3000,South,HR-F-1101,Furniture,Tables,Kauri Side Table,709.65,3,0.05,-47.90
+HR-2024-00101,2025-01-31,2025-01-31,Same Day,HR-C-0043,Mia Bennett,Consumer,Australia,Melbourne,Victoria,3000,South,HR-F-1001,Furniture,Chairs,Cedar Task Chair,661.50,5,0.30,76.07
+HR-2024-00102,2024-03-07,2024-03-12,Standard Class,HR-C-0029,Ella Holloway,Corporate,New Zealand,Wellington,Wellington,6011,Central,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,52.80,3,0.20,-7.92
+HR-2024-00102,2024-03-07,2024-03-12,Standard Class,HR-C-0029,Ella Holloway,Corporate,New Zealand,Wellington,Wellington,6011,Central,HR-F-1101,Furniture,Tables,Kauri Side Table,498.00,2,0.00,-24.90
+HR-2024-00103,2025-04-11,2025-04-16,Standard Class,HR-C-0056,Chloe Singh,Home Office,New Zealand,Hamilton,Waikato,3200,North,HR-F-1101,Furniture,Tables,Kauri Side Table,1058.25,5,0.15,-108.47
+HR-2024-00103,2025-04-11,2025-04-16,Standard Class,HR-C-0056,Chloe Singh,Home Office,New Zealand,Hamilton,Waikato,3200,North,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,57.80,2,0.15,13.15
+HR-2024-00104,2024-09-05,2024-09-10,Standard Class,HR-C-0048,Ella Reed,Home Office,New Zealand,Auckland,Auckland,1010,North,HR-F-1101,Furniture,Tables,Kauri Side Table,1245.00,5,0.00,-62.25
+HR-2024-00104,2024-09-05,2024-09-10,Standard Class,HR-C-0048,Ella Reed,Home Office,New Zealand,Auckland,Auckland,1010,North,HR-O-2201,Office Supplies,Storage,Archive Box Set,84.00,2,0.00,12.60
+HR-2024-00105,2024-12-17,2024-12-22,Standard Class,HR-C-0079,Noah Patel,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,16.00,1,0.00,4.80
+HR-2024-00105,2024-12-17,2024-12-22,Standard Class,HR-C-0079,Noah Patel,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-F-1101,Furniture,Tables,Kauri Side Table,996.00,4,0.00,-49.80
+HR-2024-00105,2024-12-17,2024-12-22,Standard Class,HR-C-0079,Noah Patel,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-T-3001,Technology,Phones,Signal Desk Handset,101.50,1,0.30,14.72
+HR-2024-00106,2024-08-25,2024-08-25,Same Day,HR-C-0039,Leo Chen,Home Office,New Zealand,Auckland,Auckland,1010,North,HR-T-3101,Technology,Accessories,Cable Dock Mini,35.10,1,0.10,10.00
+HR-2024-00106,2024-08-25,2024-08-25,Same Day,HR-C-0039,Leo Chen,Home Office,New Zealand,Auckland,Auckland,1010,North,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,798.00,4,0.05,-109.72
+HR-2024-00106,2024-08-25,2024-08-25,Same Day,HR-C-0039,Leo Chen,Home Office,New Zealand,Auckland,Auckland,1010,North,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,336.00,2,0.20,-63.84
+HR-2024-00107,2024-09-04,2024-09-07,Second Class,HR-C-0014,Jack Kaur,Consumer,New Zealand,Hamilton,Waikato,3200,North,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,170.00,5,0.00,47.60
+HR-2024-00108,2025-05-11,2025-05-16,Standard Class,HR-C-0002,Lucas Nguyen,Home Office,New Zealand,Wellington,Wellington,6011,Central,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,46.20,3,0.30,-8.55
+HR-2024-00108,2025-05-11,2025-05-16,Standard Class,HR-C-0002,Lucas Nguyen,Home Office,New Zealand,Wellington,Wellington,6011,Central,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,136.00,4,0.00,38.08
+HR-2024-00109,2024-08-20,2024-08-21,First Class,HR-C-0057,Ethan Singh,Home Office,New Zealand,Nelson,Nelson,7010,South,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,80.00,5,0.00,24.00
+HR-2024-00109,2024-08-20,2024-08-21,First Class,HR-C-0057,Ethan Singh,Home Office,New Zealand,Nelson,Nelson,7010,South,HR-O-2201,Office Supplies,Storage,Archive Box Set,84.00,2,0.00,12.60
+HR-2024-00110,2025-06-10,2025-06-11,First Class,HR-C-0079,Noah Patel,Consumer,New Zealand,Nelson,Nelson,7010,South,HR-T-3301,Technology,Copiers,Compact Scan Pad,861.00,3,0.30,12.91
+HR-2024-00110,2025-06-10,2025-06-11,First Class,HR-C-0079,Noah Patel,Consumer,New Zealand,Nelson,Nelson,7010,South,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,28.50,3,0.00,11.40
+HR-2024-00110,2025-06-10,2025-06-11,First Class,HR-C-0079,Noah Patel,Consumer,New Zealand,Nelson,Nelson,7010,South,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,630.00,3,0.00,-75.60
+HR-2024-00111,2024-03-22,2024-03-22,Same Day,HR-C-0017,Ella Brook,Corporate,Australia,Sydney,New South Wales,2000,East,HR-T-3201,Technology,Machines,Label Printer Go,935.00,4,0.15,-105.19
+HR-2024-00111,2024-03-22,2024-03-22,Same Day,HR-C-0017,Ella Brook,Corporate,Australia,Sydney,New South Wales,2000,East,HR-F-1001,Furniture,Chairs,Cedar Task Chair,803.25,5,0.15,134.54
+HR-2024-00112,2025-04-02,2025-04-02,Same Day,HR-C-0001,Mia Fraser,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-F-1001,Furniture,Chairs,Cedar Task Chair,160.65,1,0.15,26.91
+HR-2024-00112,2025-04-02,2025-04-02,Same Day,HR-C-0001,Mia Fraser,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,60.80,4,0.05,17.18
+HR-2024-00113,2024-03-13,2024-03-18,Standard Class,HR-C-0075,Amelia Walsh,Corporate,New Zealand,Hamilton,Waikato,3200,North,HR-F-1001,Furniture,Chairs,Cedar Task Chair,945.00,5,0.00,207.90
+HR-2024-00114,2024-06-10,2024-06-10,Same Day,HR-C-0034,Mason Harbour,Corporate,New Zealand,Hamilton,Waikato,3200,North,HR-F-1101,Furniture,Tables,Kauri Side Table,236.55,1,0.05,-15.97
+HR-2024-00114,2024-06-10,2024-06-10,Same Day,HR-C-0034,Mason Harbour,Corporate,New Zealand,Hamilton,Waikato,3200,North,HR-F-1002,Furniture,Chairs,Rivermouth Stool,158.00,2,0.00,28.44
+HR-2024-00115,2025-05-20,2025-05-25,Standard Class,HR-C-0031,Noah Fern,Home Office,Australia,Brisbane,Queensland,4000,North,HR-T-3001,Technology,Phones,Signal Desk Handset,290.00,2,0.00,72.50
+HR-2024-00116,2024-10-20,2024-10-25,Standard Class,HR-C-0021,Hunter Fraser,Consumer,Australia,Sydney,New South Wales,2000,East,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,441.00,3,0.30,-99.22
+HR-2024-00116,2024-10-20,2024-10-25,Standard Class,HR-C-0021,Hunter Fraser,Consumer,Australia,Sydney,New South Wales,2000,East,HR-F-1002,Furniture,Chairs,Rivermouth Stool,79.00,1,0.00,14.22
+HR-2024-00117,2024-11-11,2024-11-12,First Class,HR-C-0056,Chloe Singh,Home Office,New Zealand,Hamilton,Waikato,3200,North,HR-T-3001,Technology,Phones,Signal Desk Handset,123.25,1,0.15,24.34
+HR-2024-00117,2024-11-11,2024-11-12,First Class,HR-C-0056,Chloe Singh,Home Office,New Zealand,Hamilton,Waikato,3200,North,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,60.00,5,0.00,12.00
+HR-2024-00117,2024-11-11,2024-11-12,First Class,HR-C-0056,Chloe Singh,Home Office,New Zealand,Hamilton,Waikato,3200,North,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,504.00,3,0.20,-95.76
+HR-2024-00118,2025-03-19,2025-03-20,First Class,HR-C-0059,Leo Bennett,Home Office,New Zealand,Nelson,Nelson,7010,South,HR-T-3101,Technology,Accessories,Cable Dock Mini,105.30,3,0.10,30.01
+HR-2024-00119,2024-01-20,2024-01-25,Standard Class,HR-C-0036,Lily Patel,Corporate,New Zealand,Wellington,Wellington,6011,Central,HR-T-3201,Technology,Machines,Label Printer Go,577.50,3,0.30,-95.29
+HR-2024-00119,2024-01-20,2024-01-25,Standard Class,HR-C-0036,Lily Patel,Corporate,New Zealand,Wellington,Wellington,6011,Central,HR-O-2201,Office Supplies,Storage,Archive Box Set,42.00,1,0.00,6.30
+HR-2024-00120,2024-03-29,2024-03-30,First Class,HR-C-0053,Oliver Patel,Home Office,New Zealand,Wellington,Wellington,6011,Central,HR-T-3002,Technology,Phones,Quay Cordless Set,277.20,2,0.30,20.79
+HR-2024-00121,2024-08-24,2024-08-27,Second Class,HR-C-0049,Ethan Kaur,Consumer,Australia,Sydney,New South Wales,2000,East,HR-O-2201,Office Supplies,Storage,Archive Box Set,151.20,4,0.10,17.39
+HR-2024-00121,2024-08-24,2024-08-27,Second Class,HR-C-0049,Ethan Kaur,Consumer,Australia,Sydney,New South Wales,2000,East,HR-F-1102,Furniture,Tables,Harbour Console,255.20,1,0.20,2.55
+HR-2024-00121,2024-08-24,2024-08-27,Second Class,HR-C-0049,Ethan Kaur,Consumer,Australia,Sydney,New South Wales,2000,East,HR-F-1002,Furniture,Chairs,Rivermouth Stool,79.00,1,0.00,14.22
+HR-2024-00122,2024-12-03,2024-12-04,First Class,HR-C-0029,Ella Holloway,Corporate,New Zealand,Wellington,Wellington,6011,Central,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,93.50,5,0.15,-12.39
+HR-2024-00122,2024-12-03,2024-12-04,First Class,HR-C-0029,Ella Holloway,Corporate,New Zealand,Wellington,Wellington,6011,Central,HR-T-3002,Technology,Phones,Quay Cordless Set,940.50,5,0.05,152.83
+HR-2024-00122,2024-12-03,2024-12-04,First Class,HR-C-0029,Ella Holloway,Corporate,New Zealand,Wellington,Wellington,6011,Central,HR-O-2001,Office Supplies,Paper,Harbour Notebook Pack,31.45,2,0.15,9.36
+HR-2024-00123,2025-01-08,2025-01-13,Standard Class,HR-C-0072,Jack Bennett,Consumer,New Zealand,Palmerston North,Manawatu,4410,Central,HR-T-3301,Technology,Copiers,Compact Scan Pad,1230.00,3,0.00,147.60
+HR-2024-00124,2025-02-01,2025-02-01,Same Day,HR-C-0038,Ella Ridge,Consumer,Australia,Perth,Western Australia,6000,West,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,9.50,1,0.00,3.80
+HR-2024-00124,2025-02-01,2025-02-01,Same Day,HR-C-0038,Ella Ridge,Consumer,Australia,Perth,Western Australia,6000,West,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,34.00,1,0.00,9.52
+HR-2024-00125,2024-07-29,2024-08-01,Second Class,HR-C-0079,Noah Patel,Consumer,Australia,Sydney,New South Wales,2000,East,HR-T-3002,Technology,Phones,Quay Cordless Set,990.00,5,0.00,178.20
+HR-2024-00126,2024-06-19,2024-06-24,Standard Class,HR-C-0024,Lucas Chen,Consumer,New Zealand,Christchurch,Canterbury,8011,South,HR-F-1102,Furniture,Tables,Harbour Console,909.15,3,0.05,56.82
+HR-2024-00127,2025-05-17,2025-05-17,Same Day,HR-C-0064,Grace Ridge,Consumer,Australia,Melbourne,Victoria,3000,South,HR-T-3102,Technology,Accessories,USB Hub Four-Port,106.40,4,0.05,26.87
+HR-2024-00127,2025-05-17,2025-05-17,Same Day,HR-C-0064,Grace Ridge,Consumer,Australia,Melbourne,Victoria,3000,South,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,37.40,2,0.15,-4.96
+HR-2024-00128,2025-03-21,2025-03-22,First Class,HR-C-0068,Hunter Reed,Home Office,New Zealand,Wellington,Wellington,6011,Central,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,64.00,4,0.00,19.20
+HR-2024-00128,2025-03-21,2025-03-22,First Class,HR-C-0068,Hunter Reed,Home Office,New Zealand,Wellington,Wellington,6011,Central,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,33.25,5,0.30,9.81
+HR-2024-00129,2025-02-28,2025-02-28,Same Day,HR-C-0020,Oliver Fern,Consumer,New Zealand,Nelson,Nelson,7010,South,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,6.65,1,0.30,1.96
+HR-2024-00130,2024-02-29,2024-03-01,First Class,HR-C-0069,Mason Holloway,Consumer,New Zealand,Hamilton,Waikato,3200,North,HR-T-3002,Technology,Phones,Quay Cordless Set,841.50,5,0.15,107.29
+HR-2024-00131,2024-09-16,2024-09-16,Same Day,HR-C-0056,Chloe Singh,Home Office,New Zealand,Dunedin,Otago,9016,South,HR-T-3102,Technology,Accessories,USB Hub Four-Port,47.60,2,0.15,10.35
+HR-2024-00132,2024-03-21,2024-03-24,Second Class,HR-C-0067,Isla Walsh,Home Office,New Zealand,Palmerston North,Manawatu,4410,Central,HR-T-3301,Technology,Copiers,Compact Scan Pad,1435.00,5,0.30,21.52
+HR-2024-00133,2024-01-27,2024-01-30,Second Class,HR-C-0005,Ryan Brook,Corporate,New Zealand,Palmerston North,Manawatu,4410,Central,HR-T-3201,Technology,Machines,Label Printer Go,1045.00,4,0.05,-80.99
+HR-2024-00133,2024-01-27,2024-01-30,Second Class,HR-C-0005,Ryan Brook,Corporate,New Zealand,Palmerston North,Manawatu,4410,Central,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,16.15,2,0.15,5.61
+HR-2024-00134,2024-04-25,2024-04-26,First Class,HR-C-0003,Mason Patel,Consumer,Australia,Perth,Western Australia,6000,West,HR-T-3101,Technology,Accessories,Cable Dock Mini,140.40,4,0.10,40.01
+HR-2024-00134,2024-04-25,2024-04-26,First Class,HR-C-0003,Mason Patel,Consumer,Australia,Perth,Western Australia,6000,West,HR-T-3301,Technology,Copiers,Compact Scan Pad,1230.00,3,0.00,147.60
+HR-2024-00134,2024-04-25,2024-04-26,First Class,HR-C-0003,Mason Patel,Consumer,Australia,Perth,Western Australia,6000,West,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,735.00,5,0.30,-165.37
+HR-2024-00135,2024-12-31,2025-01-01,First Class,HR-C-0067,Isla Walsh,Home Office,New Zealand,Nelson,Nelson,7010,South,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,115.60,4,0.15,26.30
+HR-2024-00135,2024-12-31,2025-01-01,First Class,HR-C-0067,Isla Walsh,Home Office,New Zealand,Nelson,Nelson,7010,South,HR-F-1002,Furniture,Chairs,Rivermouth Stool,110.60,2,0.30,8.29
+HR-2024-00136,2024-12-21,2024-12-26,Standard Class,HR-C-0077,Hunter Shaw,Corporate,New Zealand,Auckland,Auckland,1010,North,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,504.00,3,0.20,-95.76
+HR-2024-00136,2024-12-21,2024-12-26,Standard Class,HR-C-0077,Hunter Shaw,Corporate,New Zealand,Auckland,Auckland,1010,North,HR-F-1002,Furniture,Chairs,Rivermouth Stool,63.20,1,0.20,6.95
+HR-2024-00137,2024-09-29,2024-10-04,Standard Class,HR-C-0011,Mason Moss,Home Office,New Zealand,Christchurch,Canterbury,8011,South,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,17.10,2,0.10,6.24
+HR-2024-00137,2024-09-29,2024-10-04,Standard Class,HR-C-0011,Mason Moss,Home Office,New Zealand,Christchurch,Canterbury,8011,South,HR-F-1002,Furniture,Chairs,Rivermouth Stool,395.00,5,0.00,71.10
+HR-2024-00138,2024-08-22,2024-08-23,First Class,HR-C-0011,Mason Moss,Home Office,New Zealand,Hamilton,Waikato,3200,North,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,64.00,4,0.00,19.20
+HR-2024-00139,2024-07-14,2024-07-17,Second Class,HR-C-0063,Noah Kaur,Consumer,Australia,Melbourne,Victoria,3000,South,HR-F-1002,Furniture,Chairs,Rivermouth Stool,79.00,1,0.00,14.22
+HR-2024-00139,2024-07-14,2024-07-17,Second Class,HR-C-0063,Noah Kaur,Consumer,Australia,Melbourne,Victoria,3000,South,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,168.00,1,0.20,-31.92
+HR-2024-00140,2024-11-23,2024-11-23,Same Day,HR-C-0011,Mason Moss,Home Office,New Zealand,Dunedin,Otago,9016,South,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,136.00,4,0.00,38.08
+HR-2024-00140,2024-11-23,2024-11-23,Same Day,HR-C-0011,Mason Moss,Home Office,New Zealand,Dunedin,Otago,9016,South,HR-F-1101,Furniture,Tables,Kauri Side Table,473.10,2,0.05,-31.93
+HR-2024-00140,2024-11-23,2024-11-23,Same Day,HR-C-0011,Mason Moss,Home Office,New Zealand,Dunedin,Otago,9016,South,HR-F-1102,Furniture,Tables,Harbour Console,1276.00,5,0.20,12.76
+HR-2024-00141,2025-01-09,2025-01-09,Same Day,HR-C-0066,Ava Walsh,Consumer,Australia,Sydney,New South Wales,2000,East,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,28.50,3,0.00,11.40
+HR-2024-00141,2025-01-09,2025-01-09,Same Day,HR-C-0066,Ava Walsh,Consumer,Australia,Sydney,New South Wales,2000,East,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,44.00,2,0.00,-3.52
+HR-2024-00142,2024-09-30,2024-10-05,Standard Class,HR-C-0051,Chloe Reed,Home Office,New Zealand,Hamilton,Waikato,3200,North,HR-O-2201,Office Supplies,Storage,Archive Box Set,199.50,5,0.05,26.43
+HR-2024-00142,2024-09-30,2024-10-05,Standard Class,HR-C-0051,Chloe Reed,Home Office,New Zealand,Hamilton,Waikato,3200,North,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,26.60,4,0.30,7.85
+HR-2024-00142,2024-09-30,2024-10-05,Standard Class,HR-C-0051,Chloe Reed,Home Office,New Zealand,Hamilton,Waikato,3200,North,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,441.00,3,0.30,-99.22
+HR-2024-00143,2024-01-30,2024-02-04,Standard Class,HR-C-0007,Hunter Walsh,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-F-1101,Furniture,Tables,Kauri Side Table,448.20,2,0.10,-38.10
+HR-2024-00144,2024-11-28,2024-12-03,Standard Class,HR-C-0028,Chloe Kaur,Home Office,New Zealand,Nelson,Nelson,7010,South,HR-T-3001,Technology,Phones,Signal Desk Handset,145.00,1,0.00,36.25
+HR-2024-00144,2024-11-28,2024-12-03,Standard Class,HR-C-0028,Chloe Kaur,Home Office,New Zealand,Nelson,Nelson,7010,South,HR-T-3102,Technology,Accessories,USB Hub Four-Port,126.00,5,0.10,29.61
+HR-2024-00145,2024-06-03,2024-06-06,Second Class,HR-C-0069,Mason Holloway,Consumer,Australia,Brisbane,Queensland,4000,North,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,19.00,2,0.00,7.60
+HR-2024-00146,2024-08-10,2024-08-10,Same Day,HR-C-0017,Ella Brook,Corporate,New Zealand,Wellington,Wellington,6011,Central,HR-T-3102,Technology,Accessories,USB Hub Four-Port,22.40,1,0.20,4.48
+HR-2024-00146,2024-08-10,2024-08-10,Same Day,HR-C-0017,Ella Brook,Corporate,New Zealand,Wellington,Wellington,6011,Central,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,39.60,2,0.10,-4.55
+HR-2024-00147,2024-05-21,2024-05-26,Standard Class,HR-C-0012,Ella Bennett,Consumer,Australia,Sydney,New South Wales,2000,East,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,9.50,1,0.00,3.80
+HR-2024-00147,2024-05-21,2024-05-26,Standard Class,HR-C-0012,Ella Bennett,Consumer,Australia,Sydney,New South Wales,2000,East,HR-F-1001,Furniture,Chairs,Cedar Task Chair,378.00,2,0.00,83.16
+HR-2024-00148,2025-06-13,2025-06-14,First Class,HR-C-0042,Grace Harbour,Home Office,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-F-1001,Furniture,Chairs,Cedar Task Chair,756.00,4,0.00,166.32
+HR-2024-00148,2025-06-13,2025-06-14,First Class,HR-C-0042,Grace Harbour,Home Office,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-T-3102,Technology,Accessories,USB Hub Four-Port,140.00,5,0.00,37.80
+HR-2024-00149,2025-02-01,2025-02-02,First Class,HR-C-0011,Mason Moss,Home Office,New Zealand,Palmerston North,Manawatu,4410,Central,HR-O-2201,Office Supplies,Storage,Archive Box Set,39.90,1,0.05,5.29
+HR-2024-00150,2024-05-31,2024-06-05,Standard Class,HR-C-0046,Lily Craig,Home Office,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-F-1001,Furniture,Chairs,Cedar Task Chair,680.40,4,0.10,125.87
+HR-2024-00151,2024-01-30,2024-01-30,Same Day,HR-C-0059,Leo Bennett,Home Office,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-T-3102,Technology,Accessories,USB Hub Four-Port,126.00,5,0.10,29.61
+HR-2024-00151,2024-01-30,2024-01-30,Same Day,HR-C-0059,Leo Bennett,Home Office,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,47.60,2,0.30,8.33
+HR-2024-00151,2024-01-30,2024-01-30,Same Day,HR-C-0059,Leo Bennett,Home Office,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-T-3301,Technology,Copiers,Compact Scan Pad,820.00,2,0.00,98.40
+HR-2024-00152,2024-10-17,2024-10-18,First Class,HR-C-0060,Mason Quay,Home Office,New Zealand,Christchurch,Canterbury,8011,South,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,66.00,3,0.00,-5.28
+HR-2024-00153,2024-01-29,2024-01-29,Same Day,HR-C-0061,Grace Chen,Corporate,Australia,Brisbane,Queensland,4000,North,HR-T-3301,Technology,Copiers,Compact Scan Pad,1148.00,4,0.30,17.22
+HR-2024-00154,2024-11-23,2024-11-24,First Class,HR-C-0034,Mason Harbour,Corporate,Australia,Brisbane,Queensland,4000,North,HR-T-3001,Technology,Phones,Signal Desk Handset,580.00,4,0.00,145.00
+HR-2024-00154,2024-11-23,2024-11-24,First Class,HR-C-0034,Mason Harbour,Corporate,Australia,Brisbane,Queensland,4000,North,HR-T-3001,Technology,Phones,Signal Desk Handset,203.00,2,0.30,29.44
+HR-2024-00155,2025-04-08,2025-04-11,Second Class,HR-C-0024,Lucas Chen,Consumer,Australia,Perth,Western Australia,6000,West,HR-F-1002,Furniture,Chairs,Rivermouth Stool,158.00,2,0.00,28.44
+HR-2024-00156,2024-08-12,2024-08-15,Second Class,HR-C-0053,Oliver Patel,Home Office,Australia,Perth,Western Australia,6000,West,HR-T-3102,Technology,Accessories,USB Hub Four-Port,140.00,5,0.00,37.80
+HR-2024-00156,2024-08-12,2024-08-15,Second Class,HR-C-0053,Oliver Patel,Home Office,Australia,Perth,Western Australia,6000,West,HR-T-3002,Technology,Phones,Quay Cordless Set,198.00,1,0.00,35.64
+HR-2024-00157,2025-04-16,2025-04-21,Standard Class,HR-C-0011,Mason Moss,Home Office,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,60.00,5,0.00,12.00
+HR-2024-00158,2024-12-10,2024-12-13,Second Class,HR-C-0022,Zoe Patel,Corporate,Australia,Sydney,New South Wales,2000,East,HR-O-2001,Office Supplies,Paper,Harbour Notebook Pack,92.50,5,0.00,32.38
+HR-2024-00159,2024-03-12,2024-03-12,Same Day,HR-C-0059,Leo Bennett,Home Office,New Zealand,Palmerston North,Manawatu,4410,Central,HR-T-3002,Technology,Phones,Quay Cordless Set,792.00,4,0.00,142.56
+HR-2024-00159,2024-03-12,2024-03-12,Same Day,HR-C-0059,Leo Bennett,Home Office,New Zealand,Palmerston North,Manawatu,4410,Central,HR-F-1101,Furniture,Tables,Kauri Side Table,709.65,3,0.05,-47.90
+HR-2024-00160,2025-02-11,2025-02-16,Standard Class,HR-C-0037,Noah North,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-F-1001,Furniture,Chairs,Cedar Task Chair,680.40,4,0.10,125.87
+HR-2024-00160,2025-02-11,2025-02-16,Standard Class,HR-C-0037,Noah North,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,17.60,1,0.20,-2.64
+HR-2024-00161,2024-07-11,2024-07-12,First Class,HR-C-0026,Leo Blake,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,51.20,4,0.20,11.78
+HR-2024-00161,2024-07-11,2024-07-12,First Class,HR-C-0026,Leo Blake,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,86.70,3,0.15,19.72
+HR-2024-00161,2024-07-11,2024-07-12,First Class,HR-C-0026,Leo Blake,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-T-3002,Technology,Phones,Quay Cordless Set,554.40,4,0.30,41.58
+HR-2024-00162,2024-08-01,2024-08-06,Standard Class,HR-C-0071,Leo Holloway,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,161.50,5,0.05,42.39
+HR-2024-00163,2025-05-05,2025-05-06,First Class,HR-C-0050,Isla Fraser,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-F-1102,Furniture,Tables,Harbour Console,606.10,2,0.05,37.88
+HR-2024-00163,2025-05-05,2025-05-06,First Class,HR-C-0050,Isla Fraser,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-T-3102,Technology,Accessories,USB Hub Four-Port,58.80,3,0.30,9.70
+HR-2024-00164,2025-03-20,2025-03-21,First Class,HR-C-0017,Ella Brook,Corporate,Australia,Brisbane,Queensland,4000,North,HR-F-1001,Furniture,Chairs,Cedar Task Chair,396.90,3,0.30,45.64
+HR-2024-00165,2024-09-01,2024-09-01,Same Day,HR-C-0006,Lily Shaw,Home Office,New Zealand,Palmerston North,Manawatu,4410,Central,HR-T-3102,Technology,Accessories,USB Hub Four-Port,39.20,2,0.30,6.47
+HR-2024-00165,2024-09-01,2024-09-01,Same Day,HR-C-0006,Lily Shaw,Home Office,New Zealand,Palmerston North,Manawatu,4410,Central,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,10.20,1,0.15,1.50
+HR-2024-00166,2024-05-07,2024-05-07,Same Day,HR-C-0011,Mason Moss,Home Office,Australia,Sydney,New South Wales,2000,East,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,17.10,2,0.10,6.24
+HR-2024-00167,2024-10-02,2024-10-05,Second Class,HR-C-0068,Hunter Reed,Home Office,New Zealand,Christchurch,Canterbury,8011,South,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,56.00,5,0.30,10.92
+HR-2024-00167,2024-10-02,2024-10-05,Second Class,HR-C-0068,Hunter Reed,Home Office,New Zealand,Christchurch,Canterbury,8011,South,HR-O-2001,Office Supplies,Paper,Harbour Notebook Pack,74.00,4,0.00,25.90
+HR-2024-00167,2024-10-02,2024-10-05,Second Class,HR-C-0068,Hunter Reed,Home Office,New Zealand,Christchurch,Canterbury,8011,South,HR-F-1102,Furniture,Tables,Harbour Console,1435.50,5,0.10,64.60
+HR-2024-00168,2025-04-06,2025-04-07,First Class,HR-C-0028,Chloe Kaur,Home Office,Australia,Sydney,New South Wales,2000,East,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,11.40,1,0.05,2.08
+HR-2024-00168,2025-04-06,2025-04-07,First Class,HR-C-0028,Chloe Kaur,Home Office,Australia,Sydney,New South Wales,2000,East,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,38.00,4,0.00,15.20
+HR-2024-00169,2025-04-19,2025-04-24,Standard Class,HR-C-0009,Isla Kaur,Corporate,New Zealand,Wellington,Wellington,6011,Central,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,32.00,2,0.00,9.60
+HR-2024-00169,2025-04-19,2025-04-24,Standard Class,HR-C-0009,Isla Kaur,Corporate,New Zealand,Wellington,Wellington,6011,Central,HR-O-2001,Office Supplies,Paper,Harbour Notebook Pack,38.85,3,0.30,9.52
+HR-2024-00169,2025-04-19,2025-04-24,Standard Class,HR-C-0009,Isla Kaur,Corporate,New Zealand,Wellington,Wellington,6011,Central,HR-F-1101,Furniture,Tables,Kauri Side Table,249.00,1,0.00,-12.45
+HR-2024-00170,2024-02-14,2024-02-19,Standard Class,HR-C-0035,Isla Moss,Corporate,Australia,Brisbane,Queensland,4000,North,HR-T-3001,Technology,Phones,Signal Desk Handset,145.00,1,0.00,36.25
+HR-2024-00170,2024-02-14,2024-02-19,Standard Class,HR-C-0035,Isla Moss,Corporate,Australia,Brisbane,Queensland,4000,North,HR-T-3201,Technology,Machines,Label Printer Go,385.00,2,0.30,-63.52
+HR-2024-00170,2024-02-14,2024-02-19,Standard Class,HR-C-0035,Isla Moss,Corporate,Australia,Brisbane,Queensland,4000,North,HR-F-1001,Furniture,Chairs,Cedar Task Chair,945.00,5,0.00,207.90
+HR-2024-00171,2024-09-30,2024-10-03,Second Class,HR-C-0032,Leo North,Corporate,Australia,Perth,Western Australia,6000,West,HR-T-3002,Technology,Phones,Quay Cordless Set,198.00,1,0.00,35.64
+HR-2024-00171,2024-09-30,2024-10-03,Second Class,HR-C-0032,Leo North,Corporate,Australia,Perth,Western Australia,6000,West,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,36.00,3,0.00,7.20
+HR-2024-00172,2024-01-07,2024-01-12,Standard Class,HR-C-0058,Chloe Walsh,Consumer,Australia,Sydney,New South Wales,2000,East,HR-T-3001,Technology,Phones,Signal Desk Handset,290.00,2,0.00,72.50
+HR-2024-00172,2024-01-07,2024-01-12,Standard Class,HR-C-0058,Chloe Walsh,Consumer,Australia,Sydney,New South Wales,2000,East,HR-F-1101,Furniture,Tables,Kauri Side Table,996.00,4,0.00,-49.80
+HR-2024-00172,2024-01-07,2024-01-12,Standard Class,HR-C-0058,Chloe Walsh,Consumer,Australia,Sydney,New South Wales,2000,East,HR-T-3101,Technology,Accessories,Cable Dock Mini,35.10,1,0.10,10.00
+HR-2024-00173,2025-05-25,2025-05-28,Second Class,HR-C-0030,Ava Nguyen,Home Office,Australia,Brisbane,Queensland,4000,North,HR-F-1102,Furniture,Tables,Harbour Console,1595.00,5,0.00,127.60
+HR-2024-00173,2025-05-25,2025-05-28,Second Class,HR-C-0030,Ava Nguyen,Home Office,Australia,Brisbane,Queensland,4000,North,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,64.00,4,0.00,19.20
+HR-2024-00173,2025-05-25,2025-05-28,Second Class,HR-C-0030,Ava Nguyen,Home Office,Australia,Brisbane,Queensland,4000,North,HR-O-2201,Office Supplies,Storage,Archive Box Set,142.80,4,0.15,13.92
+HR-2024-00174,2025-05-16,2025-05-19,Second Class,HR-C-0024,Lucas Chen,Consumer,New Zealand,Dunedin,Otago,9016,South,HR-T-3002,Technology,Phones,Quay Cordless Set,673.20,4,0.15,85.83
+HR-2024-00174,2025-05-16,2025-05-19,Second Class,HR-C-0024,Lucas Chen,Consumer,New Zealand,Dunedin,Otago,9016,South,HR-O-2201,Office Supplies,Storage,Archive Box Set,168.00,4,0.00,25.20
+HR-2024-00175,2024-04-24,2024-04-25,First Class,HR-C-0025,Mia Holloway,Consumer,New Zealand,Hamilton,Waikato,3200,North,HR-T-3301,Technology,Copiers,Compact Scan Pad,2050.00,5,0.00,246.00
+HR-2024-00176,2024-10-30,2024-11-02,Second Class,HR-C-0039,Leo Chen,Home Office,New Zealand,Christchurch,Canterbury,8011,South,HR-O-2001,Office Supplies,Paper,Harbour Notebook Pack,74.00,4,0.00,25.90
+HR-2024-00176,2024-10-30,2024-11-02,Second Class,HR-C-0039,Leo Chen,Home Office,New Zealand,Christchurch,Canterbury,8011,South,HR-T-3101,Technology,Accessories,Cable Dock Mini,124.80,4,0.20,31.20
+HR-2024-00176,2024-10-30,2024-11-02,Second Class,HR-C-0039,Leo Chen,Home Office,New Zealand,Christchurch,Canterbury,8011,South,HR-T-3001,Technology,Phones,Signal Desk Handset,616.25,5,0.15,121.71
+HR-2024-00177,2024-08-30,2024-09-04,Standard Class,HR-C-0021,Hunter Fraser,Consumer,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-F-1101,Furniture,Tables,Kauri Side Table,498.00,2,0.00,-24.90
+HR-2024-00178,2024-04-09,2024-04-10,First Class,HR-C-0025,Mia Holloway,Consumer,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-T-3301,Technology,Copiers,Compact Scan Pad,1640.00,4,0.00,196.80
+HR-2024-00179,2024-08-11,2024-08-14,Second Class,HR-C-0050,Isla Fraser,Consumer,New Zealand,Palmerston North,Manawatu,4410,Central,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,28.80,3,0.20,3.74
+HR-2024-00180,2024-04-29,2024-04-30,First Class,HR-C-0044,Ella Kaur,Home Office,Australia,Brisbane,Queensland,4000,North,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,43.20,4,0.10,7.13
+HR-2024-00180,2024-04-29,2024-04-30,First Class,HR-C-0044,Ella Kaur,Home Office,Australia,Brisbane,Queensland,4000,North,HR-T-3201,Technology,Machines,Label Printer Go,825.00,3,0.00,-49.50
+HR-2024-00180,2024-04-29,2024-04-30,First Class,HR-C-0044,Ella Kaur,Home Office,Australia,Brisbane,Queensland,4000,North,HR-O-2001,Office Supplies,Paper,Harbour Notebook Pack,18.50,1,0.00,6.47
+HR-2024-00181,2024-04-22,2024-04-27,Standard Class,HR-C-0080,Leo Fern,Home Office,New Zealand,Auckland,Auckland,1010,North,HR-T-3101,Technology,Accessories,Cable Dock Mini,78.00,2,0.00,24.96
+HR-2024-00181,2024-04-22,2024-04-27,Standard Class,HR-C-0080,Leo Fern,Home Office,New Zealand,Auckland,Auckland,1010,North,HR-F-1102,Furniture,Tables,Harbour Console,1276.00,5,0.20,12.76
+HR-2024-00181,2024-04-22,2024-04-27,Standard Class,HR-C-0080,Leo Fern,Home Office,New Zealand,Auckland,Auckland,1010,North,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,420.00,2,0.00,-50.40
+HR-2024-00182,2024-06-15,2024-06-16,First Class,HR-C-0043,Mia Bennett,Consumer,New Zealand,Nelson,Nelson,7010,South,HR-F-1102,Furniture,Tables,Harbour Console,1212.20,4,0.05,75.76
+HR-2024-00182,2024-06-15,2024-06-16,First Class,HR-C-0043,Mia Bennett,Consumer,New Zealand,Nelson,Nelson,7010,South,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,34.00,1,0.00,9.52
+HR-2024-00183,2024-04-06,2024-04-09,Second Class,HR-C-0019,Oliver Quay,Consumer,New Zealand,Dunedin,Otago,9016,South,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,59.40,3,0.10,-6.83
+HR-2024-00183,2024-04-06,2024-04-09,Second Class,HR-C-0019,Oliver Quay,Consumer,New Zealand,Dunedin,Otago,9016,South,HR-F-1002,Furniture,Chairs,Rivermouth Stool,201.45,3,0.15,25.68
+HR-2024-00183,2024-04-06,2024-04-09,Second Class,HR-C-0019,Oliver Quay,Consumer,New Zealand,Dunedin,Otago,9016,South,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,798.00,4,0.05,-109.72
+HR-2024-00184,2025-06-19,2025-06-20,First Class,HR-C-0020,Oliver Fern,Consumer,New Zealand,Auckland,Auckland,1010,North,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,7.60,1,0.20,2.51
+HR-2024-00185,2024-02-12,2024-02-17,Standard Class,HR-C-0002,Lucas Nguyen,Home Office,New Zealand,Dunedin,Otago,9016,South,HR-F-1101,Furniture,Tables,Kauri Side Table,634.95,3,0.15,-65.08
+HR-2024-00186,2025-03-18,2025-03-23,Standard Class,HR-C-0013,Noah Ridge,Corporate,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,168.00,1,0.20,-31.92
+HR-2024-00186,2025-03-18,2025-03-23,Standard Class,HR-C-0013,Noah Ridge,Corporate,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-O-2201,Office Supplies,Storage,Archive Box Set,100.80,3,0.20,8.06
+HR-2024-00186,2025-03-18,2025-03-23,Standard Class,HR-C-0013,Noah Ridge,Corporate,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,161.50,5,0.05,42.39
+HR-2024-00187,2025-05-17,2025-05-20,Second Class,HR-C-0079,Noah Patel,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-T-3002,Technology,Phones,Quay Cordless Set,316.80,2,0.20,34.85
+HR-2024-00188,2025-05-31,2025-06-01,First Class,HR-C-0042,Grace Harbour,Home Office,New Zealand,Hamilton,Waikato,3200,North,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,535.50,3,0.15,-92.37
+HR-2024-00189,2025-03-10,2025-03-11,First Class,HR-C-0065,Sophie North,Consumer,Australia,Perth,Western Australia,6000,West,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,61.60,4,0.30,-11.40
+HR-2024-00189,2025-03-10,2025-03-11,First Class,HR-C-0065,Sophie North,Consumer,Australia,Perth,Western Australia,6000,West,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,20.90,1,0.05,-2.04
+HR-2024-00190,2024-10-05,2024-10-06,First Class,HR-C-0048,Ella Reed,Home Office,Australia,Brisbane,Queensland,4000,North,HR-F-1001,Furniture,Chairs,Cedar Task Chair,151.20,1,0.20,22.68
+HR-2024-00191,2024-05-07,2024-05-10,Second Class,HR-C-0039,Leo Chen,Home Office,New Zealand,Christchurch,Canterbury,8011,South,HR-F-1002,Furniture,Chairs,Rivermouth Stool,126.40,2,0.20,13.90
+HR-2024-00191,2024-05-07,2024-05-10,Second Class,HR-C-0039,Leo Chen,Home Office,New Zealand,Christchurch,Canterbury,8011,South,HR-F-1001,Furniture,Chairs,Cedar Task Chair,756.00,4,0.00,166.32
+HR-2024-00192,2025-04-08,2025-04-09,First Class,HR-C-0033,Jack Chen,Corporate,New Zealand,Wellington,Wellington,6011,Central,HR-T-3301,Technology,Copiers,Compact Scan Pad,1640.00,5,0.20,82.00
+HR-2024-00192,2025-04-08,2025-04-09,First Class,HR-C-0033,Jack Chen,Corporate,New Zealand,Wellington,Wellington,6011,Central,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,24.22,3,0.15,8.42
+HR-2024-00193,2025-01-20,2025-01-25,Standard Class,HR-C-0021,Hunter Fraser,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,40.80,3,0.15,10.10
+HR-2024-00193,2025-01-20,2025-01-25,Standard Class,HR-C-0021,Hunter Fraser,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-T-3101,Technology,Accessories,Cable Dock Mini,156.00,4,0.00,49.92
+HR-2024-00193,2025-01-20,2025-01-25,Standard Class,HR-C-0021,Hunter Fraser,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-T-3001,Technology,Phones,Signal Desk Handset,232.00,2,0.20,41.76
+HR-2024-00194,2025-05-26,2025-05-29,Second Class,HR-C-0036,Lily Patel,Corporate,Australia,Sydney,New South Wales,2000,East,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,30.80,2,0.30,-5.70
+HR-2024-00195,2024-09-24,2024-09-27,Second Class,HR-C-0026,Leo Blake,Corporate,Australia,Perth,Western Australia,6000,West,HR-F-1102,Furniture,Tables,Harbour Console,957.00,3,0.00,76.56
+HR-2024-00195,2024-09-24,2024-09-27,Second Class,HR-C-0026,Leo Blake,Corporate,Australia,Perth,Western Australia,6000,West,HR-O-2001,Office Supplies,Paper,Harbour Notebook Pack,18.50,1,0.00,6.47
+HR-2024-00195,2024-09-24,2024-09-27,Second Class,HR-C-0026,Leo Blake,Corporate,Australia,Perth,Western Australia,6000,West,HR-O-2001,Office Supplies,Paper,Harbour Notebook Pack,31.45,2,0.15,9.36
+HR-2024-00196,2024-05-09,2024-05-10,First Class,HR-C-0020,Oliver Fern,Consumer,New Zealand,Dunedin,Otago,9016,South,HR-F-1001,Furniture,Chairs,Cedar Task Chair,378.00,2,0.00,83.16
+HR-2024-00197,2024-09-13,2024-09-14,First Class,HR-C-0004,Ryan Reed,Consumer,Australia,Sydney,New South Wales,2000,East,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,70.40,4,0.20,-10.56
+HR-2024-00198,2024-08-06,2024-08-07,First Class,HR-C-0023,Grace Singh,Consumer,New Zealand,Auckland,Auckland,1010,North,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,68.00,2,0.00,19.04
+HR-2024-00199,2024-11-09,2024-11-10,First Class,HR-C-0047,Leo Harbour,Home Office,New Zealand,Hamilton,Waikato,3200,North,HR-T-3201,Technology,Machines,Label Printer Go,467.50,2,0.15,-52.59
+HR-2024-00199,2024-11-09,2024-11-10,First Class,HR-C-0047,Leo Harbour,Home Office,New Zealand,Hamilton,Waikato,3200,North,HR-T-3301,Technology,Copiers,Compact Scan Pad,1230.00,3,0.00,147.60
+HR-2024-00200,2024-03-29,2024-03-30,First Class,HR-C-0056,Chloe Singh,Home Office,Australia,Sydney,New South Wales,2000,East,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,22.80,2,0.05,4.16
+HR-2024-00200,2024-03-29,2024-03-30,First Class,HR-C-0056,Chloe Singh,Home Office,Australia,Sydney,New South Wales,2000,East,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,630.00,3,0.00,-75.60
+HR-2024-00200,2024-03-29,2024-03-30,First Class,HR-C-0056,Chloe Singh,Home Office,Australia,Sydney,New South Wales,2000,East,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,36.00,3,0.00,7.20
+HR-2024-00201,2024-05-05,2024-05-05,Same Day,HR-C-0018,Ryan Fern,Corporate,Australia,Perth,Western Australia,6000,West,HR-F-1001,Furniture,Chairs,Cedar Task Chair,302.40,2,0.20,45.36
+HR-2024-00201,2024-05-05,2024-05-05,Same Day,HR-C-0018,Ryan Fern,Corporate,Australia,Perth,Western Australia,6000,West,HR-F-1101,Furniture,Tables,Kauri Side Table,896.40,4,0.10,-76.19
+HR-2024-00202,2025-02-06,2025-02-09,Second Class,HR-C-0046,Lily Craig,Home Office,New Zealand,Dunedin,Otago,9016,South,HR-F-1001,Furniture,Chairs,Cedar Task Chair,170.10,1,0.10,31.47
+HR-2024-00203,2025-06-12,2025-06-17,Standard Class,HR-C-0051,Chloe Reed,Home Office,Australia,Sydney,New South Wales,2000,East,HR-T-3201,Technology,Machines,Label Printer Go,522.50,2,0.05,-40.49
+HR-2024-00203,2025-06-12,2025-06-17,Standard Class,HR-C-0051,Chloe Reed,Home Office,Australia,Sydney,New South Wales,2000,East,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,42.00,5,0.30,3.99
+HR-2024-00204,2024-11-20,2024-11-20,Same Day,HR-C-0078,Zoe Harbour,Corporate,Australia,Brisbane,Queensland,4000,North,HR-T-3201,Technology,Machines,Label Printer Go,783.75,3,0.05,-60.74
+HR-2024-00204,2024-11-20,2024-11-20,Same Day,HR-C-0078,Zoe Harbour,Corporate,Australia,Brisbane,Queensland,4000,North,HR-F-1102,Furniture,Tables,Harbour Console,319.00,1,0.00,25.52
+HR-2024-00205,2024-05-14,2024-05-19,Standard Class,HR-C-0042,Grace Harbour,Home Office,New Zealand,Hamilton,Waikato,3200,North,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,945.00,5,0.10,-146.47
+HR-2024-00206,2025-06-21,2025-06-22,First Class,HR-C-0050,Isla Fraser,Consumer,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-F-1102,Furniture,Tables,Harbour Console,1212.20,4,0.05,75.76
+HR-2024-00206,2025-06-21,2025-06-22,First Class,HR-C-0050,Isla Fraser,Consumer,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,22.00,1,0.00,-1.76
+HR-2024-00207,2025-01-11,2025-01-16,Standard Class,HR-C-0037,Noah North,Consumer,Australia,Sydney,New South Wales,2000,East,HR-F-1001,Furniture,Chairs,Cedar Task Chair,529.20,4,0.30,60.86
+HR-2024-00208,2025-05-19,2025-05-20,First Class,HR-C-0055,Lucas Reed,Corporate,New Zealand,Auckland,Auckland,1010,North,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,22.80,3,0.20,7.52
+HR-2024-00209,2024-06-09,2024-06-10,First Class,HR-C-0035,Isla Moss,Corporate,New Zealand,Nelson,Nelson,7010,South,HR-F-1002,Furniture,Chairs,Rivermouth Stool,189.60,3,0.20,20.86
+HR-2024-00210,2024-03-30,2024-04-04,Standard Class,HR-C-0037,Noah North,Consumer,Australia,Brisbane,Queensland,4000,North,HR-O-2001,Office Supplies,Paper,Harbour Notebook Pack,35.15,2,0.05,11.69
+HR-2024-00211,2024-01-04,2024-01-07,Second Class,HR-C-0024,Lucas Chen,Consumer,New Zealand,Christchurch,Canterbury,8011,South,HR-T-3001,Technology,Phones,Signal Desk Handset,290.00,2,0.00,72.50
+HR-2024-00211,2024-01-04,2024-01-07,Second Class,HR-C-0024,Lucas Chen,Consumer,New Zealand,Christchurch,Canterbury,8011,South,HR-F-1101,Furniture,Tables,Kauri Side Table,796.80,4,0.20,-95.62
+HR-2024-00212,2025-03-24,2025-03-29,Standard Class,HR-C-0001,Mia Fraser,Consumer,New Zealand,Nelson,Nelson,7010,South,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,7.60,1,0.20,2.51
+HR-2024-00212,2025-03-24,2025-03-29,Standard Class,HR-C-0001,Mia Fraser,Consumer,New Zealand,Nelson,Nelson,7010,South,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,72.00,5,0.10,19.08
+HR-2024-00212,2025-03-24,2025-03-29,Standard Class,HR-C-0001,Mia Fraser,Consumer,New Zealand,Nelson,Nelson,7010,South,HR-T-3201,Technology,Machines,Label Printer Go,550.00,2,0.00,-33.00
+HR-2024-00213,2024-07-12,2024-07-15,Second Class,HR-C-0041,Ella Moss,Corporate,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-O-2201,Office Supplies,Storage,Archive Box Set,42.00,1,0.00,6.30
+HR-2024-00214,2025-01-19,2025-01-19,Same Day,HR-C-0079,Noah Patel,Consumer,New Zealand,Hamilton,Waikato,3200,North,HR-T-3002,Technology,Phones,Quay Cordless Set,376.20,2,0.05,61.13
+HR-2024-00215,2025-05-15,2025-05-18,Second Class,HR-C-0076,Lily Brook,Corporate,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-T-3201,Technology,Machines,Label Printer Go,1375.00,5,0.00,-82.50
+HR-2024-00216,2024-04-05,2024-04-08,Second Class,HR-C-0008,Hunter Chen,Corporate,New Zealand,Wellington,Wellington,6011,Central,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,66.00,3,0.00,-5.28
+HR-2024-00216,2024-04-05,2024-04-08,Second Class,HR-C-0008,Hunter Chen,Corporate,New Zealand,Wellington,Wellington,6011,Central,HR-F-1001,Furniture,Chairs,Cedar Task Chair,756.00,4,0.00,166.32
+HR-2024-00217,2025-04-12,2025-04-15,Second Class,HR-C-0057,Ethan Singh,Home Office,Australia,Brisbane,Queensland,4000,North,HR-F-1001,Furniture,Chairs,Cedar Task Chair,189.00,1,0.00,41.58
+HR-2024-00218,2024-03-08,2024-03-13,Standard Class,HR-C-0010,Isla Quay,Corporate,Australia,Brisbane,Queensland,4000,North,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,64.00,5,0.20,14.72
+HR-2024-00219,2024-12-23,2024-12-26,Second Class,HR-C-0077,Hunter Shaw,Corporate,New Zealand,Hamilton,Waikato,3200,North,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,24.22,3,0.15,8.42
+HR-2024-00220,2025-04-17,2025-04-22,Standard Class,HR-C-0027,Zoe Quay,Corporate,New Zealand,Christchurch,Canterbury,8011,South,HR-T-3101,Technology,Accessories,Cable Dock Mini,54.60,2,0.30,11.74
+HR-2024-00221,2024-06-28,2024-07-03,Standard Class,HR-C-0061,Grace Chen,Corporate,New Zealand,Hamilton,Waikato,3200,North,HR-T-3102,Technology,Accessories,USB Hub Four-Port,112.00,5,0.20,22.40
+HR-2024-00221,2024-06-28,2024-07-03,Standard Class,HR-C-0061,Grace Chen,Corporate,New Zealand,Hamilton,Waikato,3200,North,HR-T-3002,Technology,Phones,Quay Cordless Set,594.00,3,0.00,106.92
+HR-2024-00222,2024-10-24,2024-10-24,Same Day,HR-C-0058,Chloe Walsh,Consumer,New Zealand,Dunedin,Otago,9016,South,HR-T-3301,Technology,Copiers,Compact Scan Pad,1742.50,5,0.15,117.62
+HR-2024-00223,2024-05-19,2024-05-19,Same Day,HR-C-0019,Oliver Quay,Consumer,New Zealand,Hamilton,Waikato,3200,North,HR-F-1101,Furniture,Tables,Kauri Side Table,996.00,4,0.00,-49.80
+HR-2024-00223,2024-05-19,2024-05-19,Same Day,HR-C-0019,Oliver Quay,Consumer,New Zealand,Hamilton,Waikato,3200,North,HR-T-3301,Technology,Copiers,Compact Scan Pad,2050.00,5,0.00,246.00
+HR-2024-00224,2024-05-12,2024-05-15,Second Class,HR-C-0007,Hunter Walsh,Consumer,New Zealand,Auckland,Auckland,1010,North,HR-O-2001,Office Supplies,Paper,Harbour Notebook Pack,74.00,4,0.00,25.90
+HR-2024-00224,2024-05-12,2024-05-15,Second Class,HR-C-0007,Hunter Walsh,Consumer,New Zealand,Auckland,Auckland,1010,North,HR-F-1002,Furniture,Chairs,Rivermouth Stool,237.00,3,0.00,42.66
+HR-2024-00225,2025-01-19,2025-01-24,Standard Class,HR-C-0016,Oliver Brook,Consumer,New Zealand,Dunedin,Otago,9016,South,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,24.22,3,0.15,8.42
+HR-2024-00226,2024-10-19,2024-10-19,Same Day,HR-C-0047,Leo Harbour,Home Office,Australia,Sydney,New South Wales,2000,East,HR-F-1101,Furniture,Tables,Kauri Side Table,224.10,1,0.10,-19.05
+HR-2024-00226,2024-10-19,2024-10-19,Same Day,HR-C-0047,Leo Harbour,Home Office,Australia,Sydney,New South Wales,2000,East,HR-T-3101,Technology,Accessories,Cable Dock Mini,81.90,3,0.30,17.61
+HR-2024-00227,2024-11-08,2024-11-09,First Class,HR-C-0076,Lily Brook,Corporate,New Zealand,Nelson,Nelson,7010,South,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,32.00,2,0.00,9.60
+HR-2024-00227,2024-11-08,2024-11-09,First Class,HR-C-0076,Lily Brook,Corporate,New Zealand,Nelson,Nelson,7010,South,HR-F-1102,Furniture,Tables,Harbour Console,1276.00,4,0.00,102.08
+HR-2024-00227,2024-11-08,2024-11-09,First Class,HR-C-0076,Lily Brook,Corporate,New Zealand,Nelson,Nelson,7010,South,HR-O-2201,Office Supplies,Storage,Archive Box Set,33.60,1,0.20,2.69
+HR-2024-00228,2024-12-07,2024-12-07,Same Day,HR-C-0071,Leo Holloway,Corporate,Australia,Perth,Western Australia,6000,West,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,48.00,3,0.00,14.40
+HR-2024-00228,2024-12-07,2024-12-07,Same Day,HR-C-0071,Leo Holloway,Corporate,Australia,Perth,Western Australia,6000,West,HR-T-3102,Technology,Accessories,USB Hub Four-Port,71.40,3,0.15,15.53
+HR-2024-00228,2024-12-07,2024-12-07,Same Day,HR-C-0071,Leo Holloway,Corporate,Australia,Perth,Western Australia,6000,West,HR-F-1001,Furniture,Chairs,Cedar Task Chair,481.95,3,0.15,80.73
+HR-2024-00229,2024-11-01,2024-11-04,Second Class,HR-C-0049,Ethan Kaur,Consumer,Australia,Perth,Western Australia,6000,West,HR-F-1001,Furniture,Chairs,Cedar Task Chair,151.20,1,0.20,22.68
+HR-2024-00230,2025-03-16,2025-03-19,Second Class,HR-C-0054,Ethan North,Corporate,Australia,Melbourne,Victoria,3000,South,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,64.00,4,0.00,19.20
+HR-2024-00230,2025-03-16,2025-03-19,Second Class,HR-C-0054,Ethan North,Corporate,Australia,Melbourne,Victoria,3000,South,HR-F-1102,Furniture,Tables,Harbour Console,446.60,2,0.30,-11.16
+HR-2024-00231,2024-08-24,2024-08-29,Standard Class,HR-C-0072,Jack Bennett,Consumer,Australia,Melbourne,Victoria,3000,South,HR-O-2201,Office Supplies,Storage,Archive Box Set,42.00,1,0.00,6.30
+HR-2024-00232,2024-07-08,2024-07-13,Standard Class,HR-C-0049,Ethan Kaur,Consumer,New Zealand,Auckland,Auckland,1010,North,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,81.60,3,0.20,17.14
+HR-2024-00232,2024-07-08,2024-07-13,Standard Class,HR-C-0049,Ethan Kaur,Consumer,New Zealand,Auckland,Auckland,1010,North,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,12.00,1,0.00,2.40
+HR-2024-00232,2024-07-08,2024-07-13,Standard Class,HR-C-0049,Ethan Kaur,Consumer,New Zealand,Auckland,Auckland,1010,North,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,840.00,4,0.00,-100.80
+HR-2024-00233,2025-05-31,2025-06-01,First Class,HR-C-0071,Leo Holloway,Corporate,New Zealand,Hamilton,Waikato,3200,North,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,535.50,3,0.15,-92.37
+HR-2024-00233,2025-05-31,2025-06-01,First Class,HR-C-0071,Leo Holloway,Corporate,New Zealand,Hamilton,Waikato,3200,North,HR-T-3101,Technology,Accessories,Cable Dock Mini,175.50,5,0.10,50.02
+HR-2024-00233,2025-05-31,2025-06-01,First Class,HR-C-0071,Leo Holloway,Corporate,New Zealand,Hamilton,Waikato,3200,North,HR-F-1101,Furniture,Tables,Kauri Side Table,709.65,3,0.05,-47.90
+HR-2024-00234,2024-08-31,2024-08-31,Same Day,HR-C-0051,Chloe Reed,Home Office,Australia,Brisbane,Queensland,4000,North,HR-F-1001,Furniture,Chairs,Cedar Task Chair,359.10,2,0.05,72.72
+HR-2024-00235,2025-04-07,2025-04-07,Same Day,HR-C-0018,Ryan Fern,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-T-3102,Technology,Accessories,USB Hub Four-Port,140.00,5,0.00,37.80
+HR-2024-00235,2025-04-07,2025-04-07,Same Day,HR-C-0018,Ryan Fern,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,30.40,2,0.05,8.59
+HR-2024-00236,2024-09-30,2024-10-01,First Class,HR-C-0032,Leo North,Corporate,Australia,Sydney,New South Wales,2000,East,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,136.00,4,0.00,38.08
+HR-2024-00237,2025-01-16,2025-01-19,Second Class,HR-C-0047,Leo Harbour,Home Office,New Zealand,Dunedin,Otago,9016,South,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,45.60,3,0.05,12.88
+HR-2024-00237,2025-01-16,2025-01-19,Second Class,HR-C-0047,Leo Harbour,Home Office,New Zealand,Dunedin,Otago,9016,South,HR-F-1102,Furniture,Tables,Harbour Console,319.00,1,0.00,25.52
+HR-2024-00237,2025-01-16,2025-01-19,Second Class,HR-C-0047,Leo Harbour,Home Office,New Zealand,Dunedin,Otago,9016,South,HR-T-3301,Technology,Copiers,Compact Scan Pad,1640.00,4,0.00,196.80
+HR-2024-00238,2025-03-05,2025-03-06,First Class,HR-C-0038,Ella Ridge,Consumer,New Zealand,Hamilton,Waikato,3200,North,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,88.00,4,0.00,-7.04
+HR-2024-00239,2024-12-21,2024-12-21,Same Day,HR-C-0066,Ava Walsh,Consumer,Australia,Melbourne,Victoria,3000,South,HR-F-1101,Furniture,Tables,Kauri Side Table,236.55,1,0.05,-15.97
+HR-2024-00240,2024-11-17,2024-11-18,First Class,HR-C-0017,Ella Brook,Corporate,New Zealand,Auckland,Auckland,1010,North,HR-F-1102,Furniture,Tables,Harbour Console,319.00,1,0.00,25.52
+HR-2024-00240,2024-11-17,2024-11-18,First Class,HR-C-0017,Ella Brook,Corporate,New Zealand,Auckland,Auckland,1010,North,HR-T-3102,Technology,Accessories,USB Hub Four-Port,44.80,2,0.20,8.96
+HR-2024-00241,2024-09-18,2024-09-19,First Class,HR-C-0013,Noah Ridge,Corporate,Australia,Melbourne,Victoria,3000,South,HR-T-3301,Technology,Copiers,Compact Scan Pad,820.00,2,0.00,98.40
+HR-2024-00241,2024-09-18,2024-09-19,First Class,HR-C-0013,Noah Ridge,Corporate,Australia,Melbourne,Victoria,3000,South,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,9.50,1,0.00,3.80
+HR-2024-00242,2025-04-30,2025-05-03,Second Class,HR-C-0053,Oliver Patel,Home Office,Australia,Sydney,New South Wales,2000,East,HR-T-3101,Technology,Accessories,Cable Dock Mini,93.60,3,0.20,23.40
+HR-2024-00243,2025-06-03,2025-06-06,Second Class,HR-C-0080,Leo Fern,Home Office,New Zealand,Nelson,Nelson,7010,South,HR-T-3001,Technology,Phones,Signal Desk Handset,123.25,1,0.15,24.34
+HR-2024-00243,2025-06-03,2025-06-06,Second Class,HR-C-0080,Leo Fern,Home Office,New Zealand,Nelson,Nelson,7010,South,HR-T-3002,Technology,Phones,Quay Cordless Set,990.00,5,0.00,178.20
+HR-2024-00244,2025-01-18,2025-01-21,Second Class,HR-C-0021,Hunter Fraser,Consumer,Australia,Sydney,New South Wales,2000,East,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,12.80,1,0.20,2.94
+HR-2024-00244,2025-01-18,2025-01-21,Second Class,HR-C-0021,Hunter Fraser,Consumer,Australia,Sydney,New South Wales,2000,East,HR-F-1101,Furniture,Tables,Kauri Side Table,522.90,3,0.30,-81.05
+HR-2024-00245,2024-09-08,2024-09-09,First Class,HR-C-0035,Isla Moss,Corporate,New Zealand,Palmerston North,Manawatu,4410,Central,HR-T-3002,Technology,Phones,Quay Cordless Set,178.20,1,0.10,25.84
+HR-2024-00246,2024-08-07,2024-08-08,First Class,HR-C-0026,Leo Blake,Corporate,Australia,Sydney,New South Wales,2000,East,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,12.80,1,0.20,2.94
+HR-2024-00247,2024-12-23,2024-12-28,Standard Class,HR-C-0031,Noah Fern,Home Office,Australia,Melbourne,Victoria,3000,South,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,24.00,2,0.00,4.80
+HR-2024-00247,2024-12-23,2024-12-28,Standard Class,HR-C-0031,Noah Fern,Home Office,Australia,Melbourne,Victoria,3000,South,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,756.00,4,0.10,-117.18
+HR-2024-00248,2024-02-11,2024-02-12,First Class,HR-C-0038,Ella Ridge,Consumer,Australia,Brisbane,Queensland,4000,North,HR-T-3002,Technology,Phones,Quay Cordless Set,356.40,2,0.10,51.68
+HR-2024-00248,2024-02-11,2024-02-12,First Class,HR-C-0038,Ella Ridge,Consumer,Australia,Brisbane,Queensland,4000,North,HR-T-3201,Technology,Machines,Label Printer Go,192.50,1,0.30,-31.76
+HR-2024-00249,2025-03-17,2025-03-17,Same Day,HR-C-0078,Zoe Harbour,Corporate,New Zealand,Hamilton,Waikato,3200,North,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,36.00,3,0.00,7.20
+HR-2024-00249,2025-03-17,2025-03-17,Same Day,HR-C-0078,Zoe Harbour,Corporate,New Zealand,Hamilton,Waikato,3200,North,HR-T-3101,Technology,Accessories,Cable Dock Mini,136.50,5,0.30,29.35
+HR-2024-00250,2025-03-19,2025-03-22,Second Class,HR-C-0023,Grace Singh,Consumer,New Zealand,Auckland,Auckland,1010,North,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,24.00,2,0.00,4.80
+HR-2024-00251,2024-07-08,2024-07-08,Same Day,HR-C-0044,Ella Kaur,Home Office,New Zealand,Nelson,Nelson,7010,South,HR-T-3201,Technology,Machines,Label Printer Go,935.00,4,0.15,-105.19
+HR-2024-00252,2024-04-15,2024-04-20,Standard Class,HR-C-0058,Chloe Walsh,Consumer,Australia,Brisbane,Queensland,4000,North,HR-T-3101,Technology,Accessories,Cable Dock Mini,117.00,3,0.00,37.44
+HR-2024-00252,2024-04-15,2024-04-20,Standard Class,HR-C-0058,Chloe Walsh,Consumer,Australia,Brisbane,Queensland,4000,North,HR-F-1001,Furniture,Chairs,Cedar Task Chair,756.00,4,0.00,166.32
+HR-2024-00253,2025-04-11,2025-04-12,First Class,HR-C-0057,Ethan Singh,Home Office,Australia,Brisbane,Queensland,4000,North,HR-T-3102,Technology,Accessories,USB Hub Four-Port,58.80,3,0.30,9.70
+HR-2024-00253,2025-04-11,2025-04-12,First Class,HR-C-0057,Ethan Singh,Home Office,Australia,Brisbane,Queensland,4000,North,HR-T-3101,Technology,Accessories,Cable Dock Mini,148.20,4,0.05,44.83
+HR-2024-00254,2025-01-03,2025-01-03,Same Day,HR-C-0067,Isla Walsh,Home Office,Australia,Brisbane,Queensland,4000,North,HR-T-3002,Technology,Phones,Quay Cordless Set,554.40,4,0.30,41.58
+HR-2024-00255,2024-06-30,2024-07-03,Second Class,HR-C-0046,Lily Craig,Home Office,New Zealand,Palmerston North,Manawatu,4410,Central,HR-F-1101,Furniture,Tables,Kauri Side Table,249.00,1,0.00,-12.45
+HR-2024-00255,2024-06-30,2024-07-03,Second Class,HR-C-0046,Lily Craig,Home Office,New Zealand,Palmerston North,Manawatu,4410,Central,HR-T-3002,Technology,Phones,Quay Cordless Set,594.00,3,0.00,106.92
+HR-2024-00255,2024-06-30,2024-07-03,Second Class,HR-C-0046,Lily Craig,Home Office,New Zealand,Palmerston North,Manawatu,4410,Central,HR-T-3001,Technology,Phones,Signal Desk Handset,304.50,3,0.30,44.15
+HR-2024-00256,2024-06-04,2024-06-09,Standard Class,HR-C-0064,Grace Ridge,Consumer,Australia,Melbourne,Victoria,3000,South,HR-O-2201,Office Supplies,Storage,Archive Box Set,178.50,5,0.15,17.40
+HR-2024-00256,2024-06-04,2024-06-09,Standard Class,HR-C-0064,Grace Ridge,Consumer,Australia,Melbourne,Victoria,3000,South,HR-O-2201,Office Supplies,Storage,Archive Box Set,42.00,1,0.00,6.30
+HR-2024-00256,2024-06-04,2024-06-09,Standard Class,HR-C-0064,Grace Ridge,Consumer,Australia,Melbourne,Victoria,3000,South,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,71.40,3,0.30,12.50
+HR-2024-00257,2025-05-18,2025-05-18,Same Day,HR-C-0035,Isla Moss,Corporate,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,32.00,2,0.00,9.60
+HR-2024-00258,2025-06-09,2025-06-09,Same Day,HR-C-0059,Leo Bennett,Home Office,New Zealand,Nelson,Nelson,7010,South,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,27.20,1,0.20,5.71
+HR-2024-00258,2025-06-09,2025-06-09,Same Day,HR-C-0059,Leo Bennett,Home Office,New Zealand,Nelson,Nelson,7010,South,HR-F-1002,Furniture,Chairs,Rivermouth Stool,79.00,1,0.00,14.22
+HR-2024-00259,2024-10-25,2024-10-25,Same Day,HR-C-0005,Ryan Brook,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-T-3201,Technology,Machines,Label Printer Go,550.00,2,0.00,-33.00
+HR-2024-00259,2024-10-25,2024-10-25,Same Day,HR-C-0005,Ryan Brook,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,630.00,3,0.00,-75.60
+HR-2024-00260,2024-02-22,2024-02-22,Same Day,HR-C-0061,Grace Chen,Corporate,Australia,Sydney,New South Wales,2000,East,HR-F-1001,Furniture,Chairs,Cedar Task Chair,321.30,2,0.15,53.82
+HR-2024-00260,2024-02-22,2024-02-22,Same Day,HR-C-0061,Grace Chen,Corporate,Australia,Sydney,New South Wales,2000,East,HR-F-1001,Furniture,Chairs,Cedar Task Chair,604.80,4,0.20,90.72
+HR-2024-00261,2024-05-24,2024-05-25,First Class,HR-C-0076,Lily Brook,Corporate,Australia,Perth,Western Australia,6000,West,HR-T-3001,Technology,Phones,Signal Desk Handset,493.00,4,0.15,97.37
+HR-2024-00261,2024-05-24,2024-05-25,First Class,HR-C-0076,Lily Brook,Corporate,Australia,Perth,Western Australia,6000,West,HR-F-1001,Furniture,Chairs,Cedar Task Chair,189.00,1,0.00,41.58
+HR-2024-00262,2024-12-10,2024-12-11,First Class,HR-C-0056,Chloe Singh,Home Office,Australia,Sydney,New South Wales,2000,East,HR-F-1002,Furniture,Chairs,Rivermouth Stool,300.20,4,0.05,48.78
+HR-2024-00262,2024-12-10,2024-12-11,First Class,HR-C-0056,Chloe Singh,Home Office,Australia,Sydney,New South Wales,2000,East,HR-T-3101,Technology,Accessories,Cable Dock Mini,78.00,2,0.00,24.96
+HR-2024-00262,2024-12-10,2024-12-11,First Class,HR-C-0056,Chloe Singh,Home Office,Australia,Sydney,New South Wales,2000,East,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,122.40,4,0.10,29.99
+HR-2024-00263,2025-06-26,2025-06-27,First Class,HR-C-0042,Grace Harbour,Home Office,New Zealand,Dunedin,Otago,9016,South,HR-O-2201,Office Supplies,Storage,Archive Box Set,37.80,1,0.10,4.35
+HR-2024-00264,2024-03-08,2024-03-13,Standard Class,HR-C-0005,Ryan Brook,Corporate,Australia,Brisbane,Queensland,4000,North,HR-F-1102,Furniture,Tables,Harbour Console,319.00,1,0.00,25.52
+HR-2024-00264,2024-03-08,2024-03-13,Standard Class,HR-C-0005,Ryan Brook,Corporate,Australia,Brisbane,Queensland,4000,North,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,42.75,5,0.10,15.60
+HR-2024-00265,2024-11-06,2024-11-06,Same Day,HR-C-0021,Hunter Fraser,Consumer,New Zealand,Christchurch,Canterbury,8011,South,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,9.60,1,0.20,1.25
+HR-2024-00265,2024-11-06,2024-11-06,Same Day,HR-C-0021,Hunter Fraser,Consumer,New Zealand,Christchurch,Canterbury,8011,South,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,95.20,4,0.30,16.66
+HR-2024-00265,2024-11-06,2024-11-06,Same Day,HR-C-0021,Hunter Fraser,Consumer,New Zealand,Christchurch,Canterbury,8011,South,HR-O-2201,Office Supplies,Storage,Archive Box Set,107.10,3,0.15,10.44
+HR-2024-00266,2024-12-21,2024-12-24,Second Class,HR-C-0061,Grace Chen,Corporate,New Zealand,Palmerston North,Manawatu,4410,Central,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,294.00,2,0.30,-66.15
+HR-2024-00267,2024-05-17,2024-05-18,First Class,HR-C-0016,Oliver Brook,Consumer,New Zealand,Auckland,Auckland,1010,North,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,64.00,4,0.00,19.20
+HR-2024-00267,2024-05-17,2024-05-18,First Class,HR-C-0016,Oliver Brook,Consumer,New Zealand,Auckland,Auckland,1010,North,HR-T-3201,Technology,Machines,Label Printer Go,192.50,1,0.30,-31.76
+HR-2024-00268,2025-04-22,2025-04-27,Standard Class,HR-C-0015,Lily Holloway,Consumer,Australia,Sydney,New South Wales,2000,East,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,102.00,3,0.00,28.56
+HR-2024-00268,2025-04-22,2025-04-27,Standard Class,HR-C-0015,Lily Holloway,Consumer,Australia,Sydney,New South Wales,2000,East,HR-T-3201,Technology,Machines,Label Printer Go,1100.00,4,0.00,-66.00
+HR-2024-00269,2024-09-29,2024-10-02,Second Class,HR-C-0035,Isla Moss,Corporate,Australia,Perth,Western Australia,6000,West,HR-F-1002,Furniture,Chairs,Rivermouth Stool,75.05,1,0.05,12.20
+HR-2024-00269,2024-09-29,2024-10-02,Second Class,HR-C-0035,Isla Moss,Corporate,Australia,Perth,Western Australia,6000,West,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,19.80,1,0.10,-2.28
+HR-2024-00270,2024-02-11,2024-02-11,Same Day,HR-C-0002,Lucas Nguyen,Home Office,New Zealand,Christchurch,Canterbury,8011,South,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,34.00,1,0.00,9.52
+HR-2024-00270,2024-02-11,2024-02-11,Same Day,HR-C-0002,Lucas Nguyen,Home Office,New Zealand,Christchurch,Canterbury,8011,South,HR-T-3001,Technology,Phones,Signal Desk Handset,101.50,1,0.30,14.72
+HR-2024-00271,2024-05-27,2024-05-30,Second Class,HR-C-0055,Lucas Reed,Corporate,Australia,Brisbane,Queensland,4000,North,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,357.00,2,0.15,-61.58
+HR-2024-00271,2024-05-27,2024-05-30,Second Class,HR-C-0055,Lucas Reed,Corporate,Australia,Brisbane,Queensland,4000,North,HR-T-3001,Technology,Phones,Signal Desk Handset,145.00,1,0.00,36.25
+HR-2024-00271,2024-05-27,2024-05-30,Second Class,HR-C-0055,Lucas Reed,Corporate,Australia,Brisbane,Queensland,4000,North,HR-O-2201,Office Supplies,Storage,Archive Box Set,42.00,1,0.00,6.30
+HR-2024-00272,2024-12-18,2024-12-23,Standard Class,HR-C-0069,Mason Holloway,Consumer,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-F-1001,Furniture,Chairs,Cedar Task Chair,538.65,3,0.05,109.08
+HR-2024-00272,2024-12-18,2024-12-23,Standard Class,HR-C-0069,Mason Holloway,Consumer,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,77.00,5,0.30,-14.24
+HR-2024-00272,2024-12-18,2024-12-23,Standard Class,HR-C-0069,Mason Holloway,Consumer,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-T-3102,Technology,Accessories,USB Hub Four-Port,112.00,4,0.00,30.24
+HR-2024-00273,2025-03-29,2025-03-29,Same Day,HR-C-0079,Noah Patel,Consumer,Australia,Melbourne,Victoria,3000,South,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,56.10,3,0.15,-7.43
+HR-2024-00273,2025-03-29,2025-03-29,Same Day,HR-C-0079,Noah Patel,Consumer,Australia,Melbourne,Victoria,3000,South,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,16.00,1,0.00,4.80
+HR-2024-00274,2024-11-23,2024-11-24,First Class,HR-C-0062,Sophie Shaw,Corporate,Australia,Perth,Western Australia,6000,West,HR-F-1101,Furniture,Tables,Kauri Side Table,498.00,2,0.00,-24.90
+HR-2024-00274,2024-11-23,2024-11-24,First Class,HR-C-0062,Sophie Shaw,Corporate,Australia,Perth,Western Australia,6000,West,HR-O-2001,Office Supplies,Paper,Harbour Notebook Pack,87.88,5,0.05,29.22
+HR-2024-00275,2025-05-12,2025-05-15,Second Class,HR-C-0028,Chloe Kaur,Home Office,New Zealand,Hamilton,Waikato,3200,North,HR-T-3101,Technology,Accessories,Cable Dock Mini,148.20,4,0.05,44.83
+HR-2024-00276,2025-04-10,2025-04-13,Second Class,HR-C-0035,Isla Moss,Corporate,New Zealand,Christchurch,Canterbury,8011,South,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,144.50,5,0.15,32.87
+HR-2024-00276,2025-04-10,2025-04-13,Second Class,HR-C-0035,Isla Moss,Corporate,New Zealand,Christchurch,Canterbury,8011,South,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,22.00,1,0.00,-1.76
+HR-2024-00276,2025-04-10,2025-04-13,Second Class,HR-C-0035,Isla Moss,Corporate,New Zealand,Christchurch,Canterbury,8011,South,HR-T-3101,Technology,Accessories,Cable Dock Mini,195.00,5,0.00,62.40
+HR-2024-00277,2024-11-13,2024-11-18,Standard Class,HR-C-0058,Chloe Walsh,Consumer,New Zealand,Dunedin,Otago,9016,South,HR-F-1001,Furniture,Chairs,Cedar Task Chair,850.50,5,0.10,157.34
+HR-2024-00278,2025-04-12,2025-04-12,Same Day,HR-C-0009,Isla Kaur,Corporate,New Zealand,Palmerston North,Manawatu,4410,Central,HR-F-1001,Furniture,Chairs,Cedar Task Chair,529.20,4,0.30,60.86
+HR-2024-00278,2025-04-12,2025-04-12,Same Day,HR-C-0009,Isla Kaur,Corporate,New Zealand,Palmerston North,Manawatu,4410,Central,HR-T-3002,Technology,Phones,Quay Cordless Set,990.00,5,0.00,178.20
+HR-2024-00279,2024-10-04,2024-10-05,First Class,HR-C-0079,Noah Patel,Consumer,New Zealand,Hamilton,Waikato,3200,North,HR-T-3002,Technology,Phones,Quay Cordless Set,396.00,2,0.00,71.28
+HR-2024-00280,2025-01-15,2025-01-20,Standard Class,HR-C-0066,Ava Walsh,Consumer,Australia,Perth,Western Australia,6000,West,HR-T-3101,Technology,Accessories,Cable Dock Mini,78.00,2,0.00,24.96
+HR-2024-00280,2025-01-15,2025-01-20,Standard Class,HR-C-0066,Ava Walsh,Consumer,Australia,Perth,Western Australia,6000,West,HR-F-1102,Furniture,Tables,Harbour Console,638.00,2,0.00,51.04
+HR-2024-00280,2025-01-15,2025-01-20,Standard Class,HR-C-0066,Ava Walsh,Consumer,Australia,Perth,Western Australia,6000,West,HR-T-3101,Technology,Accessories,Cable Dock Mini,109.20,4,0.30,23.48
+HR-2024-00281,2024-09-03,2024-09-03,Same Day,HR-C-0035,Isla Moss,Corporate,New Zealand,Wellington,Wellington,6011,Central,HR-O-2201,Office Supplies,Storage,Archive Box Set,84.00,2,0.00,12.60
+HR-2024-00282,2024-12-20,2024-12-21,First Class,HR-C-0039,Leo Chen,Home Office,New Zealand,Nelson,Nelson,7010,South,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,22.00,1,0.00,-1.76
+HR-2024-00283,2024-09-07,2024-09-07,Same Day,HR-C-0080,Leo Fern,Home Office,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-F-1001,Furniture,Chairs,Cedar Task Chair,529.20,4,0.30,60.86
+HR-2024-00283,2024-09-07,2024-09-07,Same Day,HR-C-0080,Leo Fern,Home Office,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-F-1101,Furniture,Tables,Kauri Side Table,236.55,1,0.05,-15.97
+HR-2024-00284,2024-04-29,2024-05-04,Standard Class,HR-C-0044,Ella Kaur,Home Office,Australia,Brisbane,Queensland,4000,North,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,81.60,3,0.20,17.14
+HR-2024-00285,2024-07-06,2024-07-09,Second Class,HR-C-0038,Ella Ridge,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-F-1002,Furniture,Chairs,Rivermouth Stool,79.00,1,0.00,14.22
+HR-2024-00286,2024-02-25,2024-02-25,Same Day,HR-C-0033,Jack Chen,Corporate,New Zealand,Wellington,Wellington,6011,Central,HR-T-3301,Technology,Copiers,Compact Scan Pad,1230.00,3,0.00,147.60
+HR-2024-00286,2024-02-25,2024-02-25,Same Day,HR-C-0033,Jack Chen,Corporate,New Zealand,Wellington,Wellington,6011,Central,HR-T-3002,Technology,Phones,Quay Cordless Set,356.40,2,0.10,51.68
+HR-2024-00287,2025-03-25,2025-03-30,Standard Class,HR-C-0041,Ella Moss,Corporate,New Zealand,Palmerston North,Manawatu,4410,Central,HR-O-2001,Office Supplies,Paper,Harbour Notebook Pack,74.00,5,0.20,20.72
+HR-2024-00287,2025-03-25,2025-03-30,Standard Class,HR-C-0041,Ella Moss,Corporate,New Zealand,Palmerston North,Manawatu,4410,Central,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,630.00,3,0.00,-75.60
+HR-2024-00288,2025-03-20,2025-03-25,Standard Class,HR-C-0007,Hunter Walsh,Consumer,Australia,Brisbane,Queensland,4000,North,HR-F-1001,Furniture,Chairs,Cedar Task Chair,340.20,2,0.10,62.94
+HR-2024-00289,2025-05-23,2025-05-28,Standard Class,HR-C-0050,Isla Fraser,Consumer,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,12.00,1,0.00,2.40
+HR-2024-00290,2024-04-22,2024-04-23,First Class,HR-C-0057,Ethan Singh,Home Office,New Zealand,Auckland,Auckland,1010,North,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,136.00,4,0.00,38.08
+HR-2024-00290,2024-04-22,2024-04-23,First Class,HR-C-0057,Ethan Singh,Home Office,New Zealand,Auckland,Auckland,1010,North,HR-T-3102,Technology,Accessories,USB Hub Four-Port,78.40,4,0.30,12.94
+HR-2024-00291,2024-09-14,2024-09-19,Standard Class,HR-C-0039,Leo Chen,Home Office,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-F-1102,Furniture,Tables,Harbour Console,510.40,2,0.20,5.10
+HR-2024-00291,2024-09-14,2024-09-19,Standard Class,HR-C-0039,Leo Chen,Home Office,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-T-3101,Technology,Accessories,Cable Dock Mini,195.00,5,0.00,62.40
+HR-2024-00292,2025-05-04,2025-05-05,First Class,HR-C-0076,Lily Brook,Corporate,New Zealand,Wellington,Wellington,6011,Central,HR-T-3201,Technology,Machines,Label Printer Go,1168.75,5,0.15,-131.48
+HR-2024-00292,2025-05-04,2025-05-05,First Class,HR-C-0076,Lily Brook,Corporate,New Zealand,Wellington,Wellington,6011,Central,HR-T-3101,Technology,Accessories,Cable Dock Mini,78.00,2,0.00,24.96
+HR-2024-00293,2025-01-28,2025-02-02,Standard Class,HR-C-0007,Hunter Walsh,Consumer,New Zealand,Dunedin,Otago,9016,South,HR-F-1101,Furniture,Tables,Kauri Side Table,224.10,1,0.10,-19.05
+HR-2024-00293,2025-01-28,2025-02-02,Standard Class,HR-C-0007,Hunter Walsh,Consumer,New Zealand,Dunedin,Otago,9016,South,HR-F-1001,Furniture,Chairs,Cedar Task Chair,170.10,1,0.10,31.47
+HR-2024-00294,2024-03-13,2024-03-18,Standard Class,HR-C-0046,Lily Craig,Home Office,New Zealand,Christchurch,Canterbury,8011,South,HR-T-3102,Technology,Accessories,USB Hub Four-Port,95.20,4,0.15,20.71
+HR-2024-00294,2024-03-13,2024-03-18,Standard Class,HR-C-0046,Lily Craig,Home Office,New Zealand,Christchurch,Canterbury,8011,South,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,22.80,2,0.05,4.16
+HR-2024-00294,2024-03-13,2024-03-18,Standard Class,HR-C-0046,Lily Craig,Home Office,New Zealand,Christchurch,Canterbury,8011,South,HR-F-1101,Furniture,Tables,Kauri Side Table,747.00,3,0.00,-37.35
+HR-2024-00295,2024-03-28,2024-03-28,Same Day,HR-C-0003,Mason Patel,Consumer,New Zealand,Nelson,Nelson,7010,South,HR-T-3001,Technology,Phones,Signal Desk Handset,116.00,1,0.20,20.88
+HR-2024-00295,2024-03-28,2024-03-28,Same Day,HR-C-0003,Mason Patel,Consumer,New Zealand,Nelson,Nelson,7010,South,HR-F-1001,Furniture,Chairs,Cedar Task Chair,756.00,4,0.00,166.32
+HR-2024-00296,2024-01-31,2024-02-03,Second Class,HR-C-0036,Lily Patel,Corporate,New Zealand,Nelson,Nelson,7010,South,HR-F-1001,Furniture,Chairs,Cedar Task Chair,264.60,2,0.30,30.43
+HR-2024-00297,2024-11-28,2024-12-01,Second Class,HR-C-0038,Ella Ridge,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-T-3002,Technology,Phones,Quay Cordless Set,752.40,4,0.05,122.27
+HR-2024-00297,2024-11-28,2024-12-01,Second Class,HR-C-0038,Ella Ridge,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,25.65,3,0.10,9.36
+HR-2024-00297,2024-11-28,2024-12-01,Second Class,HR-C-0038,Ella Ridge,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-T-3101,Technology,Accessories,Cable Dock Mini,81.90,3,0.30,17.61
+HR-2024-00298,2024-05-13,2024-05-14,First Class,HR-C-0053,Oliver Patel,Home Office,New Zealand,Hamilton,Waikato,3200,North,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,99.00,5,0.10,-11.38
+HR-2024-00298,2024-05-13,2024-05-14,First Class,HR-C-0053,Oliver Patel,Home Office,New Zealand,Hamilton,Waikato,3200,North,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,147.00,1,0.30,-33.07
+HR-2024-00298,2024-05-13,2024-05-14,First Class,HR-C-0053,Oliver Patel,Home Office,New Zealand,Hamilton,Waikato,3200,North,HR-F-1002,Furniture,Chairs,Rivermouth Stool,284.40,4,0.10,41.24
+HR-2024-00299,2024-02-25,2024-02-25,Same Day,HR-C-0055,Lucas Reed,Corporate,New Zealand,Christchurch,Canterbury,8011,South,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,15.20,1,0.05,4.29
+HR-2024-00299,2024-02-25,2024-02-25,Same Day,HR-C-0055,Lucas Reed,Corporate,New Zealand,Christchurch,Canterbury,8011,South,HR-T-3201,Technology,Machines,Label Printer Go,1045.00,4,0.05,-80.99
+HR-2024-00300,2024-04-02,2024-04-05,Second Class,HR-C-0011,Mason Moss,Home Office,New Zealand,Nelson,Nelson,7010,South,HR-T-3002,Technology,Phones,Quay Cordless Set,198.00,1,0.00,35.64
+HR-2024-00300,2024-04-02,2024-04-05,Second Class,HR-C-0011,Mason Moss,Home Office,New Zealand,Nelson,Nelson,7010,South,HR-F-1101,Furniture,Tables,Kauri Side Table,249.00,1,0.00,-12.45
+HR-2024-00301,2024-12-17,2024-12-18,First Class,HR-C-0025,Mia Holloway,Consumer,New Zealand,Auckland,Auckland,1010,North,HR-F-1002,Furniture,Chairs,Rivermouth Stool,355.50,5,0.10,51.55
+HR-2024-00301,2024-12-17,2024-12-18,First Class,HR-C-0025,Mia Holloway,Consumer,New Zealand,Auckland,Auckland,1010,North,HR-T-3201,Technology,Machines,Label Printer Go,742.50,3,0.10,-70.54
+HR-2024-00302,2025-04-11,2025-04-12,First Class,HR-C-0043,Mia Bennett,Consumer,New Zealand,Hamilton,Waikato,3200,North,HR-T-3301,Technology,Copiers,Compact Scan Pad,2050.00,5,0.00,246.00
+HR-2024-00302,2025-04-11,2025-04-12,First Class,HR-C-0043,Mia Bennett,Consumer,New Zealand,Hamilton,Waikato,3200,North,HR-F-1001,Furniture,Chairs,Cedar Task Chair,604.80,4,0.20,90.72
+HR-2024-00303,2024-10-31,2024-11-01,First Class,HR-C-0041,Ella Moss,Corporate,New Zealand,Nelson,Nelson,7010,South,HR-T-3301,Technology,Copiers,Compact Scan Pad,984.00,3,0.20,49.20
+HR-2024-00304,2024-04-17,2024-04-18,First Class,HR-C-0051,Chloe Reed,Home Office,New Zealand,Palmerston North,Manawatu,4410,Central,HR-T-3001,Technology,Phones,Signal Desk Handset,435.00,3,0.00,108.75
+HR-2024-00304,2024-04-17,2024-04-18,First Class,HR-C-0051,Chloe Reed,Home Office,New Zealand,Palmerston North,Manawatu,4410,Central,HR-T-3301,Technology,Copiers,Compact Scan Pad,1230.00,3,0.00,147.60
+HR-2024-00305,2024-07-20,2024-07-25,Standard Class,HR-C-0008,Hunter Chen,Corporate,New Zealand,Christchurch,Canterbury,8011,South,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,32.00,2,0.00,9.60
+HR-2024-00306,2025-02-04,2025-02-09,Standard Class,HR-C-0007,Hunter Walsh,Consumer,Australia,Brisbane,Queensland,4000,North,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,7.60,1,0.20,2.51
+HR-2024-00307,2025-03-05,2025-03-08,Second Class,HR-C-0058,Chloe Walsh,Consumer,New Zealand,Auckland,Auckland,1010,North,HR-F-1102,Furniture,Tables,Harbour Console,1212.20,4,0.05,75.76
+HR-2024-00308,2025-04-09,2025-04-14,Standard Class,HR-C-0022,Zoe Patel,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-T-3001,Technology,Phones,Signal Desk Handset,275.50,2,0.05,64.05
+HR-2024-00308,2025-04-09,2025-04-14,Standard Class,HR-C-0022,Zoe Patel,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-F-1102,Furniture,Tables,Harbour Console,574.20,2,0.10,25.84
+HR-2024-00309,2025-02-25,2025-02-26,First Class,HR-C-0030,Ava Nguyen,Home Office,New Zealand,Palmerston North,Manawatu,4410,Central,HR-T-3001,Technology,Phones,Signal Desk Handset,580.00,4,0.00,145.00
+HR-2024-00309,2025-02-25,2025-02-26,First Class,HR-C-0030,Ava Nguyen,Home Office,New Zealand,Palmerston North,Manawatu,4410,Central,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,34.00,1,0.00,9.52
+HR-2024-00310,2024-09-29,2024-09-30,First Class,HR-C-0066,Ava Walsh,Consumer,New Zealand,Dunedin,Otago,9016,South,HR-T-3101,Technology,Accessories,Cable Dock Mini,140.40,4,0.10,40.01
+HR-2024-00310,2024-09-29,2024-09-30,First Class,HR-C-0066,Ava Walsh,Consumer,New Zealand,Dunedin,Otago,9016,South,HR-T-3201,Technology,Machines,Label Printer Go,825.00,3,0.00,-49.50
+HR-2024-00311,2024-09-30,2024-10-05,Standard Class,HR-C-0023,Grace Singh,Consumer,Australia,Perth,Western Australia,6000,West,HR-F-1102,Furniture,Tables,Harbour Console,669.90,3,0.30,-16.75
+HR-2024-00312,2025-01-19,2025-01-19,Same Day,HR-C-0066,Ava Walsh,Consumer,Australia,Melbourne,Victoria,3000,South,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,68.00,2,0.00,19.04
+HR-2024-00312,2025-01-19,2025-01-19,Same Day,HR-C-0066,Ava Walsh,Consumer,Australia,Melbourne,Victoria,3000,South,HR-F-1001,Furniture,Chairs,Cedar Task Chair,756.00,4,0.00,166.32
+HR-2024-00312,2025-01-19,2025-01-19,Same Day,HR-C-0066,Ava Walsh,Consumer,Australia,Melbourne,Victoria,3000,South,HR-O-2001,Office Supplies,Paper,Harbour Notebook Pack,74.00,4,0.00,25.90
+HR-2024-00313,2024-03-06,2024-03-06,Same Day,HR-C-0030,Ava Nguyen,Home Office,New Zealand,Christchurch,Canterbury,8011,South,HR-T-3001,Technology,Phones,Signal Desk Handset,145.00,1,0.00,36.25
+HR-2024-00313,2024-03-06,2024-03-06,Same Day,HR-C-0030,Ava Nguyen,Home Office,New Zealand,Christchurch,Canterbury,8011,South,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,9.03,1,0.05,3.45
+HR-2024-00314,2025-01-21,2025-01-24,Second Class,HR-C-0033,Jack Chen,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-F-1002,Furniture,Chairs,Rivermouth Stool,276.50,5,0.30,20.74
+HR-2024-00314,2025-01-21,2025-01-24,Second Class,HR-C-0033,Jack Chen,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-T-3201,Technology,Machines,Label Printer Go,275.00,1,0.00,-16.50
+HR-2024-00315,2024-03-14,2024-03-17,Second Class,HR-C-0072,Jack Bennett,Consumer,Australia,Perth,Western Australia,6000,West,HR-F-1002,Furniture,Chairs,Rivermouth Stool,237.00,3,0.00,42.66
+HR-2024-00315,2024-03-14,2024-03-17,Second Class,HR-C-0072,Jack Bennett,Consumer,Australia,Perth,Western Australia,6000,West,HR-T-3002,Technology,Phones,Quay Cordless Set,396.00,2,0.00,71.28
+HR-2024-00316,2025-04-08,2025-04-09,First Class,HR-C-0033,Jack Chen,Corporate,New Zealand,Nelson,Nelson,7010,South,HR-T-3101,Technology,Accessories,Cable Dock Mini,117.00,3,0.00,37.44
+HR-2024-00316,2025-04-08,2025-04-09,First Class,HR-C-0033,Jack Chen,Corporate,New Zealand,Nelson,Nelson,7010,South,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,44.00,2,0.00,-3.52
+HR-2024-00317,2025-06-21,2025-06-26,Standard Class,HR-C-0064,Grace Ridge,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,88.00,4,0.00,-7.04
+HR-2024-00317,2025-06-21,2025-06-26,Standard Class,HR-C-0064,Grace Ridge,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,33.60,4,0.30,3.19
+HR-2024-00317,2025-06-21,2025-06-26,Standard Class,HR-C-0064,Grace Ridge,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,24.22,3,0.15,8.42
+HR-2024-00318,2025-06-22,2025-06-27,Standard Class,HR-C-0035,Isla Moss,Corporate,New Zealand,Auckland,Auckland,1010,North,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,38.40,4,0.20,4.99
+HR-2024-00318,2025-06-22,2025-06-27,Standard Class,HR-C-0035,Isla Moss,Corporate,New Zealand,Auckland,Auckland,1010,North,HR-O-2001,Office Supplies,Paper,Harbour Notebook Pack,55.50,3,0.00,19.42
+HR-2024-00318,2025-06-22,2025-06-27,Standard Class,HR-C-0035,Isla Moss,Corporate,New Zealand,Auckland,Auckland,1010,North,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,34.20,3,0.05,6.24
+HR-2024-00319,2024-01-17,2024-01-20,Second Class,HR-C-0075,Amelia Walsh,Corporate,New Zealand,Auckland,Auckland,1010,North,HR-F-1102,Furniture,Tables,Harbour Console,255.20,1,0.20,2.55
+HR-2024-00319,2024-01-17,2024-01-20,Second Class,HR-C-0075,Amelia Walsh,Corporate,New Zealand,Auckland,Auckland,1010,North,HR-T-3102,Technology,Accessories,USB Hub Four-Port,67.20,3,0.20,13.44
+HR-2024-00320,2025-03-01,2025-03-02,First Class,HR-C-0030,Ava Nguyen,Home Office,New Zealand,Palmerston North,Manawatu,4410,Central,HR-O-2201,Office Supplies,Storage,Archive Box Set,107.10,3,0.15,10.44
+HR-2024-00320,2025-03-01,2025-03-02,First Class,HR-C-0030,Ava Nguyen,Home Office,New Zealand,Palmerston North,Manawatu,4410,Central,HR-T-3102,Technology,Accessories,USB Hub Four-Port,79.80,3,0.05,20.15
+HR-2024-00321,2024-09-03,2024-09-08,Standard Class,HR-C-0067,Isla Walsh,Home Office,New Zealand,Dunedin,Otago,9016,South,HR-F-1102,Furniture,Tables,Harbour Console,957.00,3,0.00,76.56
+HR-2024-00322,2024-11-15,2024-11-18,Second Class,HR-C-0063,Noah Kaur,Consumer,New Zealand,Palmerston North,Manawatu,4410,Central,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,51.20,4,0.20,11.78
+HR-2024-00323,2025-01-17,2025-01-18,First Class,HR-C-0067,Isla Walsh,Home Office,Australia,Brisbane,Queensland,4000,North,HR-T-3101,Technology,Accessories,Cable Dock Mini,156.00,5,0.20,39.00
+HR-2024-00324,2024-06-21,2024-06-21,Same Day,HR-C-0006,Lily Shaw,Home Office,Australia,Brisbane,Queensland,4000,North,HR-T-3102,Technology,Accessories,USB Hub Four-Port,58.80,3,0.30,9.70
+HR-2024-00325,2024-06-08,2024-06-13,Standard Class,HR-C-0007,Hunter Walsh,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-O-2001,Office Supplies,Paper,Harbour Notebook Pack,55.50,3,0.00,19.42
+HR-2024-00325,2024-06-08,2024-06-13,Standard Class,HR-C-0007,Hunter Walsh,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-F-1001,Furniture,Chairs,Cedar Task Chair,661.50,5,0.30,76.07
+HR-2024-00326,2025-01-24,2025-01-29,Standard Class,HR-C-0067,Isla Walsh,Home Office,Australia,Perth,Western Australia,6000,West,HR-F-1001,Furniture,Chairs,Cedar Task Chair,378.00,2,0.00,83.16
+HR-2024-00327,2025-04-01,2025-04-01,Same Day,HR-C-0044,Ella Kaur,Home Office,New Zealand,Wellington,Wellington,6011,Central,HR-T-3002,Technology,Phones,Quay Cordless Set,277.20,2,0.30,20.79
+HR-2024-00327,2025-04-01,2025-04-01,Same Day,HR-C-0044,Ella Kaur,Home Office,New Zealand,Wellington,Wellington,6011,Central,HR-O-2001,Office Supplies,Paper,Harbour Notebook Pack,74.00,4,0.00,25.90
+HR-2024-00327,2025-04-01,2025-04-01,Same Day,HR-C-0044,Ella Kaur,Home Office,New Zealand,Wellington,Wellington,6011,Central,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,32.30,1,0.05,8.48
+HR-2024-00328,2025-05-14,2025-05-17,Second Class,HR-C-0024,Lucas Chen,Consumer,New Zealand,Christchurch,Canterbury,8011,South,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,892.50,5,0.15,-153.96
+HR-2024-00328,2025-05-14,2025-05-17,Second Class,HR-C-0024,Lucas Chen,Consumer,New Zealand,Christchurch,Canterbury,8011,South,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,630.00,3,0.00,-75.60
+HR-2024-00329,2025-05-19,2025-05-20,First Class,HR-C-0078,Zoe Harbour,Corporate,New Zealand,Auckland,Auckland,1010,North,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,30.40,4,0.20,10.03
+HR-2024-00329,2025-05-19,2025-05-20,First Class,HR-C-0078,Zoe Harbour,Corporate,New Zealand,Auckland,Auckland,1010,North,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,18.70,1,0.15,-2.48
+HR-2024-00330,2024-08-05,2024-08-10,Standard Class,HR-C-0073,Sophie Nguyen,Consumer,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,64.00,4,0.00,19.20
+HR-2024-00331,2024-11-23,2024-11-28,Standard Class,HR-C-0014,Jack Kaur,Consumer,New Zealand,Auckland,Auckland,1010,North,HR-F-1002,Furniture,Chairs,Rivermouth Stool,201.45,3,0.15,25.68
+HR-2024-00332,2025-03-29,2025-03-30,First Class,HR-C-0029,Ella Holloway,Corporate,New Zealand,Wellington,Wellington,6011,Central,HR-F-1001,Furniture,Chairs,Cedar Task Chair,538.65,3,0.05,109.08
+HR-2024-00332,2025-03-29,2025-03-30,First Class,HR-C-0029,Ella Holloway,Corporate,New Zealand,Wellington,Wellington,6011,Central,HR-T-3002,Technology,Phones,Quay Cordless Set,396.00,2,0.00,71.28
+HR-2024-00332,2025-03-29,2025-03-30,First Class,HR-C-0029,Ella Holloway,Corporate,New Zealand,Wellington,Wellington,6011,Central,HR-T-3101,Technology,Accessories,Cable Dock Mini,78.00,2,0.00,24.96
+HR-2024-00333,2024-09-01,2024-09-06,Standard Class,HR-C-0066,Ava Walsh,Consumer,Australia,Sydney,New South Wales,2000,East,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,57.00,5,0.05,10.40
+HR-2024-00333,2024-09-01,2024-09-06,Standard Class,HR-C-0066,Ava Walsh,Consumer,Australia,Sydney,New South Wales,2000,East,HR-T-3102,Technology,Accessories,USB Hub Four-Port,44.80,2,0.20,8.96
+HR-2024-00334,2024-12-24,2024-12-24,Same Day,HR-C-0040,Amelia Quay,Corporate,New Zealand,Wellington,Wellington,6011,Central,HR-F-1001,Furniture,Chairs,Cedar Task Chair,756.00,4,0.00,166.32
+HR-2024-00335,2025-03-06,2025-03-07,First Class,HR-C-0012,Ella Bennett,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-F-1001,Furniture,Chairs,Cedar Task Chair,756.00,5,0.20,113.40
+HR-2024-00336,2024-12-16,2024-12-19,Second Class,HR-C-0021,Hunter Fraser,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,153.00,5,0.10,37.49
+HR-2024-00336,2024-12-16,2024-12-19,Second Class,HR-C-0021,Hunter Fraser,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,48.00,5,0.20,6.24
+HR-2024-00337,2024-11-28,2024-12-03,Standard Class,HR-C-0035,Isla Moss,Corporate,Australia,Perth,Western Australia,6000,West,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,93.50,5,0.15,-12.39
+HR-2024-00338,2024-09-12,2024-09-17,Standard Class,HR-C-0074,Liam Moss,Consumer,New Zealand,Auckland,Auckland,1010,North,HR-T-3001,Technology,Phones,Signal Desk Handset,493.00,4,0.15,97.37
+HR-2024-00339,2025-06-19,2025-06-19,Same Day,HR-C-0075,Amelia Walsh,Corporate,New Zealand,Nelson,Nelson,7010,South,HR-F-1001,Furniture,Chairs,Cedar Task Chair,340.20,2,0.10,62.94
+HR-2024-00339,2025-06-19,2025-06-19,Same Day,HR-C-0075,Amelia Walsh,Corporate,New Zealand,Nelson,Nelson,7010,South,HR-F-1101,Furniture,Tables,Kauri Side Table,249.00,1,0.00,-12.45
+HR-2024-00340,2024-04-30,2024-05-03,Second Class,HR-C-0061,Grace Chen,Corporate,New Zealand,Palmerston North,Manawatu,4410,Central,HR-F-1001,Furniture,Chairs,Cedar Task Chair,945.00,5,0.00,207.90
+HR-2024-00341,2025-06-08,2025-06-11,Second Class,HR-C-0023,Grace Singh,Consumer,Australia,Melbourne,Victoria,3000,South,HR-O-2201,Office Supplies,Storage,Archive Box Set,142.80,4,0.15,13.92
+HR-2024-00342,2024-11-22,2024-11-27,Standard Class,HR-C-0001,Mia Fraser,Consumer,Australia,Brisbane,Queensland,4000,North,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,96.90,3,0.05,25.44
+HR-2024-00342,2024-11-22,2024-11-27,Standard Class,HR-C-0001,Mia Fraser,Consumer,Australia,Brisbane,Queensland,4000,North,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,48.00,3,0.00,14.40
+HR-2024-00342,2024-11-22,2024-11-27,Standard Class,HR-C-0001,Mia Fraser,Consumer,Australia,Brisbane,Queensland,4000,North,HR-O-2001,Office Supplies,Paper,Harbour Notebook Pack,62.90,4,0.15,18.71
+HR-2024-00343,2025-03-18,2025-03-18,Same Day,HR-C-0046,Lily Craig,Home Office,New Zealand,Christchurch,Canterbury,8011,South,HR-T-3102,Technology,Accessories,USB Hub Four-Port,67.20,3,0.20,13.44
+HR-2024-00344,2025-03-30,2025-04-02,Second Class,HR-C-0021,Hunter Fraser,Consumer,New Zealand,Palmerston North,Manawatu,4410,Central,HR-T-3101,Technology,Accessories,Cable Dock Mini,156.00,4,0.00,49.92
+HR-2024-00344,2025-03-30,2025-04-02,Second Class,HR-C-0021,Hunter Fraser,Consumer,New Zealand,Palmerston North,Manawatu,4410,Central,HR-O-2201,Office Supplies,Storage,Archive Box Set,35.70,1,0.15,3.48
+HR-2024-00345,2024-11-03,2024-11-04,First Class,HR-C-0035,Isla Moss,Corporate,New Zealand,Christchurch,Canterbury,8011,South,HR-T-3001,Technology,Phones,Signal Desk Handset,145.00,1,0.00,36.25
+HR-2024-00345,2024-11-03,2024-11-04,First Class,HR-C-0035,Isla Moss,Corporate,New Zealand,Christchurch,Canterbury,8011,South,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,17.10,2,0.10,6.24
+HR-2024-00346,2025-05-10,2025-05-11,First Class,HR-C-0028,Chloe Kaur,Home Office,New Zealand,Christchurch,Canterbury,8011,South,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,30.60,1,0.10,7.50
+HR-2024-00346,2025-05-10,2025-05-11,First Class,HR-C-0028,Chloe Kaur,Home Office,New Zealand,Christchurch,Canterbury,8011,South,HR-T-3301,Technology,Copiers,Compact Scan Pad,1230.00,3,0.00,147.60
+HR-2024-00347,2025-05-09,2025-05-14,Standard Class,HR-C-0034,Mason Harbour,Corporate,New Zealand,Auckland,Auckland,1010,North,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,25.20,3,0.30,2.39
+HR-2024-00347,2025-05-09,2025-05-14,Standard Class,HR-C-0034,Mason Harbour,Corporate,New Zealand,Auckland,Auckland,1010,North,HR-F-1002,Furniture,Chairs,Rivermouth Stool,268.60,4,0.15,34.25
+HR-2024-00348,2024-11-25,2024-11-30,Standard Class,HR-C-0074,Liam Moss,Consumer,Australia,Sydney,New South Wales,2000,East,HR-T-3201,Technology,Machines,Label Printer Go,783.75,3,0.05,-60.74
+HR-2024-00348,2024-11-25,2024-11-30,Standard Class,HR-C-0074,Liam Moss,Consumer,Australia,Sydney,New South Wales,2000,East,HR-F-1002,Furniture,Chairs,Rivermouth Stool,158.00,2,0.00,28.44
+HR-2024-00348,2024-11-25,2024-11-30,Standard Class,HR-C-0074,Liam Moss,Consumer,Australia,Sydney,New South Wales,2000,East,HR-O-2201,Office Supplies,Storage,Archive Box Set,42.00,1,0.00,6.30
+HR-2024-00349,2025-05-04,2025-05-09,Standard Class,HR-C-0005,Ryan Brook,Corporate,Australia,Sydney,New South Wales,2000,East,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,102.00,3,0.00,28.56
+HR-2024-00350,2025-04-16,2025-04-19,Second Class,HR-C-0025,Mia Holloway,Consumer,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-T-3102,Technology,Accessories,USB Hub Four-Port,84.00,3,0.00,22.68
+HR-2024-00350,2025-04-16,2025-04-19,Second Class,HR-C-0025,Mia Holloway,Consumer,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-T-3001,Technology,Phones,Signal Desk Handset,290.00,2,0.00,72.50
+HR-2024-00350,2025-04-16,2025-04-19,Second Class,HR-C-0025,Mia Holloway,Consumer,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,51.00,5,0.15,7.52
+HR-2024-00351,2025-06-06,2025-06-11,Standard Class,HR-C-0016,Oliver Brook,Consumer,New Zealand,Hamilton,Waikato,3200,North,HR-T-3301,Technology,Copiers,Compact Scan Pad,820.00,2,0.00,98.40
+HR-2024-00351,2025-06-06,2025-06-11,Standard Class,HR-C-0016,Oliver Brook,Consumer,New Zealand,Hamilton,Waikato,3200,North,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,16.80,2,0.30,1.60
+HR-2024-00352,2025-02-13,2025-02-16,Second Class,HR-C-0033,Jack Chen,Corporate,Australia,Perth,Western Australia,6000,West,HR-T-3101,Technology,Accessories,Cable Dock Mini,81.90,3,0.30,17.61
+HR-2024-00352,2025-02-13,2025-02-16,Second Class,HR-C-0033,Jack Chen,Corporate,Australia,Perth,Western Australia,6000,West,HR-T-3102,Technology,Accessories,USB Hub Four-Port,53.20,2,0.05,13.43
+HR-2024-00352,2025-02-13,2025-02-16,Second Class,HR-C-0033,Jack Chen,Corporate,Australia,Perth,Western Australia,6000,West,HR-T-3001,Technology,Phones,Signal Desk Handset,725.00,5,0.00,181.25
+HR-2024-00353,2024-04-03,2024-04-08,Standard Class,HR-C-0016,Oliver Brook,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,33.60,4,0.30,3.19
+HR-2024-00353,2024-04-03,2024-04-08,Standard Class,HR-C-0016,Oliver Brook,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-F-1002,Furniture,Chairs,Rivermouth Stool,158.00,2,0.00,28.44
+HR-2024-00354,2024-10-09,2024-10-14,Standard Class,HR-C-0001,Mia Fraser,Consumer,Australia,Perth,Western Australia,6000,West,HR-F-1001,Furniture,Chairs,Cedar Task Chair,510.30,3,0.10,94.41
+HR-2024-00355,2025-04-29,2025-05-04,Standard Class,HR-C-0010,Isla Quay,Corporate,New Zealand,Christchurch,Canterbury,8011,South,HR-F-1002,Furniture,Chairs,Rivermouth Stool,63.20,1,0.20,6.95
+HR-2024-00355,2025-04-29,2025-05-04,Standard Class,HR-C-0010,Isla Quay,Corporate,New Zealand,Christchurch,Canterbury,8011,South,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,840.00,4,0.00,-100.80
+HR-2024-00355,2025-04-29,2025-05-04,Standard Class,HR-C-0010,Isla Quay,Corporate,New Zealand,Christchurch,Canterbury,8011,South,HR-O-2201,Office Supplies,Storage,Archive Box Set,100.80,3,0.20,8.06
+HR-2024-00356,2024-09-08,2024-09-09,First Class,HR-C-0078,Zoe Harbour,Corporate,New Zealand,Wellington,Wellington,6011,Central,HR-F-1002,Furniture,Chairs,Rivermouth Stool,71.10,1,0.10,10.31
+HR-2024-00356,2024-09-08,2024-09-09,First Class,HR-C-0078,Zoe Harbour,Corporate,New Zealand,Wellington,Wellington,6011,Central,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,38.00,4,0.00,15.20
+HR-2024-00357,2024-08-15,2024-08-16,First Class,HR-C-0021,Hunter Fraser,Consumer,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-T-3101,Technology,Accessories,Cable Dock Mini,54.60,2,0.30,11.74
+HR-2024-00357,2024-08-15,2024-08-16,First Class,HR-C-0021,Hunter Fraser,Consumer,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,47.50,5,0.00,19.00
+HR-2024-00358,2024-04-02,2024-04-07,Standard Class,HR-C-0033,Jack Chen,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-T-3001,Technology,Phones,Signal Desk Handset,348.00,3,0.20,62.64
+HR-2024-00358,2024-04-02,2024-04-07,Standard Class,HR-C-0033,Jack Chen,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,210.00,1,0.00,-25.20
+HR-2024-00358,2024-04-02,2024-04-07,Standard Class,HR-C-0033,Jack Chen,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-T-3001,Technology,Phones,Signal Desk Handset,275.50,2,0.05,64.05
+HR-2024-00359,2024-10-10,2024-10-10,Same Day,HR-C-0049,Ethan Kaur,Consumer,New Zealand,Christchurch,Canterbury,8011,South,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,199.50,1,0.05,-27.43
+HR-2024-00360,2025-02-22,2025-02-27,Standard Class,HR-C-0025,Mia Holloway,Consumer,Australia,Brisbane,Queensland,4000,North,HR-T-3001,Technology,Phones,Signal Desk Handset,290.00,2,0.00,72.50
+HR-2024-00360,2025-02-22,2025-02-27,Standard Class,HR-C-0025,Mia Holloway,Consumer,Australia,Brisbane,Queensland,4000,North,HR-T-3002,Technology,Phones,Quay Cordless Set,198.00,1,0.00,35.64
+HR-2024-00360,2025-02-22,2025-02-27,Standard Class,HR-C-0025,Mia Holloway,Consumer,Australia,Brisbane,Queensland,4000,North,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,80.00,5,0.00,24.00
+HR-2024-00361,2024-04-25,2024-04-25,Same Day,HR-C-0063,Noah Kaur,Consumer,New Zealand,Palmerston North,Manawatu,4410,Central,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,119.00,5,0.30,20.83
+HR-2024-00362,2024-10-20,2024-10-23,Second Class,HR-C-0056,Chloe Singh,Home Office,Australia,Perth,Western Australia,6000,West,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,892.50,5,0.15,-153.96
+HR-2024-00362,2024-10-20,2024-10-23,Second Class,HR-C-0056,Chloe Singh,Home Office,Australia,Perth,Western Australia,6000,West,HR-F-1101,Furniture,Tables,Kauri Side Table,634.95,3,0.15,-65.08
+HR-2024-00362,2024-10-20,2024-10-23,Second Class,HR-C-0056,Chloe Singh,Home Office,Australia,Perth,Western Australia,6000,West,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,45.60,4,0.05,8.32
+HR-2024-00363,2025-03-08,2025-03-08,Same Day,HR-C-0010,Isla Quay,Corporate,New Zealand,Auckland,Auckland,1010,North,HR-O-2001,Office Supplies,Paper,Harbour Notebook Pack,38.85,3,0.30,9.52
+HR-2024-00363,2025-03-08,2025-03-08,Same Day,HR-C-0010,Isla Quay,Corporate,New Zealand,Auckland,Auckland,1010,North,HR-T-3301,Technology,Copiers,Compact Scan Pad,2050.00,5,0.00,246.00
+HR-2024-00364,2025-06-20,2025-06-25,Standard Class,HR-C-0051,Chloe Reed,Home Office,Australia,Sydney,New South Wales,2000,East,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,20.90,1,0.05,-2.04
+HR-2024-00364,2025-06-20,2025-06-25,Standard Class,HR-C-0051,Chloe Reed,Home Office,Australia,Sydney,New South Wales,2000,East,HR-T-3301,Technology,Copiers,Compact Scan Pad,574.00,2,0.30,8.61
+HR-2024-00364,2025-06-20,2025-06-25,Standard Class,HR-C-0051,Chloe Reed,Home Office,Australia,Sydney,New South Wales,2000,East,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,32.00,2,0.00,9.60
+HR-2024-00365,2024-05-29,2024-05-29,Same Day,HR-C-0072,Jack Bennett,Consumer,Australia,Sydney,New South Wales,2000,East,HR-F-1102,Furniture,Tables,Harbour Console,510.40,2,0.20,5.10
+HR-2024-00365,2024-05-29,2024-05-29,Same Day,HR-C-0072,Jack Bennett,Consumer,Australia,Sydney,New South Wales,2000,East,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,74.80,4,0.15,-9.91
+HR-2024-00366,2025-01-14,2025-01-17,Second Class,HR-C-0075,Amelia Walsh,Corporate,New Zealand,Nelson,Nelson,7010,South,HR-F-1001,Furniture,Chairs,Cedar Task Chair,945.00,5,0.00,207.90
+HR-2024-00366,2025-01-14,2025-01-17,Second Class,HR-C-0075,Amelia Walsh,Corporate,New Zealand,Nelson,Nelson,7010,South,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,798.00,4,0.05,-109.72
+HR-2024-00367,2024-11-12,2024-11-17,Standard Class,HR-C-0049,Ethan Kaur,Consumer,New Zealand,Nelson,Nelson,7010,South,HR-O-2201,Office Supplies,Storage,Archive Box Set,126.00,3,0.00,18.90
+HR-2024-00367,2024-11-12,2024-11-17,Standard Class,HR-C-0049,Ethan Kaur,Consumer,New Zealand,Nelson,Nelson,7010,South,HR-T-3301,Technology,Copiers,Compact Scan Pad,389.50,1,0.05,39.92
+HR-2024-00368,2024-11-01,2024-11-06,Standard Class,HR-C-0002,Lucas Nguyen,Home Office,Australia,Sydney,New South Wales,2000,East,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,178.50,1,0.15,-30.79
+HR-2024-00368,2024-11-01,2024-11-06,Standard Class,HR-C-0002,Lucas Nguyen,Home Office,Australia,Sydney,New South Wales,2000,East,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,32.00,2,0.00,9.60
+HR-2024-00369,2024-03-01,2024-03-06,Standard Class,HR-C-0076,Lily Brook,Corporate,Australia,Melbourne,Victoria,3000,South,HR-T-3102,Technology,Accessories,USB Hub Four-Port,84.00,3,0.00,22.68
+HR-2024-00370,2025-06-21,2025-06-24,Second Class,HR-C-0042,Grace Harbour,Home Office,New Zealand,Christchurch,Canterbury,8011,South,HR-T-3301,Technology,Copiers,Compact Scan Pad,656.00,2,0.20,32.80
+HR-2024-00371,2024-05-20,2024-05-25,Standard Class,HR-C-0057,Ethan Singh,Home Office,New Zealand,Dunedin,Otago,9016,South,HR-O-2201,Office Supplies,Storage,Archive Box Set,29.40,1,0.30,1.32
+HR-2024-00371,2024-05-20,2024-05-25,Standard Class,HR-C-0057,Ethan Singh,Home Office,New Zealand,Dunedin,Otago,9016,South,HR-F-1002,Furniture,Chairs,Rivermouth Stool,79.00,1,0.00,14.22
+HR-2024-00371,2024-05-20,2024-05-25,Standard Class,HR-C-0057,Ethan Singh,Home Office,New Zealand,Dunedin,Otago,9016,South,HR-T-3201,Technology,Machines,Label Printer Go,770.00,4,0.30,-127.05
+HR-2024-00372,2024-09-04,2024-09-05,First Class,HR-C-0065,Sophie North,Consumer,Australia,Perth,Western Australia,6000,West,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,178.50,1,0.15,-30.79
+HR-2024-00372,2024-09-04,2024-09-05,First Class,HR-C-0065,Sophie North,Consumer,Australia,Perth,Western Australia,6000,West,HR-F-1102,Furniture,Tables,Harbour Console,1084.60,4,0.15,29.83
+HR-2024-00373,2025-04-15,2025-04-18,Second Class,HR-C-0033,Jack Chen,Corporate,New Zealand,Palmerston North,Manawatu,4410,Central,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,210.00,1,0.00,-25.20
+HR-2024-00373,2025-04-15,2025-04-18,Second Class,HR-C-0033,Jack Chen,Corporate,New Zealand,Palmerston North,Manawatu,4410,Central,HR-O-2001,Office Supplies,Paper,Harbour Notebook Pack,52.72,3,0.05,17.53
+HR-2024-00374,2025-04-03,2025-04-08,Standard Class,HR-C-0026,Leo Blake,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-T-3102,Technology,Accessories,USB Hub Four-Port,28.00,1,0.00,7.56
+HR-2024-00374,2025-04-03,2025-04-08,Standard Class,HR-C-0026,Leo Blake,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,24.00,2,0.00,4.80
+HR-2024-00374,2025-04-03,2025-04-08,Standard Class,HR-C-0026,Leo Blake,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-T-3001,Technology,Phones,Signal Desk Handset,145.00,1,0.00,36.25
+HR-2024-00375,2025-03-18,2025-03-21,Second Class,HR-C-0041,Ella Moss,Corporate,New Zealand,Palmerston North,Manawatu,4410,Central,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,136.00,4,0.00,38.08
+HR-2024-00376,2025-04-23,2025-04-23,Same Day,HR-C-0062,Sophie Shaw,Corporate,New Zealand,Auckland,Auckland,1010,North,HR-F-1101,Furniture,Tables,Kauri Side Table,672.30,3,0.10,-57.15
+HR-2024-00377,2024-09-26,2024-09-29,Second Class,HR-C-0057,Ethan Singh,Home Office,New Zealand,Christchurch,Canterbury,8011,South,HR-T-3301,Technology,Copiers,Compact Scan Pad,1640.00,4,0.00,196.80
+HR-2024-00378,2025-02-25,2025-02-25,Same Day,HR-C-0078,Zoe Harbour,Corporate,New Zealand,Auckland,Auckland,1010,North,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,41.80,2,0.05,-4.08
+HR-2024-00378,2025-02-25,2025-02-25,Same Day,HR-C-0078,Zoe Harbour,Corporate,New Zealand,Auckland,Auckland,1010,North,HR-F-1002,Furniture,Chairs,Rivermouth Stool,316.00,4,0.00,56.88
+HR-2024-00378,2025-02-25,2025-02-25,Same Day,HR-C-0078,Zoe Harbour,Corporate,New Zealand,Auckland,Auckland,1010,North,HR-F-1001,Furniture,Chairs,Cedar Task Chair,803.25,5,0.15,134.54
+HR-2024-00379,2024-04-27,2024-04-27,Same Day,HR-C-0026,Leo Blake,Corporate,New Zealand,Palmerston North,Manawatu,4410,Central,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,51.00,5,0.15,7.52
+HR-2024-00379,2024-04-27,2024-04-27,Same Day,HR-C-0026,Leo Blake,Corporate,New Zealand,Palmerston North,Manawatu,4410,Central,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,840.00,4,0.00,-100.80
+HR-2024-00379,2024-04-27,2024-04-27,Same Day,HR-C-0026,Leo Blake,Corporate,New Zealand,Palmerston North,Manawatu,4410,Central,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,378.00,2,0.10,-58.59
+HR-2024-00380,2024-11-02,2024-11-05,Second Class,HR-C-0076,Lily Brook,Corporate,New Zealand,Auckland,Auckland,1010,North,HR-F-1001,Furniture,Chairs,Cedar Task Chair,378.00,2,0.00,83.16
+HR-2024-00381,2025-03-22,2025-03-22,Same Day,HR-C-0023,Grace Singh,Consumer,New Zealand,Dunedin,Otago,9016,South,HR-F-1001,Furniture,Chairs,Cedar Task Chair,756.00,5,0.20,113.40
+HR-2024-00382,2024-04-29,2024-05-02,Second Class,HR-C-0049,Ethan Kaur,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-T-3101,Technology,Accessories,Cable Dock Mini,140.40,4,0.10,40.01
+HR-2024-00383,2024-08-03,2024-08-03,Same Day,HR-C-0022,Zoe Patel,Corporate,New Zealand,Christchurch,Canterbury,8011,South,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,6.65,1,0.30,1.96
+HR-2024-00383,2024-08-03,2024-08-03,Same Day,HR-C-0022,Zoe Patel,Corporate,New Zealand,Christchurch,Canterbury,8011,South,HR-F-1102,Furniture,Tables,Harbour Console,638.00,2,0.00,51.04
+HR-2024-00383,2024-08-03,2024-08-03,Same Day,HR-C-0022,Zoe Patel,Corporate,New Zealand,Christchurch,Canterbury,8011,South,HR-T-3301,Technology,Copiers,Compact Scan Pad,1640.00,4,0.00,196.80
+HR-2024-00384,2025-06-22,2025-06-22,Same Day,HR-C-0076,Lily Brook,Corporate,Australia,Perth,Western Australia,6000,West,HR-F-1101,Furniture,Tables,Kauri Side Table,211.65,1,0.15,-21.69
+HR-2024-00384,2025-06-22,2025-06-22,Same Day,HR-C-0076,Lily Brook,Corporate,Australia,Perth,Western Australia,6000,West,HR-F-1002,Furniture,Chairs,Rivermouth Stool,237.00,3,0.00,42.66
+HR-2024-00384,2025-06-22,2025-06-22,Same Day,HR-C-0076,Lily Brook,Corporate,Australia,Perth,Western Australia,6000,West,HR-F-1102,Furniture,Tables,Harbour Console,319.00,1,0.00,25.52
+HR-2024-00385,2025-01-03,2025-01-06,Second Class,HR-C-0004,Ryan Reed,Consumer,New Zealand,Wellington,Wellington,6011,Central,HR-T-3201,Technology,Machines,Label Printer Go,1375.00,5,0.00,-82.50
+HR-2024-00386,2025-03-11,2025-03-12,First Class,HR-C-0048,Ella Reed,Home Office,Australia,Brisbane,Queensland,4000,North,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,59.40,3,0.10,-6.83
+HR-2024-00387,2024-11-08,2024-11-11,Second Class,HR-C-0008,Hunter Chen,Corporate,Australia,Perth,Western Australia,6000,West,HR-F-1102,Furniture,Tables,Harbour Console,813.45,3,0.15,22.37
+HR-2024-00387,2024-11-08,2024-11-11,Second Class,HR-C-0008,Hunter Chen,Corporate,Australia,Perth,Western Australia,6000,West,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,189.00,1,0.10,-29.29
+HR-2024-00388,2025-06-28,2025-06-29,First Class,HR-C-0079,Noah Patel,Consumer,New Zealand,Christchurch,Canterbury,8011,South,HR-F-1102,Furniture,Tables,Harbour Console,303.05,1,0.05,18.94
+HR-2024-00388,2025-06-28,2025-06-29,First Class,HR-C-0079,Noah Patel,Consumer,New Zealand,Christchurch,Canterbury,8011,South,HR-F-1001,Furniture,Chairs,Cedar Task Chair,132.30,1,0.30,15.21
+HR-2024-00389,2024-11-09,2024-11-12,Second Class,HR-C-0026,Leo Blake,Corporate,New Zealand,Palmerston North,Manawatu,4410,Central,HR-O-2001,Office Supplies,Paper,Harbour Notebook Pack,78.62,5,0.15,23.39
+HR-2024-00389,2024-11-09,2024-11-12,Second Class,HR-C-0026,Leo Blake,Corporate,New Zealand,Palmerston North,Manawatu,4410,Central,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,420.00,2,0.00,-50.40
+HR-2024-00390,2024-08-14,2024-08-17,Second Class,HR-C-0040,Amelia Quay,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,102.00,3,0.00,28.56
+HR-2024-00390,2024-08-14,2024-08-17,Second Class,HR-C-0040,Amelia Quay,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,441.00,3,0.30,-99.22
+HR-2024-00390,2024-08-14,2024-08-17,Second Class,HR-C-0040,Amelia Quay,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-T-3101,Technology,Accessories,Cable Dock Mini,185.25,5,0.05,56.04
+HR-2024-00391,2024-07-01,2024-07-04,Second Class,HR-C-0036,Lily Patel,Corporate,Australia,Sydney,New South Wales,2000,East,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,756.00,4,0.10,-117.18
+HR-2024-00392,2024-05-25,2024-05-28,Second Class,HR-C-0074,Liam Moss,Consumer,New Zealand,Christchurch,Canterbury,8011,South,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,294.00,2,0.30,-66.15
+HR-2024-00393,2024-08-10,2024-08-10,Same Day,HR-C-0035,Isla Moss,Corporate,New Zealand,Auckland,Auckland,1010,North,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,64.60,2,0.05,16.96
+HR-2024-00393,2024-08-10,2024-08-10,Same Day,HR-C-0035,Isla Moss,Corporate,New Zealand,Auckland,Auckland,1010,North,HR-O-2001,Office Supplies,Paper,Harbour Notebook Pack,18.50,1,0.00,6.47
+HR-2024-00393,2024-08-10,2024-08-10,Same Day,HR-C-0035,Isla Moss,Corporate,New Zealand,Auckland,Auckland,1010,North,HR-T-3002,Technology,Phones,Quay Cordless Set,792.00,4,0.00,142.56
+HR-2024-00394,2025-01-15,2025-01-15,Same Day,HR-C-0057,Ethan Singh,Home Office,New Zealand,Hamilton,Waikato,3200,North,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,44.00,2,0.00,-3.52
+HR-2024-00395,2024-01-17,2024-01-17,Same Day,HR-C-0056,Chloe Singh,Home Office,New Zealand,Auckland,Auckland,1010,North,HR-T-3002,Technology,Phones,Quay Cordless Set,792.00,4,0.00,142.56
+HR-2024-00395,2024-01-17,2024-01-17,Same Day,HR-C-0056,Chloe Singh,Home Office,New Zealand,Auckland,Auckland,1010,North,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,1050.00,5,0.00,-126.00
+HR-2024-00396,2025-04-08,2025-04-08,Same Day,HR-C-0003,Mason Patel,Consumer,Australia,Melbourne,Victoria,3000,South,HR-O-2001,Office Supplies,Paper,Harbour Notebook Pack,31.45,2,0.15,9.36
+HR-2024-00396,2025-04-08,2025-04-08,Same Day,HR-C-0003,Mason Patel,Consumer,Australia,Melbourne,Victoria,3000,South,HR-T-3001,Technology,Phones,Signal Desk Handset,145.00,1,0.00,36.25
+HR-2024-00396,2025-04-08,2025-04-08,Same Day,HR-C-0003,Mason Patel,Consumer,Australia,Melbourne,Victoria,3000,South,HR-O-2201,Office Supplies,Storage,Archive Box Set,126.00,3,0.00,18.90
+HR-2024-00397,2024-02-28,2024-03-02,Second Class,HR-C-0042,Grace Harbour,Home Office,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-T-3101,Technology,Accessories,Cable Dock Mini,37.05,1,0.05,11.21
+HR-2024-00397,2024-02-28,2024-03-02,Second Class,HR-C-0042,Grace Harbour,Home Office,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-T-3101,Technology,Accessories,Cable Dock Mini,78.00,2,0.00,24.96
+HR-2024-00398,2024-01-04,2024-01-09,Standard Class,HR-C-0015,Lily Holloway,Consumer,Australia,Brisbane,Queensland,4000,North,HR-F-1301,Furniture,Furnishings,Desk Organiser Tray,108.80,4,0.20,22.85
+HR-2024-00398,2024-01-04,2024-01-09,Standard Class,HR-C-0015,Lily Holloway,Consumer,Australia,Brisbane,Queensland,4000,North,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,26.60,4,0.30,7.85
+HR-2024-00399,2025-03-07,2025-03-10,Second Class,HR-C-0007,Hunter Walsh,Consumer,New Zealand,Dunedin,Otago,9016,South,HR-T-3002,Technology,Phones,Quay Cordless Set,841.50,5,0.15,107.29
+HR-2024-00399,2025-03-07,2025-03-10,Second Class,HR-C-0007,Hunter Walsh,Consumer,New Zealand,Dunedin,Otago,9016,South,HR-T-3301,Technology,Copiers,Compact Scan Pad,1558.00,4,0.05,159.69
+HR-2024-00399,2025-03-07,2025-03-10,Second Class,HR-C-0007,Hunter Walsh,Consumer,New Zealand,Dunedin,Otago,9016,South,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,30.40,2,0.05,8.59
+HR-2024-00400,2024-11-03,2024-11-03,Same Day,HR-C-0055,Lucas Reed,Corporate,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-T-3101,Technology,Accessories,Cable Dock Mini,105.30,3,0.10,30.01
+HR-2024-00400,2024-11-03,2024-11-03,Same Day,HR-C-0055,Lucas Reed,Corporate,New Zealand,Tauranga,Bay of Plenty,3110,North,HR-O-2001,Office Supplies,Paper,Harbour Notebook Pack,74.00,4,0.00,25.90
+HR-2024-00401,2025-05-20,2025-05-20,Same Day,HR-C-0047,Leo Harbour,Home Office,New Zealand,Hamilton,Waikato,3200,North,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,798.00,4,0.05,-109.72
+HR-2024-00402,2024-07-13,2024-07-16,Second Class,HR-C-0015,Lily Holloway,Consumer,Australia,Melbourne,Victoria,3000,South,HR-O-2001,Office Supplies,Paper,Harbour Notebook Pack,37.00,2,0.00,12.95
+HR-2024-00402,2024-07-13,2024-07-16,Second Class,HR-C-0015,Lily Holloway,Consumer,Australia,Melbourne,Victoria,3000,South,HR-T-3001,Technology,Phones,Signal Desk Handset,435.00,3,0.00,108.75
+HR-2024-00403,2024-09-04,2024-09-05,First Class,HR-C-0008,Hunter Chen,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-O-2101,Office Supplies,Binders,Ring Binder Twin Pack,12.80,1,0.20,2.94
+HR-2024-00404,2024-01-30,2024-02-02,Second Class,HR-C-0076,Lily Brook,Corporate,Australia,Melbourne,Victoria,3000,South,HR-T-3002,Technology,Phones,Quay Cordless Set,891.00,5,0.10,129.19
+HR-2024-00404,2024-01-30,2024-02-02,Second Class,HR-C-0076,Lily Brook,Corporate,Australia,Melbourne,Victoria,3000,South,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,20.40,2,0.15,3.01
+HR-2024-00405,2024-05-04,2024-05-05,First Class,HR-C-0013,Noah Ridge,Corporate,New Zealand,Auckland,Auckland,1010,North,HR-F-1001,Furniture,Chairs,Cedar Task Chair,151.20,1,0.20,22.68
+HR-2024-00406,2025-03-26,2025-03-27,First Class,HR-C-0057,Ethan Singh,Home Office,New Zealand,Palmerston North,Manawatu,4410,Central,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,54.00,5,0.10,8.91
+HR-2024-00406,2025-03-26,2025-03-27,First Class,HR-C-0057,Ethan Singh,Home Office,New Zealand,Palmerston North,Manawatu,4410,Central,HR-F-1002,Furniture,Chairs,Rivermouth Stool,55.30,1,0.30,4.15
+HR-2024-00407,2024-09-04,2024-09-09,Standard Class,HR-C-0051,Chloe Reed,Home Office,New Zealand,Auckland,Auckland,1010,North,HR-O-2001,Office Supplies,Paper,Harbour Notebook Pack,74.00,5,0.20,20.72
+HR-2024-00408,2024-06-20,2024-06-21,First Class,HR-C-0033,Jack Chen,Corporate,Australia,Melbourne,Victoria,3000,South,HR-O-2301,Office Supplies,Labels,Shelf Label Roll,9.50,1,0.00,3.80
+HR-2024-00409,2024-03-25,2024-03-25,Same Day,HR-C-0019,Oliver Quay,Consumer,Australia,Perth,Western Australia,6000,West,HR-T-3101,Technology,Accessories,Cable Dock Mini,156.00,4,0.00,49.92
+HR-2024-00409,2024-03-25,2024-03-25,Same Day,HR-C-0019,Oliver Quay,Consumer,Australia,Perth,Western Australia,6000,West,HR-T-3002,Technology,Phones,Quay Cordless Set,891.00,5,0.10,129.19
+HR-2024-00409,2024-03-25,2024-03-25,Same Day,HR-C-0019,Oliver Quay,Consumer,Australia,Perth,Western Australia,6000,West,HR-F-1101,Furniture,Tables,Kauri Side Table,398.40,2,0.20,-47.81
+HR-2024-00410,2025-01-22,2025-01-22,Same Day,HR-C-0034,Mason Harbour,Corporate,New Zealand,Dunedin,Otago,9016,South,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,44.00,2,0.00,-3.52
+HR-2024-00411,2024-06-03,2024-06-03,Same Day,HR-C-0019,Oliver Quay,Consumer,New Zealand,Christchurch,Canterbury,8011,South,HR-F-1102,Furniture,Tables,Harbour Console,1595.00,5,0.00,127.60
+HR-2024-00412,2025-01-13,2025-01-14,First Class,HR-C-0007,Hunter Walsh,Consumer,Australia,Perth,Western Australia,6000,West,HR-O-2002,Office Supplies,Paper,A4 Recycled Ream,45.60,4,0.05,8.32
+HR-2024-00412,2025-01-13,2025-01-14,First Class,HR-C-0007,Hunter Walsh,Consumer,Australia,Perth,Western Australia,6000,West,HR-O-2401,Office Supplies,Supplies,Desk Stapler Kit,88.00,5,0.20,-13.20
+HR-2024-00413,2024-04-09,2024-04-10,First Class,HR-C-0011,Mason Moss,Home Office,New Zealand,Auckland,Auckland,1010,North,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,178.50,1,0.15,-30.79
+HR-2024-00414,2024-02-09,2024-02-12,Second Class,HR-C-0028,Chloe Kaur,Home Office,New Zealand,Nelson,Nelson,7010,South,HR-F-1201,Furniture,Bookcases,Pine Shelf Unit,630.00,3,0.00,-75.60
+HR-2024-00414,2024-02-09,2024-02-12,Second Class,HR-C-0028,Chloe Kaur,Home Office,New Zealand,Nelson,Nelson,7010,South,HR-T-3102,Technology,Accessories,USB Hub Four-Port,119.00,5,0.15,25.88
+HR-2024-00415,2024-04-30,2024-05-05,Standard Class,HR-C-0048,Ella Reed,Home Office,New Zealand,Auckland,Auckland,1010,North,HR-T-3002,Technology,Phones,Quay Cordless Set,841.50,5,0.15,107.29
+HR-2024-00416,2025-02-22,2025-02-23,First Class,HR-C-0077,Hunter Shaw,Corporate,Australia,Sydney,New South Wales,2000,East,HR-T-3102,Technology,Accessories,USB Hub Four-Port,79.80,3,0.05,20.15
+HR-2024-00416,2025-02-22,2025-02-23,First Class,HR-C-0077,Hunter Shaw,Corporate,Australia,Sydney,New South Wales,2000,East,HR-T-3201,Technology,Machines,Label Printer Go,233.75,1,0.15,-26.30

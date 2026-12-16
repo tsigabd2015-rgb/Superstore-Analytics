@@ -34,6 +34,8 @@ The 21 original columns, in the project’s data dictionary, are:
 
 The file used with this project matches the familiar fictitious Superstore extract published as sample teaching data. That publication was not found to grant permission to copy the file into this repository. The CSV is gitignored.
 
+For a runnable demonstration without that extract, use the fictional file documented in [data/demo/README.md](../data/demo/README.md). Portfolio findings for the teaching extract are summarised in [KEY_FINDINGS.md](KEY_FINDINGS.md). Obtain Sample Superstore yourself from Tableau’s sample-data page when you want Path B: https://public.tableau.com/app/resources/sample-data
+
 Recorded order dates run from **3 January 2014** through **30 December 2017**. A total for 2014 or 2017 is not a total for a full calendar year.
 
 ## Preparation and validation

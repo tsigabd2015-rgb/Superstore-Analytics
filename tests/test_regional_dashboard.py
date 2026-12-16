@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from tests.optional_sample import optional_cleaned_sample
 from datetime import date
 from pathlib import Path
 
@@ -331,6 +332,7 @@ def test_complete_loss_list_keeps_small_locations_out_of_diagnostics() -> None:
     assert east.loss_table.empty
 
 
+@optional_cleaned_sample
 def test_regional_page_empty_state_filters_and_exports() -> None:
     app = AppTest.from_file(str(APP), default_timeout=60)
     app.run()

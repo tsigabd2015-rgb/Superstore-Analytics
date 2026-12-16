@@ -19,6 +19,7 @@ from src.data.schema import (
     validate_assignment_pairs,
     validate_upload,
 )
+from tests.optional_sample import optional_cleaned_sample
 
 
 def _canonical_frame() -> pd.DataFrame:
@@ -353,6 +354,7 @@ def test_postal_code_from_a_temporary_csv_stays_text(tmp_path) -> None:
     pd.testing.assert_frame_equal(loaded.frame, before)
 
 
+@optional_cleaned_sample
 def test_cleaned_sample_headers_map_to_the_canonical_fields() -> None:
     from dashboard.canonical_loader import default_cleaned_path
 

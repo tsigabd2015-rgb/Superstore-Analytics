@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from tests.optional_sample import optional_cleaned_sample
 from datetime import date
 from pathlib import Path
 
@@ -177,6 +178,7 @@ def test_complete_loss_list_keeps_one_line_and_five_line_products() -> None:
     assert _kpi(january, "Loss-Making Products").value == "2"
 
 
+@optional_cleaned_sample
 def test_product_page_empty_state_filters_and_exports() -> None:
     app = AppTest.from_file(str(APP), default_timeout=60)
     app.run()

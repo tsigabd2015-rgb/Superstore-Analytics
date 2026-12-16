@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from tests.optional_sample import optional_cleaned_sample
 import io
 from datetime import date
 
@@ -137,6 +138,7 @@ def test_nonfinite_profit_is_coverage_not_zero() -> None:
     assert exported["profit"].sum() == 4
 
 
+@optional_cleaned_sample
 def test_sample_superstore_has_no_missing_profit() -> None:
     frame = load_canonical_dataset(default_cleaned_path()).frame
     totals = summarise_lines(frame)

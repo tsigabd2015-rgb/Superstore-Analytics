@@ -6,6 +6,7 @@ part of the public navigation.
 
 from __future__ import annotations
 
+from tests.optional_sample import optional_cleaned_sample
 import hashlib
 from datetime import date
 from io import BytesIO
@@ -65,6 +66,7 @@ def test_filtered_sales_export_omits_rows_outside_the_range() -> None:
     assert "30.00" in full.summary_csv or "40.00" in full.summary_csv
 
 
+@optional_cleaned_sample
 def test_every_public_section_opens_and_missing_fields_stay_explicit() -> None:
     app = AppTest.from_file(str(APP), default_timeout=120)
     app.run()
@@ -243,6 +245,7 @@ def test_edge_cases_show_messages_instead_of_exceptions() -> None:
     assert _report(app).ready is False
 
 
+@optional_cleaned_sample
 def test_public_pages_agree_on_superstore_totals() -> None:
     app = AppTest.from_file(str(APP), default_timeout=180)
     app.run()

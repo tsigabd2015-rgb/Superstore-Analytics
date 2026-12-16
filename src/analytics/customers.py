@@ -405,12 +405,13 @@ def _customer_facts(frame: pd.DataFrame, *, reference_date: object | None) -> "_
     checked = _require_customer(frame)
     reference, source = _resolve_reference(checked, reference_date)
     ambiguous_ids = _ambiguous_ids(checked)
-    eligible = _eligible_lines(checked, ambiguous_ids)
+    single_map = _single_customer_map(checked)
+    eligible = _eligible_lines(checked, ambiguous_ids, single_map)
     customers = _aggregate_customers(eligible, checked)
     orders = _aggregate_assigned_orders(eligible, checked)
     customers = _attach_orders(customers, orders, checked, reference)
-    ambiguous = _ambiguous_table(checked)
-    unidentified = _unidentified_lines(checked, ambiguous_ids)
+    ambiguous = _ambiguous_table(checked, ambiguous_ids)
+    unidentified = _unidentified_lines(checked, ambiguous_ids, single_map)
     note = _customer_note(checked, unidentified, ambiguous)
     return _Facts(
         checked=checked,
@@ -559,40 +560,72 @@ def _add_contribution(customers: pd.DataFrame, population: pd.DataFrame) -> pd.D
     return ordered.loc[:, _display_columns(ordered)].reset_index(drop=True)
 
 
-def _eligible_lines(frame: pd.DataFrame, ambiguous_ids: set[str]) -> pd.DataFrame:
+def _eligible_lines(
+    frame: pd.DataFrame,
+    ambiguous_ids: set[str],
+    single_map: dict[str, str],
+) -> pd.DataFrame:
     if "order_id" not in frame.columns:
         return frame.loc[frame["customer_id"].notna()].copy()
     eligible = frame.copy()
     labels = _order_labels(eligible["order_id"])
-    inherited = eligible["customer_id"].isna() & labels.isin(_single_customer_map(frame))
-    eligible.loc[inherited, "customer_id"] = labels.loc[inherited].map(_single_customer_map(frame))
+    inherited = eligible["customer_id"].isna() & labels.isin(single_map)
+    eligible.loc[inherited, "customer_id"] = labels.loc[inherited].map(single_map)
     keep = eligible["customer_id"].notna() & ~labels.isin(ambiguous_ids)
     return eligible.loc[keep].copy()
 
 
-def _unidentified_lines(frame: pd.DataFrame, ambiguous_ids: set[str]) -> pd.DataFrame:
+def _unidentified_lines(
+    frame: pd.DataFrame,
+    ambiguous_ids: set[str],
+    single_map: dict[str, str],
+) -> pd.DataFrame:
     missing = frame["customer_id"].isna()
     if "order_id" not in frame.columns:
         return frame.loc[missing].copy()
     labels = _order_labels(frame["order_id"])
-    inherited = labels.isin(_single_customer_map(frame))
+    inherited = labels.isin(single_map)
     return frame.loc[missing & ~inherited & ~labels.isin(ambiguous_ids)].copy()
 
 
 def _single_customer_map(frame: pd.DataFrame) -> dict[str, str]:
+    """Map each unambiguous order id to its one non-missing customer id."""
     if "order_id" not in frame.columns:
         return {}
     named = frame.loc[frame["order_id"].notna(), ["order_id", "customer_id"]]
-    mapping: dict[str, str] = {}
-    for order_id, values in named.groupby("order_id", sort=False)["customer_id"]:
-        distinct = values.dropna().astype("string").drop_duplicates()
-        if len(distinct) == 1:
-            mapping[str(order_id)] = str(distinct.iloc[0])
-    return mapping
+    if named.empty:
+        return {}
+    labeled = pd.DataFrame(
+        {
+            "order_id": named["order_id"].map(_as_label),
+            "customer_id": named["customer_id"].map(_as_label),
+        },
+        index=named.index,
+    )
+    with_customer = labeled.loc[labeled["customer_id"].notna()]
+    if with_customer.empty:
+        return {}
+    counts = with_customer.groupby("order_id", sort=False)["customer_id"].nunique()
+    single_orders = counts.loc[counts.eq(1)].index
+    if len(single_orders) == 0:
+        return {}
+    first = with_customer.drop_duplicates("order_id").set_index("order_id")["customer_id"]
+    return first.loc[first.index.isin(single_orders)].to_dict()
 
 
 def _order_labels(values: pd.Series) -> pd.Series:
-    return values.map(lambda value: None if pd.isna(value) else str(value))
+    """Return order-id labels as strings, with missing values left as ``None``."""
+    result = pd.Series(None, index=values.index, dtype=object)
+    present = values.notna()
+    if present.any():
+        result.loc[present] = values.loc[present].astype(str)
+    return result
+
+
+def _as_label(value: object) -> str | None:
+    if value is None or pd.isna(value):
+        return None
+    return str(value)
 
 
 def _ambiguous_ids(frame: pd.DataFrame) -> set[str]:
@@ -601,18 +634,27 @@ def _ambiguous_ids(frame: pd.DataFrame) -> set[str]:
     named = frame.loc[frame["order_id"].notna(), ["order_id", "customer_id"]]
     if named.empty:
         return set()
-    distinct = named.groupby("order_id", sort=False)["customer_id"].agg(
-        lambda values: int(values.dropna().astype("string").nunique())
+    labeled = pd.DataFrame(
+        {
+            "order_id": named["order_id"].map(_as_label),
+            "customer_id": named["customer_id"].map(_as_label),
+        },
+        index=named.index,
     )
-    return {str(order_id) for order_id, count in distinct.items() if count > 1}
+    with_customer = labeled.loc[labeled["customer_id"].notna()]
+    if with_customer.empty:
+        return set()
+    counts = with_customer.groupby("order_id", sort=False)["customer_id"].nunique()
+    return set(counts.loc[counts.gt(1)].index.astype(str))
 
 
-def _ambiguous_table(frame: pd.DataFrame) -> pd.DataFrame:
+def _ambiguous_table(frame: pd.DataFrame, ambiguous_ids: set[str] | None = None) -> pd.DataFrame:
     columns = ["order_id", "customer_id", "line_count", "sales"]
-    ids = _ambiguous_ids(frame)
+    ids = _ambiguous_ids(frame) if ambiguous_ids is None else ambiguous_ids
     if not ids:
         return pd.DataFrame(columns=columns)
-    lines = frame.loc[frame["order_id"].map(lambda value: str(value) if pd.notna(value) else "").isin(ids)]
+    labels = _order_labels(frame["order_id"])
+    lines = frame.loc[labels.isin(ids)]
     named = lines.loc[lines["customer_id"].notna()]
     grouped = named.groupby(["order_id", "customer_id"], dropna=False, sort=False)
     table = grouped.size().rename("line_count").to_frame()

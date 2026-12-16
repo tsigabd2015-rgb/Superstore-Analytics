@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from tests.optional_sample import optional_cleaned_sample
 from datetime import date
 
 import pandas as pd
@@ -321,6 +322,7 @@ def test_concentration_explanation_follows_the_selected_share() -> None:
     assert shown_80.pareto_note.startswith("3 products account for at least 80% of sales.")
 
 
+@optional_cleaned_sample
 def test_sample_concentration_and_loss_explanations_match_the_product_page() -> None:
     from dashboard.canonical_loader import default_cleaned_path, load_canonical_dataset
 

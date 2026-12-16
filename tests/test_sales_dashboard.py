@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from tests.optional_sample import optional_cleaned_sample
 from datetime import date
 from pathlib import Path
 
@@ -409,6 +410,7 @@ def test_missing_dates_stay_outside_the_selected_range() -> None:
     assert any("No order lines fall in the selected dates." in note for note in undated.notes)
 
 
+@optional_cleaned_sample
 def test_sales_page_empty_state_filter_and_export() -> None:
     app = AppTest.from_file(str(APP), default_timeout=60)
     app.run()

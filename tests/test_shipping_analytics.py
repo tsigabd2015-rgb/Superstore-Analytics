@@ -20,6 +20,7 @@ from src.analytics.shipping import (
     shipping_mode_performance,
     shipping_overview,
 )
+from tests.optional_sample import optional_raw_sample
 
 
 def _shop() -> pd.DataFrame:
@@ -344,6 +345,10 @@ def test_same_day_sales_round_the_line_sum_once() -> None:
     assert total == pytest.approx(0.25)
     assert format_currency(total) == "$0.25"
     assert format_currency(0.125) != format_currency(total)
+
+
+@optional_raw_sample
+def test_same_day_sales_currency_matches_raw_superstore_sum() -> None:
     raw = Path(__file__).resolve().parents[1] / "data" / "raw" / "superstore.csv"
     table = pd.read_csv(raw, encoding="latin1", dtype=str)
     exact = sum((Decimal(value) for value in table.loc[table["Ship Mode"].eq("Same Day"), "Sales"]), Decimal("0"))

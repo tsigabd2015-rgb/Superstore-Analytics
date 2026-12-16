@@ -2,6 +2,8 @@
 
 Superstore Analytics is a local Streamlit application. It shows descriptive, diagnostic, and explanatory figures for one retail order-line table. This document describes the code that the public dashboard uses. It does not describe a login, an API, or a deployed service. Those are not part of `dashboard/app.py`.
 
+Retailer upload steps for end users are in [RETAILER_UPLOAD.md](RETAILER_UPLOAD.md). A tracked fictional demo CSV is documented in [data/demo/README.md](../data/demo/README.md).
+
 ## Application structure
 
 ```text

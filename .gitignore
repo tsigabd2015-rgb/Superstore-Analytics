@@ -32,6 +32,13 @@ data/**/*.xls
 data/**/*.parquet
 data/**/*.json
 
+# Tracked synthetic demonstration assets (independent of Sample Superstore)
+!data/demo/
+!data/demo/**
+!data/demo/**/*.csv
+!data/demo/**/*.md
+!data/demo/**/*.py
+
 # SQLite databases and sidecar files
 *.db
 *.db-wal
@@ -53,3 +60,6 @@ reports/**
 *.swp
 Thumbs.db
 Desktop.ini
+
+# Local Chrome profile used only for screenshot capture automation
+.chrome-screenshot-profile/

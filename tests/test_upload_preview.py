@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from tests.optional_sample import optional_cleaned_sample
 import hashlib
 from pathlib import Path
 
@@ -96,6 +97,7 @@ def test_ambiguous_dates_wait_for_an_explicit_format() -> None:
     assert str(_report(app).canonical_frame.loc[0, "order_date"].date()) == "2016-03-02"
 
 
+@optional_cleaned_sample
 def test_blocking_errors_warnings_notices_and_restore() -> None:
     app = _app()
     app.session_state["active_dataset"] = "sample-superstore"

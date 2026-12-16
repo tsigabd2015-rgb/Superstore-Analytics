@@ -23,6 +23,7 @@ from src.data.upload_workflow import (
     initial_assignments,
     review_upload,
 )
+from tests.optional_sample import optional_raw_sample
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data" / "raw" / "superstore.csv"
@@ -62,6 +63,7 @@ def _protected_files() -> list[Path]:
     return sorted(data_files + report_files)
 
 
+@optional_raw_sample
 def test_superstore_maps_and_validates_with_source_date_format() -> None:
     original = RAW.read_bytes()
     protected = _hashes(_protected_files())

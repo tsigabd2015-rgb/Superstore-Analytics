@@ -23,6 +23,7 @@ from src.data.quality import (
     export_validation_report,
     validate_retail_quality,
 )
+from tests.optional_sample import optional_cleaned_sample
 from src.data.schema import suggest_column_mapping
 
 
@@ -387,6 +388,7 @@ def test_unmapped_required_field_blocks_without_dropping_rows() -> None:
     pd.testing.assert_frame_equal(frame, before)
 
 
+@optional_cleaned_sample
 def test_sample_superstore_quality_keeps_the_published_totals() -> None:
     path = default_cleaned_path()
     if not path.is_file():

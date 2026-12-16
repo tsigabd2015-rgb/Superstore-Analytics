@@ -64,6 +64,25 @@ def test_validate_reports_missing_directory(
         settings.validate()
 
 
+def test_validate_allows_missing_optional_features_and_sql_dirs(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    raw = tmp_path / "raw"
+    processed = tmp_path / "processed"
+    reports = tmp_path / "reports"
+    for path in (raw, processed, reports):
+        path.mkdir()
+    monkeypatch.setenv("SUPERSTORE_RAW_DATA_DIR", str(raw))
+    monkeypatch.setenv("SUPERSTORE_PROCESSED_DATA_DIR", str(processed))
+    monkeypatch.setenv("SUPERSTORE_REPORTS_DIR", str(reports))
+    monkeypatch.setenv("SUPERSTORE_FEATURES_DIR", str(tmp_path / "absent-features"))
+    monkeypatch.setenv("SUPERSTORE_SQL_DIR", str(tmp_path / "absent-sql"))
+    monkeypatch.setenv("SUPERSTORE_DB_PATH", str(processed / "superstore.db"))
+    settings = Settings.from_env(load_env_file_enabled=False)
+    settings.validate()
+
+
 def test_validate_rejects_directory_as_database_path(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,

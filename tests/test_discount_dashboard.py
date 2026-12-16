@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from tests.optional_sample import optional_cleaned_sample
 from datetime import date
 from pathlib import Path
 
@@ -215,6 +216,7 @@ def test_segment_and_product_views_follow_the_date_filter() -> None:
     assert _kpi(empty, "Overall Profit Margin").value == "Unavailable"
 
 
+@optional_cleaned_sample
 def test_discount_page_empty_state_filters_bands_and_exports() -> None:
     app = AppTest.from_file(str(APP), default_timeout=60)
     app.run()

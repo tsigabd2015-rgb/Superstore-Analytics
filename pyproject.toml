@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "superstore-analytics"
-version = "0.1.0"
+version = "1.1.0rc1"
 description = "Descriptive, diagnostic, and explanatory retail analytics."
 readme = "README.md"
 requires-python = ">=3.14"
@@ -39,3 +39,6 @@ include = ["src*", "dashboard*", "services*"]
 testpaths = ["tests"]
 addopts = "-q --strict-markers"
 pythonpath = ["."]
+markers = [
+    "optional_sample: needs local Sample Superstore cleaned and/or raw files (not shipped in git)",
+]

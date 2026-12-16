@@ -12,6 +12,7 @@ from dashboard.canonical_loader import CanonicalDatasetError, default_cleaned_pa
 from dashboard.components.sidebar import PUBLIC_NAVIGATION
 from dashboard.pages import PUBLIC_PAGES
 from dashboard.state import ActiveDataset
+from tests.optional_sample import optional_cleaned_sample
 
 APP = Path(__file__).resolve().parents[1] / "dashboard" / "app.py"
 PUBLIC_ENTRYPOINTS = (
@@ -21,6 +22,7 @@ PUBLIC_ENTRYPOINTS = (
 )
 
 
+@optional_cleaned_sample
 def test_canonical_csv_validates_and_builds_the_active_dataset() -> None:
     dataset = load_canonical_dataset(default_cleaned_path())
     assert isinstance(dataset, ActiveDataset)
@@ -76,6 +78,10 @@ def test_public_navigation_is_the_seven_sections_without_authentication() -> Non
     pages = PUBLIC_ENTRYPOINTS[2].read_text(encoding="utf-8")
     for retired in ("data_upload", "data_management", "predictive", "settings"):
         assert retired not in pages
+
+
+@optional_cleaned_sample
+def test_public_navigation_loads_sample_and_switches_sections() -> None:
     app = AppTest.from_file(str(APP), default_timeout=180)
     app.run()
     assert not app.exception

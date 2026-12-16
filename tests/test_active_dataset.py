@@ -33,12 +33,14 @@ from src.analytics.aggregates import summarise_lines
 from src.analytics.capabilities import available_capability_names, detect_capabilities
 from src.analytics.discounts import DEFAULT_DISCOUNT_BANDS
 from src.data.quality import STATUS_BLOCKED, STATUS_READY, STATUS_REVIEW, validate_retail_quality
+from tests.optional_sample import optional_cleaned_sample
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "dashboard" / "app.py"
 UPLOAD = b"Order Date,Sales\n2026-02-01,15\n2026-02-10,5\n"
 
 
+@optional_cleaned_sample
 def test_sample_superstore_totals_stay_on_the_cleaned_file() -> None:
     path = default_cleaned_path()
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -241,6 +243,7 @@ def test_activation_revalidates_before_it_publishes(tmp_path: Path) -> None:
     assert ready["active_dataset"].row_count == 1
 
 
+@optional_cleaned_sample
 def test_sessions_do_not_share_uploaded_frames() -> None:
     import dashboard.canonical_loader as loader
     import dashboard.state as state
@@ -267,6 +270,7 @@ def test_sessions_do_not_share_uploaded_frames() -> None:
     assert right.session_state["active_dataset"].kind == DATASET_KIND_SAMPLE
 
 
+@optional_cleaned_sample
 def test_public_pages_switch_from_sample_to_upload_and_back() -> None:
     path = default_cleaned_path()
     digest = hashlib.sha256(path.read_bytes()).hexdigest()

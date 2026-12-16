@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from tests.optional_sample import optional_cleaned_sample
 from datetime import date
 from pathlib import Path
 
@@ -214,6 +215,7 @@ def test_filters_thresholds_conflicts_and_edge_cases() -> None:
     pd.testing.assert_frame_equal(frame, before)
 
 
+@optional_cleaned_sample
 def test_shipping_page_empty_state_filters_threshold_and_exports() -> None:
     app = AppTest.from_file(str(APP), default_timeout=60)
     app.run()

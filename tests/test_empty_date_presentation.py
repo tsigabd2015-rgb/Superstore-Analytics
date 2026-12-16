@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from tests.optional_sample import optional_cleaned_sample
 from datetime import date
 from pathlib import Path
 
@@ -86,6 +87,7 @@ def test_category_filter_does_not_use_the_empty_date_note() -> None:
     assert not any("No order lines fall in the selected dates." in note for note in products.notes)
 
 
+@optional_cleaned_sample
 def test_each_page_keeps_the_empty_date_filter_and_hides_charts() -> None:
     app = AppTest.from_file(str(APP), default_timeout=60)
     app.run()

@@ -160,23 +160,24 @@ class Settings:
         )
 
     def validate(self) -> None:
-        """Check that configured directories exist and the database path is a file path.
+        """Check that required scaffold directories exist and the database path is a file path.
 
-        Raw dataset files are not required. This only checks the scaffold
-        directories so missing source data fails later, in the ingestion step.
+        Raw dataset files are not required. Required directories are the data
+        raw/processed folders and reports — enough for the public dashboard and
+        optional Sample Superstore preparation scripts. ``features_dir`` and
+        ``sql_dir`` are optional tooling paths (feature exports; retained SQL
+        scripts) and are not required for Streamlit Path A.
 
         Raises:
-            ConfigurationError: A directory is missing or the database path is
-                not a file path.
+            ConfigurationError: A required directory is missing or the database
+                path is not a file path.
         """
-        directories = (
+        required_directories = (
             self.raw_data_dir,
             self.processed_data_dir,
-            self.features_dir,
             self.reports_dir,
-            self.sql_dir,
         )
-        missing = [str(path) for path in directories if not path.is_dir()]
+        missing = [str(path) for path in required_directories if not path.is_dir()]
         if missing:
             joined = ", ".join(missing)
             raise ConfigurationError(f"Required directories do not exist: {joined}")

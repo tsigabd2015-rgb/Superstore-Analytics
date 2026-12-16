@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from tests.optional_sample import optional_cleaned_sample
 from datetime import date
 from pathlib import Path
 
@@ -129,6 +130,7 @@ def test_cache_keeps_period_and_segment_apart() -> None:
     assert cache["products|other"] == "kept"
 
 
+@optional_cleaned_sample
 def test_customer_page_empty_state_history_and_exports() -> None:
     app = AppTest.from_file(str(APP), default_timeout=180)
     app.run()

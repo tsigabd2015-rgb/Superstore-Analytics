@@ -1,101 +1,86 @@
 # Screenshot capture checklist
 
-The folder already contains nine photographs of the local Streamlit app, taken on 8 December 2026. Do not replace them with mockups, cropped KPI graphics, or generated images. Recapture a file only from the running dashboard, then save it under the name below.
+This folder holds photographs of the running Streamlit dashboard. Do not replace them with mockups, cropped KPI graphics, or generated images. Recapture a file only from the live app, then save it under the same name.
 
-The app is local only. Start it from the project root after `data/processed/superstore_cleaned.csv` is in place:
+## Current capture record
+
+| Field | Value |
+| --- | --- |
+| Capture date | **16 December 2026** |
+| Application version | **`v1.1.0-rc1`** (commit `6d3cdce…`) with Phase 2 working-tree presentation updates |
+| Dataset | **`data/demo/synthetic_retail_demo.csv`** (750 fictional lines), published in-session via **Upload retailer data** |
+| Dataset label in UI | Active dataset: Retailer upload — `synthetic_retail_demo.csv` |
+| Desktop viewport | **1680 × 1300** CSS pixels, zoom 100%, light theme, sidebar expanded |
+| Mobile viewport | **390 × 844** CSS pixels, device scale factor 2, light theme |
+| Automation helper | `docs/screenshots/capture_synthetic_screenshots.py` (Chrome DevTools; requires Streamlit running) |
+
+These screenshots demonstrate the public UI with the redistributable synthetic demo. They must **not** be cited as Sample Superstore findings. Sample Superstore headline figures remain in the README Key findings section and in [docs/KEY_FINDINGS.md](../KEY_FINDINGS.md).
+
+## Files in this folder
+
+| File | Page | Last refreshed |
+| --- | --- | --- |
+| `01-overview.png` | Overview — KPIs, readings, top of sales/profit trends | 16 December 2026 (synthetic) |
+| `02-sales.png` | Sales — KPIs and readings | 16 December 2026 (synthetic) |
+| `03-products.png` | Products — KPIs and readings | 16 December 2026 (synthetic) |
+| `04-customers.png` | Customers — KPIs and notes | 16 December 2026 (synthetic) |
+| `05-regions.png` | Regions | 16 December 2026 (synthetic) |
+| `06-discounts.png` | Discounts | 16 December 2026 (synthetic) |
+| `07-shipping.png` | Shipping — duration KPIs (not delivery time) | 16 December 2026 (synthetic) |
+| `08-mobile-overview.png` | Overview at phone width, sidebar collapsed | 16 December 2026 (synthetic) |
+| `09-mobile-navigation.png` | Phone width, sidebar open showing the seven sections | 16 December 2026 (synthetic) |
+
+All nine files above were refreshed on 16 December 2026. No screenshot in this set still requires manual capture for Phase 3.1.
+
+Optional phone frames for other sections (`10-sales-mobile.png` …) are **not** in the folder and are **not** linked from the README.
+
+## How to recapture (synthetic demo)
+
+1. From the project root, start the app (example port 8502):
 
 ```powershell
-.\.venv\Scripts\python.exe -m streamlit run dashboard/app.py
+.\.venv\Scripts\python.exe -m streamlit run dashboard/app.py --server.port 8502 --server.headless true
 ```
 
-Open <http://localhost:8501> in a normal browser window.
+2. Either run the helper (Google Chrome required):
 
-## Files already in this folder
+```powershell
+.\.venv\Scripts\python.exe docs/screenshots/capture_synthetic_screenshots.py
+```
 
-| File | Page | Captured |
-| --- | --- | --- |
-| `01-overview.png` | Overview, top of the section through the two trend charts | 8 December 2026 |
-| `02-sales.png` | Sales, top of the section | 8 December 2026 |
-| `03-products.png` | Products, top of the section | 8 December 2026 |
-| `04-customers.png` | Customers, top of the section | 8 December 2026 |
-| `05-regions.png` | Regions, top of the section | 8 December 2026 |
-| `06-discounts.png` | Discounts, top of the section | 8 December 2026 |
-| `07-shipping.png` | Shipping, top of the section | 8 December 2026 |
-| `08-mobile-overview.png` | Overview at phone width | 8 December 2026 |
-| `09-mobile-navigation.png` | Open sidebar at phone width | 8 December 2026 |
+Or capture manually:
 
-These frames do not include every chart below the fold, and they do not include later copy that lives inside measure expanders. The README links these paths. There is no `09-sales-mobile.png` and no phone-width shot for Products, Customers, Regions, Discounts, or Shipping.
+1. Open the app URL in a private window at **1680 × 1300**.
+2. Click **Upload retailer data** → choose `data/demo/synthetic_retail_demo.csv` → Map → Validate → Preview → **Publish for the next phase**.
+3. Confirm the sidebar shows **Retailer upload — synthetic_retail_demo.csv** and **750** rows.
+4. Click **Reset to full date range** if needed (demo span is 4 January 2024 – 28 June 2025).
+5. For each section in order Overview → Shipping, wait for charts, move the pointer off Plotly toolbars, save over `01`–`07`.
+6. For mobile: 390 × 844, capture Overview with sidebar closed (`08`), then open the sidebar for the seven-section list (`09`).
 
-## Settings that keep a recapture consistent
+## Controls for a consistent synthetic session
 
-| Setting | Desktop | Mobile |
-| --- | --- | --- |
-| Viewport | 1680 × 1050 CSS pixels | 390 × 844 CSS pixels |
-| Zoom | 100% | 100% |
-| Theme | Light | Light |
-| Sidebar | Expanded | Collapsed, except for the navigation shot |
-
-Use a private window so the session is empty. Wait until the charts have drawn. Move the pointer off the chart so the Plotly toolbar is not covering a bar. Confirm the order-date control reads **2014/01/03 – 2017/12/30**. If it does not, click **Reset to full date range**.
-
-| Control | Default in a new session |
+| Control | Default after publishing the demo |
 | --- | --- |
-| Order dates | 3 January 2014 through 30 December 2017 |
-| Overview and Sales trend | Monthly |
+| Order dates | Full demo span (4 Jan 2024 – 28 Jun 2025) |
+| Overview / Sales trend | Monthly |
 | Sales growth comparison | Month-over-month |
 | Products to show | 10 |
 | Sales concentration threshold | 80 |
 | Customers to show | 10 |
 | Customer segment | All segments |
 | Geographic level | Region |
-| Locations to show | 10 |
 | Shipping duration threshold | 2 calendar days |
 
-Headline figures on that full range: sales **$2,297,200.86**, profit **$286,397.02**, margin **12.5%**, orders **5,009**, order lines **9,994**. If those are missing, the date range or the cleaned file is not the reviewed table. Do not retouch the numbers.
+Synthetic headline figures on that full span (for visual QA only): sales **$259,148.26**, profit **$14,756.48**, margin **5.7%**, orders **416**, lines **750**.
 
-## Desktop recapture
+## Sample Superstore captures (optional, not in README currently)
 
-Save over the existing name only after the KPIs in the image match the table.
-
-| File | What the frame should include |
-| --- | --- |
-| `01-overview.png` | Executive Overview, six KPI cards, the insight sentence, and both trend charts. |
-| `02-sales.png` | Sales Analytics, Total Sales, Total Profit, 12.5%, Unique Orders 5,009, and the sales and profit trends. |
-| `03-products.png` | Product Analytics, 1,862 distinct products, 3 categories, 301 loss-making products, and the category charts if they fit. |
-| `04-customers.png` | Customer Analytics, 793 identified customers, 781 repeat customers (98.5%), and the top-customers chart if it fits. |
-| `05-regions.png` | Regional Analytics at level Region: 1 country, 4 regions, 49 states, 531 cities. |
-| `06-discounts.png` | Discount Analytics: average 0.156203, median 0.2, 5,196 discounted lines. Keep the sentence that the figures do not show a discount caused the profit. |
-| `07-shipping.png` | Shipping Analytics: average duration 3.96 calendar days, same-day share 5.0%. The caption must still say this is not a delivery time. |
-
-Click the section in the sidebar. Do not invent a route in the address bar.
-
-## Mobile recapture
-
-Turn on the browser device toolbar at 390 × 844 and reload.
-
-| File | Frame |
-| --- | --- |
-| `08-mobile-overview.png` | Heading, date control, Reset, and the first three KPI cards. |
-| `09-mobile-navigation.png` | Sidebar open, showing only Overview, Sales, Products, Customers, Regions, Discounts, and Shipping. |
-
-Optional names, if you take shots that do not exist yet:
-
-| File | Frame |
-| --- | --- |
-| `10-sales-mobile.png` | Sales heading, date control, and Total Sales through Profit Margin. |
-| `11-products-mobile.png` | Products heading and the first KPI row. |
-| `12-customers-mobile.png` | Customers heading and the first KPI row. |
-| `13-regions-mobile.png` | Regions heading and the first KPI row. |
-| `14-discounts-mobile.png` | Discounts heading and the first KPI row. |
-| `15-shipping-mobile.png` | Shipping heading and the duration definition. |
-
-Do not add those names to the README until the PNG files are in this folder.
+If you ever recapture against a local cleaned Sample Superstore file for internal QA, use viewport **1680 × 1050**, dates **2014/01/03 – 2017/12/30**, and do **not** overwrite the public synthetic PNGs without updating the README captions. That teaching extract is not redistributed in git.
 
 ## Before you keep a file
 
-- The date control matches the full range, unless the shot is the optional January 2015 check.
-- No Streamlit exception and no browser console in the frame.
-- The Plotly toolbar is not covering a bar.
-- You did not paste numbers into the image.
+- Sidebar dataset label matches the story you will tell in the README.
+- No Streamlit exception and no browser chrome/devtools in the frame.
+- Plotly toolbar is not covering a bar.
+- You did not edit numbers in the image.
 - The sidebar lists only the seven sections.
-
-Optional shared-date check, not part of the current image set: select 15 January 2015 through 31 January 2015. Overview and Sales should both show 20 lines, 13 orders, sales $11,023.42, and profit −$1,926.96. Click **Reset to full date range** afterwards. Save that shot only under a new name, such as `16-shared-date-desktop.png`.

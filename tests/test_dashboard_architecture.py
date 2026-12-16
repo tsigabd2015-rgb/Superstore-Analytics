@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from tests.optional_sample import optional_cleaned_sample
 from pathlib import Path
 
 import pandas as pd
@@ -38,6 +39,7 @@ def test_dataset_id_changes_when_the_mapping_or_file_bytes_change() -> None:
     assert dataset_id("hash-a", "Returns", "Automatic", (("Sales", "sales"),), 1) != original
 
 
+@optional_cleaned_sample
 def test_sidebar_renders_each_public_section() -> None:
     app = AppTest.from_file(str(APP), default_timeout=120)
     app.run()
@@ -62,6 +64,7 @@ def test_sidebar_renders_each_public_section() -> None:
     assert not any(button.label == "Open Data Upload" for button in app.button)
 
 
+@optional_cleaned_sample
 def test_canonical_dataset_persists_across_pages_and_a_session_frame_is_rendered() -> None:
     app = AppTest.from_file(str(APP), default_timeout=120)
     app.run()

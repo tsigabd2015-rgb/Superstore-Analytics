@@ -59,7 +59,9 @@ def _show_missing_sample(problem: str) -> None:
     st.error(problem)
     st.info(
         "No substitute dataset was loaded. "
-        "Use Upload retailer data to open a CSV or Excel file for this session."
+        "Use Upload retailer data to open a CSV or Excel file for this session, "
+        "for example data/demo/synthetic_retail_demo.csv, "
+        "or place a cleaned table at data/processed/superstore_cleaned.csv."
     )
 
 

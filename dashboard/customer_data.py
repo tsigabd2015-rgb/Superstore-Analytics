@@ -21,12 +21,8 @@ from src.analytics.customers import (
     RfmResult,
     ambiguous_orders,
     customer_orders,
-    customer_overview,
     customer_performance,
     customer_rfm,
-    top_customers,
-    top_customers_by_orders,
-    top_customers_by_profit,
 )
 from src.analytics.input import AnalyticsDataError
 
@@ -155,15 +151,32 @@ def build_customers(
     count = limit if isinstance(limit, int) and limit >= 1 else DEFAULT_LIMIT
     has_orders = "order_id" in scoped.columns
     has_profit = "profit" in scoped.columns
-    overview = customer_overview(scoped)
+    # One performance pass feeds rankings and KPIs. Avoid re-running top_customers*
+    # helpers, each of which would rebuild the full customer pipeline.
     performance = customer_performance(scoped)
     orders = customer_orders(scoped) if has_orders else None
     rfm = customer_rfm(scoped) if has_orders else None
     ambiguous = ambiguous_orders(scoped)
-    population = max(len(performance.table), 1)
-    sales_rank = top_customers(scoped, limit=population)
-    profit_rank = top_customers_by_profit(scoped, limit=population) if has_profit else None
-    order_rank = top_customers_by_orders(scoped, limit=population) if has_orders else None
+    overview = _overview_from_performance(performance, scoped)
+    sales_rank = performance.table
+    profit_rank = (
+        performance.table.loc[performance.table["profit"].notna()].sort_values(
+            ["profit", "customer_id"],
+            ascending=[False, True],
+            kind="mergesort",
+        )
+        if has_profit and "profit" in performance.table.columns
+        else None
+    )
+    order_rank = (
+        performance.table.loc[performance.table["order_count"].notna()].sort_values(
+            ["order_count", "customer_id"],
+            ascending=[False, True],
+            kind="mergesort",
+        )
+        if has_orders and "order_count" in performance.table.columns
+        else None
+    )
 
     segments = _segment_names(rfm)
     chosen = segment if segment in segments else None
@@ -251,6 +264,38 @@ def _orders_for(orders: object, ids: set[str]) -> pd.DataFrame:
     if table.empty:
         return table.copy()
     return table.loc[table["customer_id"].astype("string").isin(ids)].copy()
+
+
+def _overview_from_performance(performance: object, scoped: pd.DataFrame) -> CustomerOverview:
+    """Build headline KPIs from one performance table without a second facts pass."""
+    table = performance.table  # type: ignore[attr-defined]
+    totals = summarise_lines(scoped)
+    count = len(table)
+    identified_sales = _total(table, "sales") if count else None
+    identified_profit = _total(table, "profit") if count and "profit" in table.columns else None
+    average_sales = identified_sales / count if count and identified_sales is not None else None
+    repeat_count = None
+    repeat_share = None
+    average_orders = None
+    if "order_count" in table.columns and count and table["order_count"].notna().any():
+        repeat_count = int(table["repeat_customer"].fillna(False).sum()) if "repeat_customer" in table.columns else None
+        if repeat_count is not None:
+            repeat_share = repeat_count / count
+        average_orders = float(table["order_count"].sum()) / count
+    return CustomerOverview(
+        customer_count=count,
+        sales_total=totals.sales_total,
+        identified_sales=identified_sales,
+        profit_total=totals.profit_total,
+        identified_profit=identified_profit,
+        average_sales_per_customer=average_sales,
+        average_orders_per_customer=average_orders,
+        repeat_customer_count=repeat_count,
+        repeat_customer_share=repeat_share,
+        unidentified_line_count=int(performance.unidentified_line_count),  # type: ignore[attr-defined]
+        ambiguous_order_count=int(performance.ambiguous_order_count),  # type: ignore[attr-defined]
+        note=performance.note,  # type: ignore[attr-defined]
+    )
 
 
 def _overview_from_customers(table: pd.DataFrame, period: CustomerOverview) -> CustomerOverview:
