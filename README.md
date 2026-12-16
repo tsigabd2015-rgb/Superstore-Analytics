@@ -1,6 +1,6 @@
 # Superstore Analytics
 
-![Release v1.1.0-rc1](https://img.shields.io/badge/release-v1.1.0--rc1-blue)
+![Portfolio](https://img.shields.io/badge/status-portfolio-0B5FFF)
 ![Python 3.14+](https://img.shields.io/badge/Python-3.14%2B-3776AB)
 ![Streamlit 1.68.0](https://img.shields.io/badge/Streamlit-1.68.0-FF4B4B)
 ![pandas 2.3.3](https://img.shields.io/badge/pandas-2.3.3-150458)
@@ -21,19 +21,15 @@ It does **not** forecast demand, train a model, score future customers, or recom
 | **Technologies** | Python 3.14+, pandas, Streamlit, Plotly, schema mapping, validation, pytest. |
 | **Capabilities shown** | Cleaning/mapping/validation, reusable analytics modules, seven BI sections, session-only CSV/XLSX upload, methodology that refuses overclaiming. |
 
-In-app title: **Retail Analytics**. Repository / release: **Superstore Analytics** `v1.1.0-rc1`.
+In-app title: **Retail Analytics**. Repository: **Superstore Analytics** (public `master` portfolio codebase).
 
----
-
-## Project purpose and business problem
-
-Retail managers often see a category lead sales while profit tells a weaker story, a discount sitting next to a loss without proof of cause, or a ship-mode average read as a delivery promise when the data only records order-to-shipment wait. This project keeps those distinctions visible on every page: shared dates, paired margin rules, observational discount bands, and shipping duration defined narrowly.
+**Navigate:** [Screenshots](#dashboard-screenshots) · [Quick start](#installation-and-quick-start) · [Synthetic demo](#synthetic-demonstration-dataset-instructions-path-a) · [Upload your own data](#upload-your-own-dataset) · [Documentation and case study](#documentation-and-case-study) · [Sample Superstore findings](#key-verified-business-findings)
 
 ---
 
 ## Dashboard screenshots
 
-Photographs of the running local app (not mockups), captured on **16 December 2026** from release candidate **`v1.1.0-rc1`** with the tracked synthetic demo uploaded for the session (`data/demo/synthetic_retail_demo.csv`, 750 fictional order lines). The sidebar shows **Retailer upload — synthetic_retail_demo.csv**. These frames demonstrate the live UI; they are **not** evidence for the Sample Superstore findings below.
+Photographs of the running local app (not mockups), captured on **16 December 2026** with the tracked synthetic demo uploaded for the session (`data/demo/synthetic_retail_demo.csv`, 750 fictional order lines). The sidebar shows **Retailer upload — synthetic_retail_demo.csv**. These frames demonstrate the live UI; they are **not** evidence for the Sample Superstore findings later in this README.
 
 Desktop (1680 × 1300 CSS pixels), navigation order:
 
@@ -61,9 +57,103 @@ Capture settings and regeneration notes: [docs/screenshots/capture-checklist.md]
 
 ---
 
-## Business analytics case study
+## Installation and quick start
 
-For a full narrative of the business problem, methodology, findings, and recommendations (Sample Superstore evidence only; synthetic demo kept separate), see **[docs/CASE_STUDY.md](docs/CASE_STUDY.md)**.
+Python **3.14 or newer** must already be installed. That floor matches the environment used for the historical `v1.1.0-rc1` validation. Widening support is a later change if approved.
+
+### Windows (PowerShell)
+
+```powershell
+py -3.14 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-dashboard.txt
+.\.venv\Scripts\python.exe -m streamlit run dashboard/app.py
+```
+
+Or double-click `Start_Superstore_Analytics.bat`. Open <http://localhost:8501>.
+
+### macOS / Linux
+
+```bash
+python3.14 -m venv .venv
+.venv/bin/python -m pip install -r requirements-dashboard.txt
+.venv/bin/python -m streamlit run dashboard/app.py
+```
+
+### Troubleshooting
+
+- **Port 8501 in use** — free it, or run with `--server.port 8502`.
+- **No dataset** — upload the synthetic demo (Path A) or your own compatible CSV/XLSX. The app does not download Sample Superstore automatically.
+
+---
+
+## Synthetic demonstration dataset instructions (Path A)
+
+Use this path to explore all seven sections **without** the Sample Superstore file.
+
+1. Clone this repository and install dependencies ([quick start](#installation-and-quick-start)).
+2. Launch the app.
+3. Click **Upload retailer data**.
+4. Choose [`data/demo/synthetic_retail_demo.csv`](data/demo/synthetic_retail_demo.csv) (750 fictional order lines).
+5. Continue through Map → Validate → Preview → **Publish for the next phase**.
+6. Open Overview, Sales, Products, Customers, Regions, Discounts, and Shipping.
+
+Regenerate with the fixed seed if needed:
+
+```powershell
+.\.venv\Scripts\python.exe data/demo/generate_synthetic_retail_demo.py
+```
+
+Details: [data/demo/README.md](data/demo/README.md).
+
+**Important:** This file is independently authored synthetic data. It does **not** contain Sample Superstore records and does **not** reproduce the published Sample Superstore findings below.
+
+---
+
+## Upload your own dataset
+
+**Upload retailer data** opens a five-step flow: Upload → Map → Validate → Preview → Confirm.
+
+- Accepts CSV and Excel `.xlsx` (openpyxl). Legacy `.xls` is not supported.
+- Suggests canonical fields from header aliases; does not guess near misses; blocks ambiguous dates until a format is chosen.
+- Quality findings are errors (block), warnings (require acceptance), or informational notices.
+- The file stays in **session memory** only. It does not overwrite sample files on disk.
+
+| Section | What it shows |
+| --- | --- |
+| Overview | Sales, profit, margin, orders, average order value, average discount, trends, category and region comparisons. |
+| Sales | Movement by day, month, quarter, or year, with period growth. Order count labelled Unique Orders. |
+| Products | Category, subcategory, and product sales, profit, margin, losses, and sales concentration. |
+| Customers | Identified customers, repeat purchase, and RFM segments on the selected dates. |
+| Regions | Country, region, state, and city totals from recorded place text. |
+| Discounts | Recorded discount rates and bands with profit observed in each band (not causal). |
+| Shipping | Ship mode and order-to-shipment duration in calendar days. |
+
+Each section has KPI cards, a short reading, Plotly charts, and a CSV download. Empty date ranges keep filters and hide charts that would otherwise show misleading zeros.
+
+Detail: [docs/RETAILER_UPLOAD.md](docs/RETAILER_UPLOAD.md).
+
+---
+
+## Documentation and case study
+
+| Document | Contents |
+| --- | --- |
+| [docs/CASE_STUDY.md](docs/CASE_STUDY.md) | Business analytics case study (Sample Superstore evidence) |
+| [docs/KEY_FINDINGS.md](docs/KEY_FINDINGS.md) | Full Sample Superstore findings |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Application structure |
+| [docs/DATA_AND_METHODOLOGY.md](docs/DATA_AND_METHODOLOGY.md) | Cleaning and metrics |
+| [docs/RETAILER_UPLOAD.md](docs/RETAILER_UPLOAD.md) | Upload workflow |
+| [data/demo/README.md](data/demo/README.md) | Synthetic demo dataset |
+| [docs/screenshots/capture-checklist.md](docs/screenshots/capture-checklist.md) | Screenshot settings |
+| [LICENSE](LICENSE) | MIT licence for original project code |
+
+For the full narrative of the business problem, methodology, findings, and recommendations (Sample Superstore evidence only; synthetic demo kept separate), start with **[docs/CASE_STUDY.md](docs/CASE_STUDY.md)**.
+
+---
+
+## Project purpose and business problem
+
+Retail managers often see a category lead sales while profit tells a weaker story, a discount sitting next to a loss without proof of cause, or a ship-mode average read as a delivery promise when the data only records order-to-shipment wait. This project keeps those distinctions visible on every page: shared dates, paired margin rules, observational discount bands, and shipping duration defined narrowly.
 
 ---
 
@@ -111,35 +201,6 @@ Full write-up: [docs/KEY_FINDINGS.md](docs/KEY_FINDINGS.md). Definitions: [docs/
 
 ---
 
-## Seven dashboard sections and capabilities
-
-| Section | What it shows |
-| --- | --- |
-| Overview | Sales, profit, margin, orders, average order value, average discount, trends, category and region comparisons. |
-| Sales | Movement by day, month, quarter, or year, with period growth. Order count labelled Unique Orders. |
-| Products | Category, subcategory, and product sales, profit, margin, losses, and sales concentration. |
-| Customers | Identified customers, repeat purchase, and RFM segments on the selected dates. |
-| Regions | Country, region, state, and city totals from recorded place text. |
-| Discounts | Recorded discount rates and bands with profit observed in each band (not causal). |
-| Shipping | Ship mode and order-to-shipment duration in calendar days. |
-
-Each section has KPI cards, a short reading, Plotly charts, and a CSV download. Empty date ranges keep filters and hide charts that would otherwise show misleading zeros.
-
----
-
-## Data upload and validation workflow
-
-**Upload retailer data** opens a five-step flow: Upload → Map → Validate → Preview → Confirm.
-
-- Accepts CSV and Excel `.xlsx` (openpyxl). Legacy `.xls` is not supported.
-- Suggests canonical fields from header aliases; does not guess near misses; blocks ambiguous dates until a format is chosen.
-- Quality findings are errors (block), warnings (require acceptance), or informational notices.
-- The file stays in **session memory** only. It does not overwrite sample files on disk.
-
-Detail: [docs/RETAILER_UPLOAD.md](docs/RETAILER_UPLOAD.md).
-
----
-
 ## Technology stack
 
 | Layer | Choice |
@@ -171,58 +232,6 @@ dashboard/pages/  →  *_data builders  →  src/analytics/  →  KPI / Plotly /
 - SQLite under `data/superstore.db` is an **optional preparation** path for Sample Superstore cleaning scripts. The running public dashboard does **not** query SQLite.
 
 Detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-
----
-
-## Installation and quick start
-
-Python **3.14 or newer** must already be installed. That floor matches the `v1.1.0-rc1` validation environment. Widening support is a later change if approved.
-
-### Windows (PowerShell)
-
-```powershell
-py -3.14 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements-dashboard.txt
-.\.venv\Scripts\python.exe -m streamlit run dashboard/app.py
-```
-
-Or double-click `Start_Superstore_Analytics.bat`. Open <http://localhost:8501>.
-
-### macOS / Linux
-
-```bash
-python3.14 -m venv .venv
-.venv/bin/python -m pip install -r requirements-dashboard.txt
-.venv/bin/python -m streamlit run dashboard/app.py
-```
-
-### Troubleshooting
-
-- **Port 8501 in use** — free it, or run with `--server.port 8502`.
-- **No dataset** — upload the synthetic demo (Path A) or your own compatible CSV/XLSX. The app does not download Sample Superstore automatically.
-
----
-
-## Synthetic demonstration dataset instructions (Path A)
-
-Use this path to explore all seven sections **without** the Sample Superstore file.
-
-1. Clone this repository and install dependencies (above).
-2. Launch the app.
-3. Click **Upload retailer data**.
-4. Choose [`data/demo/synthetic_retail_demo.csv`](data/demo/synthetic_retail_demo.csv) (750 fictional order lines).
-5. Continue through Map → Validate → Preview → **Publish for the next phase**.
-6. Open Overview, Sales, Products, Customers, Regions, Discounts, and Shipping.
-
-Regenerate with the fixed seed if needed:
-
-```powershell
-.\.venv\Scripts\python.exe data/demo/generate_synthetic_retail_demo.py
-```
-
-Details: [data/demo/README.md](data/demo/README.md).
-
-**Important:** This file is independently authored synthetic data. It does **not** contain Sample Superstore records and does **not** reproduce the published findings above.
 
 ---
 
@@ -285,35 +294,30 @@ Full definitions: [docs/DATA_AND_METHODOLOGY.md](docs/DATA_AND_METHODOLOGY.md).
 
 ---
 
-## Documentation links
-
-| Document | Contents |
-| --- | --- |
-| [docs/CASE_STUDY.md](docs/CASE_STUDY.md) | Business analytics case study |
-| [docs/KEY_FINDINGS.md](docs/KEY_FINDINGS.md) | Full Sample Superstore findings |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Application structure |
-| [docs/DATA_AND_METHODOLOGY.md](docs/DATA_AND_METHODOLOGY.md) | Cleaning and metrics |
-| [docs/RETAILER_UPLOAD.md](docs/RETAILER_UPLOAD.md) | Upload workflow |
-| [data/demo/README.md](data/demo/README.md) | Synthetic demo dataset |
-| [docs/screenshots/capture-checklist.md](docs/screenshots/capture-checklist.md) | Screenshot settings |
-| [LICENSE](LICENSE) | MIT licence for original project code |
-
-### Version note
+## Version note
 
 | Artefact | Value |
 | --- | --- |
-| Existing Git tag | `v1.1.0-rc1` (commit `6d3cdce…`) — preserved |
-| `pyproject.toml` version | `1.1.0rc1` (PEP 440 form of the same RC) |
+| Public `master` tip | Portfolio commit `0b02717` (`feat: prepare Superstore Analytics portfolio release`) |
+| Historical Git tag | `v1.1.0-rc1` remains on earlier commit `6d3cdce…` — **not** retargeted to current `master` |
+| `pyproject.toml` version | `1.1.0rc1` (unchanged in this presentation pass; PEP 440 form of the historical RC) |
 | Earlier tag | `v1.0.0` remains historical |
+| Stable release | **None claimed** for the current portfolio tip — no new tag or GitHub Release in this phase |
 | Python | `>=3.14` unchanged (matches RC1 validation evidence) |
 
-Tags and history are not rewritten. Future releases should keep tag, badge, and package version aligned.
+The README status badge is **portfolio**, not a release badge, so it does not imply that tag `v1.1.0-rc1` equals the latest `master` commit. Tags and history are not rewritten. A future authorised release should keep tag, badge, and package version aligned.
 
-### Suggested GitHub repository description
+### Suggested GitHub repository description (manual About update)
 
 > Descriptive and diagnostic retail BI dashboard in Python (Streamlit, pandas, Plotly): seven analytics sections, validation, and pytest. Portfolio project — no forecasting.
 
-Update this in the GitHub repository **About** settings manually if desired. This task does not change GitHub settings.
+### Suggested GitHub topics (manual About update)
+
+- Keep: `business-intelligence`, `data-analytics`, `data-visualization`, `pandas`, `plotly`, `python`, `retail-analytics`, `streamlit`
+- Remove: `sqlite`
+- Add: `data-analysis`, `dashboard`
+
+Update these in the GitHub repository **About** settings manually if desired. This task does **not** change GitHub settings.
 
 ---
 
